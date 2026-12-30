@@ -2147,8 +2147,6 @@ kbd {
   object-position: center 20%;
 }
 .story-right img { transform: scaleX(-1); }
-.story-screen.is-boss-story .story-right img,
-.vs-screen.is-boss-match .vs-right img { transform: none; }
 
 .story-portrait-wrap.speaking {
   opacity: 1;
