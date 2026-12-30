@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MARTINI BATTLE · Puerto Banús Arcade</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23e63946' stroke='%23ffbe2e' stroke-width='4'/%3E%3Crect x='6' y='21' width='52' height='22' rx='4' fill='%23100c1f' stroke='%23ffbe2e' stroke-width='3'/%3E%3Ctext x='32' y='38' font-family='Arial Black,sans-serif' font-size='18' fill='%23fff3b0' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Juego de lucha 2D estilo arcade retro protagonizado por el equipo de Martini Bar Puerto Banús." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Persistent Top Arcade Header Bar -->
+    <header id="topbar">
+      <div class="tb-group tb-left">
+        <span class="tb-brand">MARTINI BATTLE</span>
+        <button id="btn-back" class="tb-btn tb-btn-gold hidden" type="button">← VOLVER</button>
+        <button id="btn-pause" class="tb-btn tb-btn-gold hidden" type="button">⏸ PAUSA</button>
+        <button id="btn-pad" class="tb-btn" type="button" title="Conectar mando Xbox / PS / Bluetooth">🎮 MANDO</button>
+      </div>
+      <div class="tb-group tb-right">
+        <button id="btn-cpu" class="tb-btn" type="button" title="Dificultad de la CPU">🧠 CPU: <strong id="lbl-cpu">NORMAL</strong></button>
+        <button id="btn-stage-top" class="tb-btn" type="button" title="Cambiar escenario (Q)">🏟️ <span id="lbl-stage-top">MURO MARTINI</span></button>
+        <select id="sel-music" class="tb-select" title="Pista musical">
+          <option value="auto">♫ MÚSICA AUTO</option>
+          <option value="muro">♫ Muro Funk (118)</option>
+          <option value="mar">♫ Banús Sunset (116)</option>
+          <option value="night">♫ Noche VIP (124)</option>
+        </select>
+        <button id="btn-touch" class="tb-btn" type="button" title="Mostrar controles táctiles">📱 TÁCTIL</button>
+        <button id="btn-sound" class="tb-btn tb-btn-on" type="button" title="Activar/silenciar audio">🔊 SONIDO ON</button>
+        <button id="btn-fullscreen" class="tb-btn tb-btn-gold" type="button" title="Pantalla completa">⛶ PANTALLA</button>
+        <button id="btn-moves" class="tb-btn" type="button" title="Controles y lista de movimientos">🎮 MOVIMIENTOS</button>
+      </div>
+    </header>
+
+    <!-- Main 16:9 Arcade Stage Container -->
+    <main id="stage-frame">
+      <button id="btn-exit-fs" class="exit-fs-btn hidden" type="button" title="Salir de pantalla completa">✕ SALIR</button>
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- SCREEN 1: TITLE SCREEN -->
+      <section id="screen-title" class="screen active">
+        <div class="title-bg" id="title-bg"></div>
+        <div class="title-vignette"></div>
+        <div class="title-fighters-preview">
+          <img id="title-left-img" src="assets/p_enrico.jpg" alt="Enrico" class="preview-card preview-left" />
+          <img id="title-right-img" src="assets/p_nathan.jpg" alt="Nathan" class="preview-card preview-right" />
+        </div>
+        <div class="title-content">
+          <div class="logo-wrap">
+            <div class="logo-burst"></div>
+            <h1 class="logo-main">MARTINI<span>BATTLE</span></h1>
+            <div class="logo-ribbon">PUERTO BANÚS · ARCADE EDITION</div>
+            <p class="logo-sub">PRUEBA JUGABLE · 4 / 14 COMPAÑEROS · ESCENARIO MURO MARTINI</p>
+          </div>
+          <div class="mode-menu">
+            <button class="mode-btn selected" data-mode="arcade" type="button">
+              <span class="mode-title">1P ARCADE <small>(VS CPU)</small></span>
+              <span class="mode-desc">Duelo al mejor de 3 rondas · Fácil / Normal / Pro</span>
+            </button>
+            <button class="mode-btn" data-mode="versus" type="button">
+              <span class="mode-title">2P VERSUS <small>(LOCAL)</small></span>
+              <span class="mode-desc">1 contra 1 en el mismo teclado o con mandos</span>
+            </button>
+            <button class="mode-btn" data-mode="training" type="button">
+              <span class="mode-title">ENTRENAMIENTO <small>(DOJO)</small></span>
+              <span class="mode-desc">Practica combos, especiales y Súper sin límite</span>
+            </button>
+          </div>
+          <footer class="title-footer">
+            <span>© MARTINI BAR PUERTO BANÚS · MARBELLA</span>
+            <span class="blink">PULSA ENTER O HAZ CLIC PARA EMPEZAR</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: CHARACTER SELECT -->
+      <section id="screen-select" class="screen">
+        <div class="select-bg" id="select-bg"></div>
+        <div class="select-overlay">
+          <div class="sel-header">
+            <div class="sel-mini-logo">MARTINI<br/><span>BATTLE</span></div>
+            <h2 class="sel-title">ELIGE TU LUCHADOR</h2>
+            <div class="sel-meta">
+              <div id="sel-mode-badge" class="sel-badge">1P VS CPU (NORMAL)</div>
+              <div class="sel-hint">A/D o Clic · Q: Escenario · Enter: Luchar</div>
+            </div>
+          </div>
+
+          <!-- Playable Roster (4 active + 10 coming soon slots shown compactly in 7x2 toggle/grid) -->
+          <div class="roster-wrap">
+            <div id="roster-grid" class="roster-grid"></div>
+          </div>
+
+          <!-- Bottom Fighter Info Cards + Stage Picker -->
+          <div class="sel-bottom">
+            <div id="card-p1" class="fighter-info info-p1"></div>
+
+            <div class="stage-picker" id="stage-picker" role="button" tabindex="0" title="Cambiar escenario (Q)">
+              <div class="sp-label">ESCENARIO <span id="sp-idx">1/3</span> (CLIC O Q)</div>
+              <div class="sp-thumb-wrap">
+                <img id="sp-thumb" src="assets/stage_muro.jpg" alt="Escenario" />
+              </div>
+              <div class="sp-name-row">
+                <button id="sp-prev" class="sp-arrow" type="button" aria-label="Anterior">◀</button>
+                <strong id="sp-name">EL MURO MARTINI</strong>
+                <button id="sp-next" class="sp-arrow" type="button" aria-label="Siguiente">▶</button>
+              </div>
+              <div id="sp-desc" class="sp-desc">LOGO CENTRAL · TRENCADÍS ROJO · 118 BPM</div>
+            </div>
+
+            <div id="card-p2" class="fighter-info info-p2"></div>
+          </div>
+
+          <div class="sel-cta-row">
+            <span id="sel-prompt" class="sel-prompt">J1: ELIGE LUCHADOR (CLIC O A/D)</span>
+            <button id="btn-fight" class="fight-go-btn" type="button">¡A LUCHAR!</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: FIGHT HUD (overlays live canvas) -->
+      <section id="screen-fight" class="screen fight-ui">
+        <div class="hud-top">
+          <!-- P1 Health -->
+          <div class="hud-side hud-p1">
+            <div class="hud-portrait-wrap p1-border">
+              <img id="hud-p1-img" src="assets/p_enrico.jpg" alt="P1" />
+            </div>
+            <div class="hud-bars">
+              <div class="hud-name-row">
+                <span id="hud-p1-name" class="hud-name">ENRICO</span>
+                <span class="hud-tag">MARTINI BAR · J1</span>
+              </div>
+              <div class="hp-track">
+                <div id="hud-p1-trail" class="hp-trail"></div>
+                <div id="hud-p1-fill" class="hp-fill p1-hp"></div>
+              </div>
+              <div class="hud-sub-row">
+                <div id="hud-p1-rounds" class="rounds-row">
+                  <span class="round-gem"></span><span class="round-gem"></span>
+                </div>
+                <div id="hud-p1-combo" class="combo-badge hidden"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Center Timer -->
+          <div class="hud-center">
+            <div class="timer-hex"><span id="hud-timer">99</span></div>
+            <div id="hud-round-label" class="round-pill">RONDA 1</div>
+          </div>
+
+          <!-- P2 / CPU Health -->
+          <div class="hud-side hud-p2">
+            <div class="hud-bars">
+              <div class="hud-name-row hud-right-align">
+                <span id="hud-p2-tag" class="hud-tag">CPU · PUERTO BANÚS</span>
+                <span id="hud-p2-name" class="hud-name">NATHAN</span>
+              </div>
+              <div class="hp-track hp-track-right">
+                <div id="hud-p2-trail" class="hp-trail"></div>
+                <div id="hud-p2-fill" class="hp-fill p2-hp"></div>
+              </div>
+              <div class="hud-sub-row hud-right-align">
+                <div id="hud-p2-combo" class="combo-badge hidden"></div>
+                <div id="hud-p2-rounds" class="rounds-row">
+                  <span class="round-gem"></span><span class="round-gem"></span>
+                </div>
+              </div>
+            </div>
+            <div class="hud-portrait-wrap p2-border">
+              <img id="hud-p2-img" src="assets/p_nathan.jpg" alt="P2" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Super Meters -->
+        <div class="hud-bottom">
+          <div class="super-side">
+            <div class="super-label-row">
+              <span id="hud-p1-super-lbl">ENERGÍA · SÚPER</span>
+              <span id="hud-p1-super-pct">0%</span>
+            </div>
+            <div class="super-track">
+              <div id="hud-p1-super" class="super-fill"></div>
+            </div>
+          </div>
+          <div class="center-crest" title="Martini Battle">M</div>
+          <div class="super-side">
+            <div class="super-label-row super-right">
+              <span id="hud-p2-super-pct">0%</span>
+              <span id="hud-p2-super-lbl">ENERGÍA · SÚPER</span>
+            </div>
+            <div class="super-track super-track-right">
+              <div id="hud-p2-super" class="super-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls Ticker -->
+        <div id="controls-ticker" class="controls-ticker">
+          <span><strong>J1:</strong> WASD Mover · F Puño · G Patada · H Esp 1 · E Esp 2 · R SÚPER</span>
+          <span class="sep">|</span>
+          <span><strong>J2:</strong> Flechas · J Puño · K Patada · L Esp 1 · U Esp 2 · I SÚPER</span>
+        </div>
+
+        <!-- Optional On-Screen Touch Controls -->
+        <div id="touch-layer" class="touch-layer hidden">
+          <div class="dpad">
+            <button data-key="KeyW" class="t-btn t-up" type="button">▲</button>
+            <button data-key="KeyA" class="t-btn t-left" type="button">◀</button>
+            <button data-key="KeyD" class="t-btn t-right" type="button">▶</button>
+            <button data-key="KeyS" class="t-btn t-down" type="button">▼</button>
+          </div>
+          <div class="action-pad">
+            <button data-key="KeyF" class="t-btn t-act t-punch" type="button">F<small>PUÑO</small></button>
+            <button data-key="KeyG" class="t-btn t-act t-kick" type="button">G<small>PATADA</small></button>
+            <button data-key="KeyH" class="t-btn t-act t-sp1" type="button">H<small>ESP 1</small></button>
+            <button data-key="KeyE" class="t-btn t-act t-sp2" type="button">E<small>ESP 2</small></button>
+            <button data-key="KeyR" class="t-btn t-act t-super" type="button">🔥 SÚPER<small>[R]</small></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE MODAL -->
+      <div id="modal-pause" class="modal hidden">
+        <div class="modal-card modal-sm">
+          <h3>PAUSA</h3>
+          <div class="modal-actions">
+            <button id="btn-resume" class="m-btn m-btn-gold" type="button">▶ REANUDAR</button>
+            <button id="btn-restart" class="m-btn" type="button">↺ REINICIAR COMBATE</button>
+            <button id="btn-to-select" class="m-btn" type="button">✦ CAMBIAR LUCHADOR</button>
+            <button id="btn-to-title" class="m-btn" type="button">⌂ MENÚ INICIAL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VICTORY MODAL -->
+      <div id="modal-victory" class="modal hidden">
+        <div class="modal-card victory-card">
+          <div class="vic-badge">¡GANADOR!</div>
+          <div class="vic-body">
+            <img id="vic-img" src="assets/p_enrico.jpg" alt="Ganador" class="vic-portrait" />
+            <div class="vic-info">
+              <h3 id="vic-name">ENRICO</h3>
+              <p id="vic-quote" class="vic-quote"></p>
+              <div id="vic-stats" class="vic-stats"></div>
+            </div>
+          </div>
+          <div class="modal-actions row-actions">
+            <button id="btn-rematch" class="m-btn m-btn-gold" type="button">↺ REVANCHA</button>
+            <button id="btn-next-rival" class="m-btn" type="button">▶ SIGUIENTE RIVAL</button>
+            <button id="btn-vic-select" class="m-btn" type="button">✦ ELEGIR OTRO</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MOVES / CONTROLS MODAL -->
+      <div id="modal-moves" class="modal hidden">
+        <div class="modal-card modal-lg">
+          <div class="modal-head">
+            <h3>CONTROLES Y MOVIMIENTOS · MARTINI BATTLE</h3>
+            <button id="btn-close-moves" class="tb-btn tb-btn-gold" type="button">✕ CERRAR</button>
+          </div>
+          <div class="moves-controls-grid">
+            <div class="mc-box">
+              <h4>TECLADO · JUGADOR 1</h4>
+              <ul>
+                <li><span>Mover / Saltar / Agacharse</span><kbd>W A S D</kbd></li>
+                <li><span>Cubrirse</span><kbd>Mantener atrás / S</kbd></li>
+                <li><span>Puñetazo</span><kbd>F</kbd></li>
+                <li><span>Patada</span><kbd>G</kbd></li>
+                <li><span>Especial 1</span><kbd>H</kbd></li>
+                <li><span>Especial 2</span><kbd>E</kbd></li>
+                <li><span>Súper Remate (100% energía)</span><kbd>R</kbd></li>
+              </ul>
+            </div>
+            <div class="mc-box">
+              <h4>TECLADO · JUGADOR 2 (LOCAL)</h4>
+              <ul>
+                <li><span>Mover / Saltar / Agacharse</span><kbd>↑ ← ↓ →</kbd></li>
+                <li><span>Cubrirse</span><kbd>Mantener atrás / ↓</kbd></li>
+                <li><span>Puñetazo</span><kbd>J</kbd></li>
+                <li><span>Patada</span><kbd>K</kbd></li>
+                <li><span>Especial 1</span><kbd>L</kbd></li>
+                <li><span>Especial 2</span><kbd>U</kbd></li>
+                <li><span>Súper Remate (100% energía)</span><kbd>I</kbd></li>
+              </ul>
+            </div>
+          </div>
+          <h4 class="roster-dir-title">LUCHADORES DISPONIBLES (4 / 14)</h4>
+          <div id="moves-directory" class="moves-dir"></div>
+          <p class="moves-tip">Consejo: En la pantalla de selección puedes pulsar <strong>📷</strong> sobre cualquier compañero para probar una foto suya al momento, y pulsar <strong>Q</strong> para cambiar de escenario.</p>
+        </div>
+      </div>
+
+      <!-- Hidden file input for live portrait replacement -->
+      <input id="photo-upload" type="file" accept="image/*" class="hidden" />
+    </main>
+  </div>
+
+  <script src="sprites.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
