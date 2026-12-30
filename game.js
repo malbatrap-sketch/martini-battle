@@ -365,6 +365,7 @@
   const screens = {
     title: document.getElementById('screen-title'),
     select: document.getElementById('screen-select'),
+    vs: document.getElementById('screen-vs'),
     fight: document.getElementById('screen-fight'),
   };
 
@@ -710,6 +711,39 @@
       puddleSlow: 0,
       bottleGlow: 0,
     };
+  }
+
+  let vsTimer = 0;
+  const VS_DURATION = 2.4;
+
+  function showVsIntro() {
+    audio.ensure();
+    audio.sfxBoom();
+    const p1 = FIGHTERS[state.p1Idx];
+    const p2 = FIGHTERS[state.p2Idx];
+    const st = currentStage();
+
+    document.getElementById('vs-p1-img').src = assetUrl(p1.portrait);
+    document.getElementById('vs-p2-img').src = assetUrl(p2.portrait);
+    document.getElementById('vs-p1-name').textContent = p1.name;
+    document.getElementById('vs-p2-name').textContent = p2.name;
+    document.getElementById('vs-p1-role').textContent = p1.role;
+    document.getElementById('vs-p2-role').textContent = p2.role;
+    document.getElementById('vs-p2-tag').textContent =
+      state.mode === 'versus' ? 'JUGADOR 2' : state.mode === 'training' ? 'DOJO' : `CPU · ${CPU_LEVELS[state.cpuIdx]}`;
+    document.getElementById('vs-stage-name').textContent = st.name;
+    document.getElementById('vs-load-fill').style.width = '0%';
+
+    // Replay slide/pop CSS animations cleanly every time
+    const vsEl = screens.vs;
+    vsEl.querySelectorAll('.vs-left, .vs-right, .vs-emblem').forEach((node) => {
+      node.style.animation = 'none';
+      void node.offsetWidth;
+      node.style.animation = '';
+    });
+
+    vsTimer = VS_DURATION;
+    setScreen('vs');
   }
 
   function startMatch() {
@@ -2400,6 +2434,14 @@
         els.titleLeftImg.src = assetUrl(left.portrait);
         els.titleRightImg.src = assetUrl(right.portrait);
       }
+    } else if (state.screen === 'vs') {
+      vsTimer -= dt;
+      const pct = Math.min(100, Math.max(0, ((VS_DURATION - vsTimer) / VS_DURATION) * 100));
+      const fill = document.getElementById('vs-load-fill');
+      if (fill) fill.style.width = `${pct}%`;
+      if (vsTimer <= 0) {
+        startMatch();
+      }
     } else if (state.screen === 'fight' && match) {
       updateMatch(dt);
       renderMatch();
@@ -2462,6 +2504,10 @@
         audio.sfxSelect();
         renderSelectUI();
       } else if (e.code === 'Enter' || e.code === 'Space') {
+        showVsIntro();
+      }
+    } else if (state.screen === 'vs') {
+      if (e.code === 'Enter' || e.code === 'Space') {
         startMatch();
       }
     }
@@ -2559,7 +2605,10 @@
   els.spPrev.addEventListener('click', (e) => { e.stopPropagation(); cycleStage(-1); });
   els.spNext.addEventListener('click', (e) => { e.stopPropagation(); cycleStage(1); });
   els.stagePicker.addEventListener('click', () => cycleStage(1));
-  els.btnFight.addEventListener('click', startMatch);
+  els.btnFight.addEventListener('click', showVsIntro);
+  screens.vs.addEventListener('click', () => {
+    if (state.screen === 'vs') startMatch();
+  });
 
   // Pause modal
   function togglePause() {
@@ -2581,7 +2630,7 @@
   document.getElementById('btn-next-rival').addEventListener('click', () => {
     state.p2Idx = (state.p2Idx + 1) % FIGHTERS.length;
     if (state.p2Idx === state.p1Idx) state.p2Idx = (state.p2Idx + 1) % FIGHTERS.length;
-    startMatch();
+    showVsIntro();
   });
   document.getElementById('btn-vic-select').addEventListener('click', () => setScreen('select'));
 

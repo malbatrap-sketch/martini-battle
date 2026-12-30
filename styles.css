@@ -1457,3 +1457,227 @@ kbd {
   .t-act { height: 38px; font-size: 11px; }
   .t-super { height: 34px; font-size: 10px; }
 }
+
+/* VS LOADING SCREEN (Diagonal split arcade style!) */
+.vs-screen {
+  background: #4e1522;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.vs-backdrop {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, #2b0b16 0%, #6d1827 50%, #240c1f 100%);
+}
+
+.vs-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+  background: #140f24;
+}
+
+.vs-left {
+  left: 0;
+  width: 56%;
+  clip-path: polygon(0 0, 100% 0, 79% 100%, 0 100%);
+  animation: vsSlideLeft 0.36s cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
+}
+
+.vs-right {
+  right: 0;
+  width: 56%;
+  clip-path: polygon(21% 0, 100% 0, 100% 100%, 0 100%);
+  animation: vsSlideRight 0.36s cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
+}
+
+@keyframes vsSlideLeft {
+  from { transform: translateX(-18%); opacity: 0.3; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes vsSlideRight {
+  from { transform: translateX(18%); opacity: 0.3; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.vs-half img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  filter: saturate(1.12) contrast(1.06);
+}
+.vs-right img {
+  transform: scaleX(-1);
+}
+
+.vs-half-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.vs-tint-p1 {
+  background: linear-gradient(180deg, rgba(10, 6, 18, 0.25) 0%, transparent 45%, rgba(16, 6, 10, 0.82) 100%),
+              linear-gradient(90deg, rgba(255, 123, 26, 0.16) 0%, transparent 70%);
+}
+.vs-tint-p2 {
+  background: linear-gradient(180deg, rgba(10, 6, 18, 0.25) 0%, transparent 45%, rgba(6, 14, 24, 0.82) 100%),
+              linear-gradient(270deg, rgba(0, 229, 255, 0.18) 0%, transparent 70%);
+}
+
+/* Golden diagonal slash divider */
+.vs-slash {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 50%;
+  width: 10px;
+  background: linear-gradient(180deg, #ffe066 0%, #ffbe2e 50%, #ff7b1a 100%);
+  transform: translateX(-50%) rotate(11.5deg);
+  box-shadow: 0 0 22px rgba(255, 190, 46, 0.8), 0 0 0 3px #140814;
+  z-index: 4;
+}
+
+.vs-stage-top {
+  position: absolute;
+  top: 2.5%;
+  left: 50%;
+  transform: translateX(-50%) skewX(-10deg);
+  z-index: 7;
+  padding: 4px 18px;
+  background: rgba(12, 8, 22, 0.88);
+  border: 2px solid var(--gold);
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(11px, 1.5vw, 19px);
+  letter-spacing: 1.2px;
+  color: #fff;
+  text-shadow: 0 2px 0 #70191e;
+  white-space: nowrap;
+}
+.vs-stage-top span { color: var(--gold-hi); }
+
+/* Center VS medallion */
+.vs-emblem {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(76px, 12vw, 146px);
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #241830 0%, #0d0816 70%);
+  border: clamp(4px, 0.6vw, 7px) solid var(--gold);
+  box-shadow: 0 0 0 4px #160710, 0 0 42px rgba(255, 190, 46, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 8;
+  animation: vsPop 0.42s cubic-bezier(0.18, 1.4, 0.35, 1) forwards;
+}
+@keyframes vsPop {
+  from { transform: translate(-50%, -50%) scale(2.1) rotate(-18deg); opacity: 0; }
+  to { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+}
+.vs-emblem span {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(32px, 5.4vw, 66px);
+  color: #ff4d5a;
+  letter-spacing: -1px;
+  line-height: 1;
+  text-shadow:
+    -2px -2px 0 #fff,
+    2px -2px 0 #fff,
+    -2px 2px 0 #fff,
+    2px 2px 0 #fff,
+    0 5px 0 #5a040e,
+    0 8px 18px #000;
+  transform: skewX(-6deg);
+}
+
+/* Fighter Names & Roles */
+.vs-name-wrap {
+  position: absolute;
+  bottom: 11%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vs-name-left { left: 5%; align-items: flex-start; text-align: left; }
+.vs-name-right { right: 5%; align-items: flex-end; text-align: right; }
+
+.vs-side-tag {
+  padding: 2px 9px;
+  border-radius: 3px;
+  font-size: clamp(8px, 0.9vw, 11px);
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.tag-p1 { background: var(--amber); color: #160c02; }
+.tag-p2 { background: var(--cyan); color: #001f24; }
+
+.vs-name {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(22px, 4.4vw, 56px);
+  line-height: 0.95;
+  letter-spacing: 1.5px;
+  transform: skewX(-8deg);
+  text-shadow:
+    -2px -2px 0 #100816,
+    2px -2px 0 #100816,
+    -2px 2px 0 #100816,
+    2px 2px 0 #100816,
+    0 5px 0 #3a090e,
+    0 10px 22px rgba(0, 0, 0, 0.85);
+}
+.name-p1 { color: #ffe066; }
+.name-p2 { color: #5ce8ff; }
+
+.vs-role {
+  font-size: clamp(8px, 1vw, 12px);
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #f8f5ef;
+  text-shadow: 0 2px 6px #000;
+}
+
+/* Loading bar footer */
+.vs-footer {
+  position: absolute;
+  left: 50%;
+  bottom: 2.5%;
+  transform: translateX(-50%);
+  width: min(420px, 76%);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.vs-load-track {
+  width: 100%;
+  height: 7px;
+  background: rgba(10, 6, 18, 0.85);
+  border: 1.5px solid var(--gold);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.vs-load-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #e63946, #ff9f1c, #ffe066);
+  transition: width 0.08s linear;
+}
+.vs-skip {
+  font-size: clamp(8px, 0.85vw, 10px);
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: #e6e0f3;
+  text-shadow: 0 1px 4px #000;
+}
