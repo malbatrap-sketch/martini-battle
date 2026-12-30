@@ -12,7 +12,12 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const assetUrl = (path) => ASSET_MAP[path] || path;
+  const ASSET_VER = '?v=7';
+  const assetUrl = (path) => {
+    if (ASSET_MAP[path]) return ASSET_MAP[path];
+    if (!path || path.startsWith('data:') || path.includes('?')) return path;
+    return `${path}${ASSET_VER}`;
+  };
 
   // === STAGES ===
   const STAGES = [

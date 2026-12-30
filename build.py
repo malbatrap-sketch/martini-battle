@@ -34,18 +34,17 @@ with open(os.path.join(SRC_DIR, "game.js"), "r", encoding="utf-8") as f:
     js = f.read()
 
 # Inline CSS
-html = html.replace('<link rel="stylesheet" href="styles.css" />', f"<style>\n{css}\n</style>")
+html = re.sub(r'<link rel="stylesheet" href="styles\.css[^"]*" />', f"<style>\n{css}\n</style>", html)
 
 # Replace static src="assets/..." attributes directly in HTML
 def repl_src(m):
     key = m.group(1)
     return f'src="{asset_map.get(key, key)}"'
-html = re.sub(r'src="(assets/[^"]+)"', repl_src, html)
+html = re.sub(r'src="(assets/[^"?]+)(?:\?[^"]*)?"', repl_src, html)
 
 # Inject embedded asset map + inline JS
 assets_script = f"<script>window.__MB_ASSETS__ = {json.dumps(asset_map)};</script>\n<script>\n{sprites_js}\n</script>\n<script>\n{js}\n</script>"
-html = html.replace('<script src="sprites.js"></script>\n  <script src="game.js"></script>', assets_script)
-html = html.replace('<script src="game.js"></script>', "")
+html = re.sub(r'<script src="sprites\.js[^"]*"></script>\s*<script src="game\.js[^"]*"></script>', lambda _: assets_script, html)
 
 os.makedirs(os.path.dirname(OUT_HTML), exist_ok=True)
 with open(OUT_HTML, "w", encoding="utf-8") as f:

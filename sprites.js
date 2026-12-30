@@ -4,7 +4,12 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const assetUrl = (p) => ASSET_MAP[p] || p;
+  const ASSET_VER = '?v=7';
+  const assetUrl = (p) => {
+    if (ASSET_MAP[p]) return ASSET_MAP[p];
+    if (!p || p.startsWith('data:') || p.includes('?')) return p;
+    return `${p}${ASSET_VER}`;
+  };
 
   // Cache crisp full-body comic sprites
   const spriteImgs = {};
@@ -204,7 +209,7 @@
     // SERGIO GIANT HEADBUTT — seamlessly scales HIS EXACT OWN comic head straight off his collar!
     if (id === 'sergio' && f.headScale > 1.04) {
       const hs = f.headScale;
-      const hi = sergioHeadImg && sergioHeadImg.complete && sergioHeadImg.naturalWidth > 0 ? sergioHeadImg : getHeadImg(f);
+      const hi = sergioHeadImg && sergioHeadImg.complete && sergioHeadImg.naturalWidth > 0 ? sergioHeadImg : null;
       const ax = -drawW / 2 + (162 / 291) * drawW;
       const ay = -drawH + 8 + (80 / 440) * drawH;
       const hw = (68 / 291) * drawW * hs;
