@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=16';
+  const ASSET_VER = '?v=17';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -343,7 +343,7 @@
       ctx.restore();
     }
 
-    // Vanessa Papareli luxury gold D&G baroque aura!
+    // Vanessa Paparelli luxury gold D&G baroque aura!
     if (id === 'vanessa') {
       ctx.save();
       ctx.filter = 'none';

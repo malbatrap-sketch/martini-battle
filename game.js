@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=16';
+  const ASSET_VER = '?v=17';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -261,7 +261,7 @@
     },
     {
       id: 'vanessa',
-      name: 'VANESSA PAPARELI',
+      name: 'VANESSA PAPARELLI',
       role: 'JEFA FINAL · D&G ARMONIZACIÓN',
       portrait: 'assets/p_vanessa.jpg',
       head: 'assets/h_vanessa.png',
@@ -717,7 +717,7 @@
     const p2Label = isStory ? 'JEFA' : state.mode === 'versus' ? 'J2' : state.mode === 'training' ? 'DOJO' : 'CPU';
     els.selModeBadge.textContent = modeLabel;
 
-    // Build 14 slots: coworkers fill 0..12, Vanessa Papareli (Final Boss) always anchors slot 13 (#14)!
+    // Build 14 slots: coworkers fill 0..12, Vanessa Paparelli (Final Boss) always anchors slot 13 (#14)!
     const reg = nonBossIndices();
     const bIdx = bossIdx();
     if (isStory && bIdx >= 0) {
@@ -905,7 +905,7 @@
 
   function buildStoryLadder(playerIdx) {
     const others = nonBossIndices().filter((i) => i !== playerIdx);
-    // Shuffle coworkers so every run feels fresh, then always cap with Vanessa Papareli!
+    // Shuffle coworkers so every run feels fresh, then always cap with Vanessa Paparelli!
     for (let i = others.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [others[i], others[j]] = [others[j], others[i]];
@@ -1000,7 +1000,7 @@
       superBanner: '',
       superOwner: -1,
       bannerText: isStory && p2Def.isBoss ? '¡JEFA FINAL!' : 'RONDA 1',
-      bannerSub: isStory ? (p2Def.isBoss ? 'VANESSA PAPARELI · D&G' : `HISTORIA ${state.storyIdx + 1}/${state.storyLadder.length}`) : currentStage().name,
+      bannerSub: isStory ? (p2Def.isBoss ? 'VANESSA PAPARELLI · D&G' : `HISTORIA ${state.storyIdx + 1}/${state.storyLadder.length}`) : currentStage().name,
       ambientDust: Array.from({ length: 24 }, () => ({
         x: Math.random() * W,
         y: Math.random() * (FLOOR_Y - 40),
@@ -2304,7 +2304,7 @@
         const isFinalWin = state.storyIdx + 1 >= total;
         if (isFinalWin) {
           badge.textContent = '🏆 ¡CAMPEÓN DEL MARTINI BAR! 🏆';
-          storyBar.textContent = `MODO HISTORIA COMPLETADO · ${total}/${total} · ¡VANESSA PAPARELI ARMONIZADA!`;
+          storyBar.textContent = `MODO HISTORIA COMPLETADO · ${total}/${total} · ¡VANESSA PAPARELLI ARMONIZADA!`;
           document.getElementById('vic-stats').innerHTML = `
             <span>Combates ganados: <strong>${total} / ${total}</strong></span>
             <span>Golpes totales: <strong>${state.storyStats.totalHits}</strong></span>
@@ -2324,7 +2324,7 @@
             <span>Golpes acertados: <strong>${winner.totalHits}</strong></span>
             <span>Combo máximo: <strong>${winner.maxCombo} golpes</strong></span>
             <span>Daño total: <strong>${winner.totalDmg} pts</strong></span>
-            <span>Siguiente rival: <strong>${nextIsBoss ? '👑 VANESSA PAPARELI' : FIGHTERS[nextIdx].name}</strong></span>
+            <span>Siguiente rival: <strong>${nextIsBoss ? '👑 VANESSA PAPARELLI' : FIGHTERS[nextIdx].name}</strong></span>
           `;
           btnNext.classList.remove('hidden');
           btnNext.textContent = nextIsBoss
