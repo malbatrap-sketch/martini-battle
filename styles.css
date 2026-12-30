@@ -1401,8 +1401,12 @@ kbd {
 }
 
 @media (max-width: 900px) {
-  #app { padding: 4px; gap: 4px; }
+  #app { padding: 3px 0 4px; gap: 4px; }
   #topbar {
+    width: 100%;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
@@ -1413,49 +1417,117 @@ kbd {
   .tb-btn, .tb-select { padding: 3px 7px; font-size: 10px; white-space: nowrap; }
   #stage-frame { touch-action: none; border-width: 1.5px; }
   .controls-ticker { display: none; }
-  .touch-layer { padding: 10px 12px 12px; gap: 8px; }
+  .touch-layer {
+    width: 100%;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px) and (orientation: portrait) {
+  #app.touch-visible {
+    justify-content: space-between;
+    padding: 2px 0 calc(6px + env(safe-area-inset-bottom));
+  }
+  #app.touch-visible #stage-frame,
+  #stage-frame {
+    width: 100%;
+    max-width: none;
+    border-left: none;
+    border-right: none;
+    border-radius: 0;
+    aspect-ratio: 4 / 3;
+    max-height: 58dvh;
+  }
+  #app.touch-visible #stage-frame {
+    flex: 1;
+    aspect-ratio: auto;
+    min-height: 295px;
+    max-height: 62dvh;
+  }
+  #game-canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center bottom;
+  }
+  /* Crisp single-line mobile HUD that never collides with fighters or Super */
+  .fight-ui { padding: 6px 6px 6px; }
+  .hud-side { gap: 5px; }
+  .hud-portrait-wrap { width: 34px; border-width: 2px; border-radius: 5px; }
+  .hud-tag { display: none; }
+  .hud-name { font-size: 12px; letter-spacing: 0.3px; }
+  .hud-bars { gap: 2px; }
+  .hp-track { height: 11px; border-width: 1.5px; }
+  .hud-sub-row { min-height: 12px; }
+  .round-gem { width: 8px; height: 8px; border-width: 1.5px; }
+  .combo-badge { font-size: 9.5px; white-space: nowrap; }
+  .timer-hex { width: 38px; height: 34px; border-radius: 7px; border-width: 1.5px; }
+  .timer-hex span { font-size: 18px; }
+  .round-pill { font-size: 7.5px; padding: 1px 6px; white-space: nowrap; letter-spacing: 0.4px; }
+  .super-label-row { font-size: 7.5px; padding: 1px 5px; letter-spacing: 0.3px; }
+  .super-track { height: 8px; }
+  .center-crest { width: 26px; height: 26px; font-size: 12px; }
+  .hud-bottom { gap: 6px; padding-bottom: 2px; }
+
   .moves-controls-grid, .moves-dir { grid-template-columns: 1fr; }
   .vic-body { flex-direction: column; text-align: center; }
   .sel-bottom { grid-template-columns: 1fr 0.85fr 1fr; gap: 4px; }
   .fi-moves, .fi-super { font-size: 8px; }
   .deck-center { display: none; }
-  #app.touch-visible #stage-frame {
-    width: min(100%, calc((100dvh - 200px) * 16 / 9));
+  .touch-layer {
+    border-radius: 12px 12px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    padding: 14px 12px calc(16px + env(safe-area-inset-bottom));
   }
   .dpad {
-    grid-template-columns: repeat(3, clamp(38px, 11.5vw, 48px));
-    grid-template-rows: repeat(3, clamp(38px, 11.5vw, 48px));
+    grid-template-columns: repeat(3, clamp(42px, 12vw, 52px));
+    grid-template-rows: repeat(3, clamp(42px, 12vw, 52px));
   }
   .action-pad {
-    grid-template-columns: repeat(3, clamp(46px, 14vw, 58px));
-    gap: 7px 6px;
+    grid-template-columns: repeat(3, clamp(50px, 14.5vw, 62px));
+    gap: 8px 6px;
   }
-  .t-act { height: clamp(46px, 13.5vw, 56px); font-size: 12px; }
-  .t-super { height: clamp(42px, 11.5vw, 48px); font-size: 11px; }
+  .t-act { height: clamp(48px, 13.5vw, 58px); font-size: 12.5px; }
+  .t-super { height: clamp(44px, 12vw, 52px); font-size: 11.5px; }
 }
 
-@media (max-height: 460px) and (orientation: landscape) {
-  #app.touch-visible #stage-frame {
-    width: min(100vw, calc((100dvh - 126px) * 16 / 9));
-  }
-  .deck-center { display: none; }
-  .touch-layer {
-    padding: 5px 16px calc(5px + env(safe-area-inset-bottom));
+@media (max-height: 520px) and (orientation: landscape) {
+  #app { padding: 0; gap: 2px; justify-content: flex-start; }
+  #topbar { min-height: 28px; padding: 2px 6px; }
+  #app.touch-visible #stage-frame,
+  #stage-frame {
+    width: min(100vw, calc((100dvh - 112px) * 16 / 9));
     border-radius: 0;
+    border-width: 1px;
+  }
+  #game-canvas { object-fit: contain; }
+  .deck-center { display: none; }
+  .hud-tag { display: none; }
+  .hud-portrait-wrap { width: 34px; }
+  .hp-track { height: 11px; }
+  .round-pill { white-space: nowrap; }
+  .touch-layer {
+    padding: 4px 16px calc(4px + env(safe-area-inset-bottom));
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
   }
   .dpad {
-    grid-template-columns: repeat(3, 34px);
-    grid-template-rows: repeat(3, 34px);
+    grid-template-columns: repeat(3, 30px);
+    grid-template-rows: repeat(3, 30px);
   }
+  .t-dir { font-size: 12px; }
   .action-pad {
-    grid-template-columns: repeat(3, 46px);
+    grid-template-columns: repeat(3, 44px);
     gap: 4px 6px;
   }
-  .t-act { height: 38px; font-size: 11px; }
-  .t-super { height: 34px; font-size: 10px; }
+  .t-act { height: 34px; font-size: 11px; }
+  .t-act small { font-size: 6.5px; }
+  .t-super { height: 32px; font-size: 10px; }
 }
 
 /* VS LOADING SCREEN (Diagonal split arcade style!) */

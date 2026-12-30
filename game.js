@@ -471,6 +471,7 @@
     if (name !== 'fight') {
       state.paused = false;
       match = null;
+      screens.fight.classList.remove('super-active');
       applyStageBackdrops();
     }
     if (name === 'select') {
@@ -1364,18 +1365,24 @@
         if (f.state === 'jump') f.state = 'idle';
       }
 
-      // Stage bounds
-      f.x = Math.max(STAGE_LEFT, Math.min(STAGE_RIGHT, f.x));
+      // Stage bounds (keep fighters inside visible mobile portrait crop too!)
+      const isNarrowPortrait = window.innerWidth <= 720 && window.innerHeight > window.innerWidth;
+      const lb = isNarrowPortrait ? 215 : STAGE_LEFT;
+      const rb = isNarrowPortrait ? W - 215 : STAGE_RIGHT;
+      f.x = Math.max(lb, Math.min(rb, f.x));
     });
 
     // Pushbox separation
     const minSep = 86;
     const dx = p2.x - p1.x;
     if (Math.abs(dx) < minSep && Math.abs(p1.y - p2.y) < 120) {
+      const isNarrowPortrait = window.innerWidth <= 720 && window.innerHeight > window.innerWidth;
+      const lb = isNarrowPortrait ? 215 : STAGE_LEFT;
+      const rb = isNarrowPortrait ? W - 215 : STAGE_RIGHT;
       const push = (minSep - Math.abs(dx)) * 0.5;
       const sign = dx >= 0 ? 1 : -1;
-      p1.x = Math.max(STAGE_LEFT, p1.x - sign * push);
-      p2.x = Math.min(STAGE_RIGHT, p2.x + sign * push);
+      p1.x = Math.max(lb, p1.x - sign * push);
+      p2.x = Math.min(rb, p2.x + sign * push);
     }
 
     // Update projectiles
@@ -1842,6 +1849,7 @@
     });
 
     // 8. Center Round / KO / Super PORTRAIT CUT-IN banner
+    screens.fight.classList.toggle('super-active', match.superFlash > 0);
     if (match.superFlash > 0 && match.superBanner) {
       drawSuperCutIn(match.fighters[match.superOwner], match.superBanner, match.superFlash);
     } else if (match.bannerText) {
@@ -1928,11 +1936,11 @@
     ctx.lineTo(W, 500);
     ctx.stroke();
 
-    // HERO PHOTO / COMIC PORTRAIT CUT-IN (bigger & prouder!)
+    // HERO PHOTO / COMIC PORTRAIT CUT-IN (centered safely for both 16:9 and mobile portrait!)
     const pImg = images['p_' + owner.def.id];
-    const pSize = 396;
-    const pxPos = owner.side === 0 ? 78 - slide : W - 78 - pSize + slide;
-    const pyPos = 114;
+    const pSize = 356;
+    const pxPos = owner.side === 0 ? 186 - slide : W - 186 - pSize + slide;
+    const pyPos = 136;
 
     if (pImg && pImg.complete && pImg.naturalWidth > 0) {
       ctx.save();
@@ -1948,10 +1956,10 @@
       ctx.strokeRect(pxPos - 4, pyPos - 4, pSize + 8, pSize + 8);
     }
 
-    // Super name & description typography on opposite side
-    const textX = owner.side === 0 ? W * 0.65 : W * 0.35;
+    // Super name & description typography on opposite side (safe inside x=200..1080!)
+    const textX = owner.side === 0 ? 825 : 455;
     ctx.save();
-    ctx.translate(textX + sideDir * -slide * 0.25, 305);
+    ctx.translate(textX + sideDir * -slide * 0.25, 315);
     ctx.rotate(-0.032);
     ctx.textAlign = 'center';
 
