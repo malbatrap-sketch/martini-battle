@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=14';
+  const ASSET_VER = '?v=15';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -14,7 +14,7 @@
   // Cache crisp full-body comic sprites
   const spriteImgs = {};
   const headImgs = {};
-  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose', 'andrea'].forEach((id) => {
+  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose', 'andrea', 'vanessa'].forEach((id) => {
     const si = new Image();
     si.src = assetUrl(`assets/s_${id}.png`);
     spriteImgs[id] = si;
@@ -49,7 +49,7 @@
     const im = getBodyImg(f);
 
     // Proportions matched to IMG_4903.jpeg (tall, crisp, unmistakably recognizable!)
-    const baseH = id === 'enrico' ? 276 : id === 'mark' ? 272 : id === 'jose' ? 270 : id === 'andrea' ? 268 : id === 'sergio' || id === 'driss' ? 266 : 262;
+    const baseH = id === 'vanessa' ? 278 : id === 'enrico' ? 276 : id === 'mark' ? 272 : id === 'jose' ? 270 : id === 'andrea' ? 268 : id === 'sergio' || id === 'driss' ? 266 : 262;
     const aspect = im ? im.naturalWidth / im.naturalHeight : 0.66;
     const drawW = baseH * aspect;
     const drawH = baseH;
@@ -340,6 +340,36 @@
       ctx.beginPath();
       ctx.arc(12, -138, 108, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+
+    // Vanessa Papareli luxury gold D&G baroque aura!
+    if (id === 'vanessa') {
+      ctx.save();
+      ctx.filter = 'none';
+      const intense = f.state === 'special' || f.state === 'super' || f.state === 'victory';
+      const glow = ctx.createRadialGradient(8, -148, 12, 8, -148, intense ? 128 : 96);
+      glow.addColorStop(0, intense ? 'rgba(255, 243, 176, 0.56)' : 'rgba(250, 204, 21, 0.24)');
+      glow.addColorStop(0.55, 'rgba(250, 204, 21, 0.16)');
+      glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(8, -148, intense ? 128 : 96, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      const count = intense ? 6 : 3;
+      for (let i = 0; i < count; i++) {
+        const a = t * (intense ? 5.5 : 2.6) + (i * Math.PI * 2) / count;
+        const sx = 8 + Math.cos(a) * (intense ? 78 : 66);
+        const sy = -152 + Math.sin(a) * 92;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 6);
+        ctx.lineTo(sx + 3, sy);
+        ctx.lineTo(sx, sy + 6);
+        ctx.lineTo(sx - 3, sy);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -863,6 +893,78 @@
       ctx.textBaseline = 'middle';
       ctx.fillText('FRÁGIL', 0, 1);
       ctx.restore();
+    } else if (pr.type === 'dg_harmony' || pr.type === 'dg_super') {
+      // DOLCE & GABBANA ARMONIZACIÓN — golden baroque medallion & concentric harmony rings!
+      const isSup = pr.type === 'dg_super';
+      const r = isSup ? 74 : 36;
+      const pulse = 1 + Math.sin(pr.life * 20) * 0.08;
+
+      // Golden radiant aura behind crest
+      const aura = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 2.0);
+      aura.addColorStop(0, isSup ? 'rgba(255, 248, 200, 0.85)' : 'rgba(255, 232, 130, 0.65)');
+      aura.addColorStop(0.5, 'rgba(250, 204, 21, 0.35)');
+      aura.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 2.0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating harmonic energy rings
+      ctx.strokeStyle = 'rgba(255, 243, 176, 0.82)';
+      ctx.lineWidth = isSup ? 5 : 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.45 * pulse, r * 0.72, pr.life * 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.45 * pulse, r * 0.72, -pr.life * 5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Obsidian & molten-gold D&G crest medallion
+      const mg = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 4, 0, 0, r);
+      mg.addColorStop(0, '#2e2130');
+      mg.addColorStop(0.75, '#110b16');
+      mg.addColorStop(1, '#09060e');
+      ctx.fillStyle = mg;
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = isSup ? 8 : 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner filigree gold ring
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = isSup ? 3 : 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.84, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Crisp luxury serif "D&G" monogram centered (unflipped!)
+      ctx.fillStyle = '#fde047';
+      ctx.font = `700 ${isSup ? 54 : 26}px Georgia, "Times New Roman", serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = isSup ? 5 : 3;
+      ctx.strokeStyle = '#451a03';
+      ctx.strokeText('D&G', 0, isSup ? 3 : 2);
+      ctx.fillText('D&G', 0, isSup ? 3 : 2);
+
+      // Orbiting golden diamond glints
+      const glints = isSup ? 6 : 3;
+      ctx.fillStyle = '#fffbeb';
+      for (let i = 0; i < glints; i++) {
+        const a = pr.life * 8 + (i * Math.PI * 2) / glints;
+        const gx = Math.cos(a) * r * 1.18;
+        const gy = Math.sin(a) * r * 1.18;
+        const ds = isSup ? 11 : 6;
+        ctx.beginPath();
+        ctx.moveTo(gx, gy - ds);
+        ctx.lineTo(gx + ds * 0.45, gy);
+        ctx.lineTo(gx, gy + ds);
+        ctx.lineTo(gx - ds * 0.45, gy);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
     ctx.restore();

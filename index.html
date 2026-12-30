@@ -14,7 +14,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
   <div id="app">
@@ -54,19 +54,23 @@
         <div class="title-vignette"></div>
         <div class="title-fighters-preview">
           <img id="title-left-img" src="assets/p_enrico.jpg" alt="Enrico" class="preview-card preview-left" />
-          <img id="title-right-img" src="assets/p_nathan.jpg" alt="Nathan" class="preview-card preview-right" />
+          <img id="title-right-img" src="assets/p_vanessa.jpg" alt="Vanessa Papareli" class="preview-card preview-right" />
         </div>
         <div class="title-content">
           <div class="logo-wrap">
             <div class="logo-burst"></div>
             <h1 class="logo-main">MARTINI<span>BATTLE</span></h1>
             <div class="logo-ribbon">PUERTO BANÚS · ARCADE EDITION</div>
-            <p class="logo-sub">PRUEBA JUGABLE · 8 / 14 COMPAÑEROS · ESCENARIO MURO MARTINI</p>
+            <p class="logo-sub">8 / 14 COMPAÑEROS · 👑 JEFA FINAL: VANESSA PAPARELI</p>
           </div>
           <div class="mode-menu">
-            <button class="mode-btn selected" data-mode="arcade" type="button">
+            <button class="mode-btn mode-story selected" data-mode="story" type="button">
+              <span class="mode-title">👑 MODO HISTORIA <small>(JEFA FINAL)</small></span>
+              <span class="mode-desc">Vence a todo el equipo y derrota a Vanessa Papareli</span>
+            </button>
+            <button class="mode-btn" data-mode="arcade" type="button">
               <span class="mode-title">1P ARCADE <small>(VS CPU)</small></span>
-              <span class="mode-desc">Duelo al mejor de 3 rondas · Fácil / Normal / Pro</span>
+              <span class="mode-desc">Duelo al mejor de 3 rondas · Elige rival y dificultad</span>
             </button>
             <button class="mode-btn" data-mode="versus" type="button">
               <span class="mode-title">2P VERSUS <small>(LOCAL)</small></span>
@@ -267,7 +271,8 @@
       <!-- VICTORY MODAL -->
       <div id="modal-victory" class="modal hidden">
         <div class="modal-card victory-card">
-          <div class="vic-badge">¡GANADOR!</div>
+          <div id="vic-badge" class="vic-badge">¡GANADOR!</div>
+          <div id="vic-story-progress" class="vic-story-progress hidden"></div>
           <div class="vic-body">
             <img id="vic-img" src="assets/p_enrico.jpg" alt="Ganador" class="vic-portrait" />
             <div class="vic-info">
@@ -315,7 +320,7 @@
               </ul>
             </div>
           </div>
-          <h4 class="roster-dir-title">LUCHADORES DISPONIBLES (8 / 14)</h4>
+          <h4 class="roster-dir-title">LUCHADORES DISPONIBLES (8 / 14 + JEFA FINAL)</h4>
           <div id="moves-directory" class="moves-dir"></div>
           <p class="moves-tip">Consejo: En la pantalla de selección puedes pulsar <strong>📷</strong> sobre cualquier compañero para probar una foto suya al momento, y pulsar <strong>Q</strong> para cambiar de escenario.</p>
         </div>
@@ -348,7 +353,7 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=14"></script>
-  <script src="game.js?v=14"></script>
+  <script src="sprites.js?v=15"></script>
+  <script src="game.js?v=15"></script>
 </body>
 </html>

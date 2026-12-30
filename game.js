@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=14';
+  const ASSET_VER = '?v=15';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -259,6 +259,31 @@
         '«¡Entrega express con sello de Puerto Banús!»',
       ],
     },
+    {
+      id: 'vanessa',
+      name: 'VANESSA PAPARELI',
+      role: 'JEFA FINAL · D&G ARMONIZACIÓN',
+      portrait: 'assets/p_vanessa.jpg',
+      head: 'assets/h_vanessa.png',
+      accent: '#facc15',
+      accent2: '#fef08a',
+      isBoss: true,
+      stats: { vel: 4, fue: 5, alc: 5, def: 5 },
+      speed: 375,
+      maxHp: 1220,
+      dmgScale: 1.12,
+      defScale: 1.08,
+      outfit: 'vanessa',
+      sp1Name: 'Armonización D&G',
+      sp1Desc: 'Lanza ondas doradas de armonización con el sello D&G.',
+      superName: 'Armonización Total D&G',
+      superDesc: '¡Explosión barroca dorada D&G que armoniza toda la terraza!',
+      quotes: [
+        '«Un toque de armonización… y siempre en Dolce & Gabbana.»',
+        '«En Puerto Banús la elegancia no se negocia.»',
+        '«Te falta brillo, cariño. Deja que te armonice.»',
+      ],
+    },
   ];
 
   // === AUDIO ENGINE (Web Audio Procedural Synth — zero external assets!) ===
@@ -436,6 +461,7 @@
       else if (id === 'driss') { this.tone(1680, 2240, 0.09, 'sine', 0.08); setTimeout(() => this.tone(1420, 880, 0.12, 'triangle', 0.07), 50); }
       else if (id === 'jose') { this.tone(520, 1080, 0.12, 'triangle', 0.09); setTimeout(() => this.tone(760, 1480, 0.14, 'sine', 0.08), 55); }
       else if (id === 'andrea') { this.noiseBurst(0.14, 0.1, 2800); this.tone(1850, 920, 0.1, 'square', 0.06); }
+      else if (id === 'vanessa') { this.tone(660, 1320, 0.22, 'sine', 0.09); setTimeout(() => this.tone(990, 1760, 0.24, 'triangle', 0.08), 70); }
     }
     sfxSuper() {
       this.tone(220, 880, 0.28, 'sawtooth', 0.12);
@@ -538,19 +564,24 @@
 
   // === GLOBAL GAME STATE ===
   const CPU_LEVELS = ['FÁCIL', 'NORMAL', 'PRO'];
+  const nonBossIndices = () => FIGHTERS.map((f, i) => (f.isBoss ? -1 : i)).filter((i) => i >= 0);
+  const bossIdx = () => FIGHTERS.findIndex((f) => f.isBoss);
   const state = {
     screen: 'title',
-    mode: 'arcade', // 'arcade' | 'versus' | 'training'
+    mode: 'story', // 'story' | 'arcade' | 'versus' | 'training'
     cpuIdx: 1,
     stageIdx: 0, // default: 0 -> EL MURO MARTINI (logo central + suelo trencadís rojo!)
     p1Idx: 0,
-    p2Idx: 1 + Math.floor(Math.random() * (FIGHTERS.length - 1)),
+    p2Idx: 1 + Math.floor(Math.random() * Math.max(1, nonBossIndices().length - 1)),
     selectTurn: 1, // 1 = picking J1, 2 = picking CPU / J2 / DOJO
     menuIdx: 0,
     paused: false,
     touchOn: false,
     musicChoice: 'auto',
     uploadTargetIdx: null,
+    storyLadder: [],
+    storyIdx: 0,
+    storyStats: { wins: 0, totalHits: 0, totalDmg: 0, maxCombo: 0 },
   };
 
   // === FIGHT MATCH STATE ===
@@ -675,26 +706,41 @@
   }
 
   function renderSelectUI() {
-    const modeLabel =
-      state.mode === 'arcade'
-        ? `1P VS CPU (${CPU_LEVELS[state.cpuIdx]})`
-        : state.mode === 'versus'
-        ? '2P VERSUS LOCAL'
-        : 'ENTRENAMIENTO (DOJO)';
-    const p2Label = state.mode === 'versus' ? 'J2' : state.mode === 'training' ? 'DOJO' : 'CPU';
+    const isStory = state.mode === 'story';
+    const modeLabel = isStory
+      ? '👑 MODO HISTORIA · JEFA: VANESSA'
+      : state.mode === 'arcade'
+      ? `1P VS CPU (${CPU_LEVELS[state.cpuIdx]})`
+      : state.mode === 'versus'
+      ? '2P VERSUS LOCAL'
+      : 'ENTRENAMIENTO (DOJO)';
+    const p2Label = isStory ? 'JEFA' : state.mode === 'versus' ? 'J2' : state.mode === 'training' ? 'DOJO' : 'CPU';
     els.selModeBadge.textContent = modeLabel;
 
+    // Build 14 slots: coworkers fill 0..12, Vanessa Papareli (Final Boss) always anchors slot 13 (#14)!
+    const reg = nonBossIndices();
+    const bIdx = bossIdx();
+    if (isStory && bIdx >= 0) {
+      state.p2Idx = bIdx;
+      state.selectTurn = 1;
+    }
+
     let html = '';
-    for (let i = 0; i < 14; i++) {
-      if (i < FIGHTERS.length) {
-        const f = FIGHTERS[i];
-        const isP1 = i === state.p1Idx;
-        const isP2 = i === state.p2Idx;
+    for (let slot = 0; slot < 14; slot++) {
+      let fighterIdx = -1;
+      if (slot === 13 && bIdx >= 0) fighterIdx = bIdx;
+      else if (slot < reg.length) fighterIdx = reg[slot];
+
+      if (fighterIdx >= 0) {
+        const f = FIGHTERS[fighterIdx];
+        const isP1 = fighterIdx === state.p1Idx;
+        const isP2 = fighterIdx === state.p2Idx;
         html += `
-          <div class="r-card ${isP1 ? 'sel-p1' : ''} ${isP2 ? 'sel-p2' : ''}" data-idx="${i}">
+          <div class="r-card ${f.isBoss ? 'is-boss' : ''} ${isP1 ? 'sel-p1' : ''} ${isP2 ? 'sel-p2' : ''}" data-idx="${fighterIdx}">
             ${isP1 ? '<span class="r-tag r-tag-p1">J1</span>' : ''}
-            ${isP2 ? `<span class="r-tag r-tag-p2">${p2Label}</span>` : ''}
-            <button class="r-photo-btn" data-upload="${i}" title="Subir otra foto para ${f.name}" type="button">📷</button>
+            ${isP2 ? `<span class="r-tag r-tag-p2">${f.isBoss && isStory ? '👑 JEFA' : p2Label}</span>` : ''}
+            ${f.isBoss ? '<span class="r-tag-boss">👑 JEFA FINAL</span>' : ''}
+            <button class="r-photo-btn" data-upload="${fighterIdx}" title="Subir otra foto para ${f.name}" type="button">📷</button>
             <img src="${assetUrl(f.portrait)}" alt="${f.name}" />
             <div class="r-card-info">
               <span class="r-name">${f.name}</span>
@@ -703,8 +749,8 @@
           </div>`;
       } else {
         html += `
-          <div class="r-card r-locked" title="Espacio para el compañero #${i + 1}">
-            <span class="lock-num">${i + 1}</span>
+          <div class="r-card r-locked" title="Espacio para el compañero #${slot + 1}">
+            <span class="lock-num">${slot + 1}</span>
             <span class="lock-lbl">PRÓXIMO<br/>COMPAÑERO</span>
           </div>`;
       }
@@ -717,7 +763,10 @@
         if (e.target.closest('.r-photo-btn')) return;
         const idx = Number(card.dataset.idx);
         audio.sfxSelect();
-        if (state.selectTurn === 1) {
+        if (isStory) {
+          state.p1Idx = idx;
+          state.selectTurn = 1;
+        } else if (state.selectTurn === 1) {
           state.p1Idx = idx;
           state.selectTurn = 2; // next tap chooses CPU / J2 / DOJO!
         } else {
@@ -732,6 +781,7 @@
     els.rosterGrid.querySelectorAll('.r-card[data-idx]').forEach((card) => {
       card.addEventListener('contextmenu', (e) => {
         e.preventDefault();
+        if (isStory) return;
         const idx = Number(card.dataset.idx);
         state.p2Idx = idx;
         state.selectTurn = 1;
@@ -756,7 +806,7 @@
     renderFighterCardInfo(
       els.cardP2,
       p2,
-      state.mode === 'versus' ? 'JUGADOR 2' : state.mode === 'training' ? 'RIVAL DOJO' : `CPU · ${CPU_LEVELS[state.cpuIdx]}`,
+      isStory ? 'JEFA FINAL · HISTORIA' : state.mode === 'versus' ? 'JUGADOR 2' : state.mode === 'training' ? 'RIVAL DOJO' : `CPU · ${CPU_LEVELS[state.cpuIdx]}`,
       2
     );
 
@@ -765,16 +815,17 @@
     const btnP2 = document.getElementById('btn-pick-p2');
     if (btnP1 && btnP2) {
       btnP1.classList.toggle('active', state.selectTurn === 1);
-      btnP2.classList.toggle('active', state.selectTurn === 2);
+      btnP2.classList.toggle('active', !isStory && state.selectTurn === 2);
       document.getElementById('lbl-pick-p1').textContent = p1.name;
       document.getElementById('lbl-pick-p2-tag').textContent = p2Label;
-      document.getElementById('lbl-pick-p2').textContent = p2.name;
+      document.getElementById('lbl-pick-p2').textContent = isStory ? 'VANESSA' : p2.name;
     }
 
-    els.selPrompt.textContent =
-      state.selectTurn === 1
-        ? 'ELIGE J1 (O USA ◀ ▶)'
-        : `ELIGE ${p2Label} (O PULSA 🎲)`;
+    els.selPrompt.textContent = isStory
+      ? 'ELIGE TU LUCHADOR Y ¡A POR LA TORRE!'
+      : state.selectTurn === 1
+      ? 'ELIGE J1 (O USA ◀ ▶)'
+      : `ELIGE ${p2Label} (O PULSA 🎲)`;
   }
 
   function renderMovesDirectory() {
@@ -852,12 +903,47 @@
   let vsTimer = 0;
   const VS_DURATION = 2.4;
 
+  function buildStoryLadder(playerIdx) {
+    const others = nonBossIndices().filter((i) => i !== playerIdx);
+    // Shuffle coworkers so every run feels fresh, then always cap with Vanessa Papareli!
+    for (let i = others.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [others[i], others[j]] = [others[j], others[i]];
+    }
+    const b = bossIdx();
+    if (b >= 0 && b !== playerIdx) others.push(b);
+    return others;
+  }
+
+  function applyStoryStageAndDifficulty() {
+    const total = state.storyLadder.length;
+    const isBossFight = !!FIGHTERS[state.p2Idx]?.isBoss;
+    // Rotate across the 3 Martini Bar stages; Vanessa's showdown is always Noche en Banús!
+    state.stageIdx = isBossFight ? 2 : state.storyIdx % STAGES.length;
+    // Gentle difficulty ramp: Fácil -> Normal -> Pro (Final Boss!)
+    state.cpuIdx = isBossFight ? 2 : state.storyIdx < Math.ceil(total * 0.3) ? 0 : state.storyIdx < Math.ceil(total * 0.72) ? 1 : 2;
+    els.lblCpu.textContent = CPU_LEVELS[state.cpuIdx];
+    applyStageBackdrops();
+    syncMusic();
+  }
+
+  function startStoryRun() {
+    state.storyLadder = buildStoryLadder(state.p1Idx);
+    state.storyIdx = 0;
+    state.storyStats = { wins: 0, totalHits: 0, totalDmg: 0, maxCombo: 0 };
+    state.p2Idx = state.storyLadder[0];
+    applyStoryStageAndDifficulty();
+    showVsIntro();
+  }
+
   function showVsIntro() {
     audio.ensure();
     audio.sfxBoom();
     const p1 = FIGHTERS[state.p1Idx];
     const p2 = FIGHTERS[state.p2Idx];
     const st = currentStage();
+    const isStory = state.mode === 'story';
+    const isBossFight = !!p2.isBoss;
 
     document.getElementById('vs-p1-img').src = assetUrl(p1.portrait);
     document.getElementById('vs-p2-img').src = assetUrl(p2.portrait);
@@ -865,13 +951,23 @@
     document.getElementById('vs-p2-name').textContent = p2.name;
     document.getElementById('vs-p1-role').textContent = p1.role;
     document.getElementById('vs-p2-role').textContent = p2.role;
-    document.getElementById('vs-p2-tag').textContent =
-      state.mode === 'versus' ? 'JUGADOR 2' : state.mode === 'training' ? 'DOJO' : `CPU · ${CPU_LEVELS[state.cpuIdx]}`;
-    document.getElementById('vs-stage-name').textContent = st.name;
+    document.getElementById('vs-p2-tag').textContent = isStory
+      ? isBossFight
+        ? '👑 JEFA FINAL'
+        : `HISTORIA ${state.storyIdx + 1}/${state.storyLadder.length}`
+      : state.mode === 'versus'
+      ? 'JUGADOR 2'
+      : state.mode === 'training'
+      ? 'DOJO'
+      : `CPU · ${CPU_LEVELS[state.cpuIdx]}`;
+    document.getElementById('vs-stage-name').textContent = isBossFight && isStory
+      ? `👑 ¡COMBATE FINAL! · ${st.name}`
+      : st.name;
     document.getElementById('vs-load-fill').style.width = '0%';
 
     // Replay slide/pop CSS animations cleanly every time
     const vsEl = screens.vs;
+    vsEl.classList.toggle('is-boss-match', isBossFight);
     vsEl.querySelectorAll('.vs-left, .vs-right, .vs-emblem').forEach((node) => {
       node.style.animation = 'none';
       void node.offsetWidth;
@@ -887,6 +983,7 @@
     audio.sfxConfirm();
     const p1Def = FIGHTERS[state.p1Idx];
     const p2Def = FIGHTERS[state.p2Idx];
+    const isStory = state.mode === 'story';
     match = {
       fighters: [createFighter(p1Def, 0), createFighter(p2Def, 1)],
       projectiles: [],
@@ -902,8 +999,8 @@
       superFlash: 0,
       superBanner: '',
       superOwner: -1,
-      bannerText: 'RONDA 1',
-      bannerSub: currentStage().name,
+      bannerText: isStory && p2Def.isBoss ? '¡JEFA FINAL!' : 'RONDA 1',
+      bannerSub: isStory ? (p2Def.isBoss ? 'VANESSA PAPARELI · D&G' : `HISTORIA ${state.storyIdx + 1}/${state.storyLadder.length}`) : currentStage().name,
       ambientDust: Array.from({ length: 24 }, () => ({
         x: Math.random() * W,
         y: Math.random() * (FLOOR_Y - 40),
@@ -918,12 +1015,17 @@
     els.hudP2Img.src = assetUrl(p2Def.portrait);
     els.hudP1Name.textContent = p1Def.name;
     els.hudP2Name.textContent = p2Def.name;
-    els.hudP2Tag.textContent =
-      state.mode === 'versus'
-        ? 'J2 · PUERTO BANÚS'
-        : state.mode === 'training'
-        ? 'DOJO · ENTRENAMIENTO'
-        : `CPU ${CPU_LEVELS[state.cpuIdx]} · PUERTO BANÚS`;
+    els.hudP2Tag.textContent = isStory
+      ? p2Def.isBoss
+        ? '👑 JEFA FINAL · D&G'
+        : `HISTORIA ${state.storyIdx + 1}/${state.storyLadder.length}`
+      : state.mode === 'versus'
+      ? 'J2 · PUERTO BANÚS'
+      : state.mode === 'training'
+      ? 'DOJO · ENTRENAMIENTO'
+      : p2Def.isBoss
+      ? '👑 JEFA FINAL · D&G'
+      : `CPU ${CPU_LEVELS[state.cpuIdx]} · PUERTO BANÚS`;
 
     setScreen('fight');
     updateHud();
@@ -1084,6 +1186,11 @@
       f.move = { kind: 'andrea_sp1', dur: 0.38, spawned: false };
       f.stateTimer = 0.38;
       addPopup(f.x, f.y - 194, '¡BOTELLA ROTA!', '#a3e635', 26);
+    } else if (f.def.id === 'vanessa') {
+      // Armonización D&G golden medallion wave!
+      f.move = { kind: 'vanessa_sp1', dur: 0.4, spawned: false };
+      f.stateTimer = 0.4;
+      addPopup(f.x, f.y - 200, '¡ARMONIZACIÓN!', '#fde047', 28);
     }
   }
 
@@ -1173,6 +1280,9 @@
     } else if (f.def.id === 'andrea') {
       f.move = { kind: 'andrea_super', dur: 0.92, spawned: false };
       f.stateTimer = 0.92;
+    } else if (f.def.id === 'vanessa') {
+      f.move = { kind: 'vanessa_super', dur: 0.95, spawned: false };
+      f.stateTimer = 0.95;
     }
   }
 
@@ -1959,6 +2069,47 @@
         rot: 0,
         unblockable: true,
       });
+    } else if (m.kind === 'vanessa_sp1' && !m.spawned && elapsed >= 0.1) {
+      m.spawned = true;
+      spawnBurst(f.x + f.facing * 56, f.y - 140, '#facc15', 14, 210, 'spark');
+      match.projectiles.push({
+        type: 'dg_harmony',
+        owner: f.side,
+        x: f.x + f.facing * 72,
+        y: f.y - 138,
+        vx: f.facing * 740,
+        vy: 0,
+        gravity: 0,
+        r: 38,
+        dmg: 102,
+        knock: 290,
+        pop: -140,
+        life: 1.9,
+        rot: 0,
+      });
+    } else if (m.kind === 'vanessa_super' && !m.spawned && elapsed >= 0.22) {
+      m.spawned = true;
+      audio.sfxBoom();
+      match.shake = 22;
+      spawnBurst(f.x + f.facing * 72, f.y - 140, '#facc15', 28, 360, 'confetti');
+      spawnBurst(f.x + f.facing * 72, f.y - 140, '#fffbeb', 22, 340, 'spark');
+      addPopup(f.x + f.facing * 60, f.y - 242, '¡¡ARMONIZACIÓN D&G!!', '#fde047', 36);
+      match.projectiles.push({
+        type: 'dg_super',
+        owner: f.side,
+        x: f.x + f.facing * 105,
+        y: f.y - 140,
+        vx: f.facing * 820,
+        vy: 0,
+        gravity: 0,
+        r: 90,
+        dmg: 325,
+        knock: 660,
+        pop: -540,
+        life: 2.2,
+        rot: 0,
+        unblockable: true,
+      });
     }
   }
 
@@ -1970,8 +2121,8 @@
       pr.y += pr.vy * dt;
       pr.rot += dt * (pr.type === 'phone' || pr.type === 'glass' || pr.type === 'oil_bottle' ? 16 : pr.type === 'pineapple_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super' ? 8 : 0);
 
-      // Bounce pineapple / tamara / paquete / phones / glasses / oil bottles off floor (caballo_super gallops straight across!)
-      if (pr.type !== 'caballo_super' && pr.type !== 'tripeo' && pr.y > FLOOR_Y - pr.r * 0.6) {
+      // Bounce pineapple / tamara / paquete / phones / glasses / oil bottles off floor
+      if (pr.type !== 'caballo_super' && pr.type !== 'tripeo' && pr.type !== 'dg_harmony' && pr.type !== 'dg_super' && pr.y > FLOOR_Y - pr.r * 0.6) {
         if (pr.type === 'pineapple_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super') {
           spawnBurst(pr.x, FLOOR_Y - 40, pr.type === 'tamara_super' ? '#006233' : pr.type === 'paquete_super' ? '#d8a66b' : '#ffe066', 24, 380, 'confetti');
           if (pr.type === 'tamara_super') spawnBurst(pr.x, FLOOR_Y - 40, '#c1272d', 20, 360, 'confetti');
@@ -1985,7 +2136,7 @@
       }
 
       // Trail sparks
-      if (Math.random() < (pr.type === 'caballo_super' || pr.type === 'paquete_super' ? 0.88 : 0.65)) {
+      if (Math.random() < (pr.type === 'caballo_super' || pr.type === 'paquete_super' || pr.type === 'dg_super' ? 0.92 : 0.65)) {
         const rusCols = ['#ffffff', '#0039a6', '#d52b1e'];
         const morCols = ['#c1272d', '#006233', '#ffe066'];
         const pkgCols = ['#e5b880', '#facc15', '#dc2626'];
@@ -2006,6 +2157,8 @@
             ? (Math.random() < 0.6 ? '#facc15' : '#84cc16')
             : pr.type === 'paquete_super'
             ? pkgCols[Math.floor(Math.random() * 3)]
+            : pr.type === 'dg_harmony' || pr.type === 'dg_super'
+            ? (Math.random() < 0.6 ? '#facc15' : '#fffbeb')
             : pr.type === 'tripeo'
             ? pr.col || '#ffe066'
             : pr.type === 'caballo_super'
@@ -2019,13 +2172,13 @@
           x: pr.x + (pr.type === 'caballo_super' ? -Math.sign(pr.vx) * 60 : 0),
           y: pr.y + (pr.type === 'caballo_super' ? 68 + Math.random() * 24 : (Math.random() - 0.5) * pr.r * 0.8),
           vx: -pr.vx * 0.08 + (Math.random() - 0.5) * 40,
-          vy: (Math.random() - 0.5) * (pr.type === 'caballo_super' ? 120 : 60),
-          r: pr.type.includes('super') ? 9 : pr.type === 'iqos' ? 7 : pr.type === 'tripeo' ? 6 : 4,
+          vy: (Math.random() - 0.5) * (pr.type === 'caballo_super' || pr.type === 'dg_super' ? 120 : 60),
+          r: pr.type.includes('super') ? 9 : pr.type === 'iqos' ? 7 : pr.type === 'tripeo' || pr.type === 'dg_harmony' ? 6 : 4,
           color: col,
-          life: pr.type === 'caballo_super' ? 0.34 : 0.24,
-          maxLife: pr.type === 'caballo_super' ? 0.34 : 0.24,
+          life: pr.type === 'caballo_super' || pr.type === 'dg_super' ? 0.34 : 0.24,
+          maxLife: pr.type === 'caballo_super' || pr.type === 'dg_super' ? 0.34 : 0.24,
           gravity: 0,
-          shape: pr.type.includes('sweat') || pr.type === 'glass' || pr.type === 'oil_bottle' ? 'drop' : pr.type === 'sukka_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super' ? 'confetti' : 'spark',
+          shape: pr.type.includes('sweat') || pr.type === 'glass' || pr.type === 'oil_bottle' ? 'drop' : pr.type === 'sukka_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super' || pr.type === 'dg_super' ? 'confetti' : 'spark',
         });
       }
 
@@ -2069,6 +2222,16 @@
           spawnBurst(pr.x, pr.y, '#dc2626', 18, 440, 'spark');
           match.shake = 24;
           addPopup(pr.x, pr.y - 96, '¡¡VAYA PAQUETE!!', '#facc15', 44);
+        } else if (pr.type === 'dg_harmony') {
+          spawnBurst(pr.x, pr.y, '#facc15', 18, 320, 'spark');
+          spawnBurst(pr.x, pr.y, '#fffbeb', 12, 260, 'spark');
+          addPopup(pr.x, pr.y - 56, '¡ARMONIZACIÓN!', '#fde047', 28);
+        } else if (pr.type === 'dg_super') {
+          audio.sfxBoom();
+          spawnBurst(pr.x, pr.y, '#facc15', 36, 540, 'confetti');
+          spawnBurst(pr.x, pr.y, '#fffbeb', 28, 500, 'spark');
+          match.shake = 26;
+          addPopup(pr.x, pr.y - 96, '¡¡ARMONIZACIÓN D&G!!', '#fde047', 44);
         } else if (pr.type === 'tamara_super') {
           audio.sfxBoom();
           spawnBurst(pr.x, pr.y, '#c1272d', 22, 460, 'confetti');
@@ -2118,17 +2281,82 @@
 
   function showVictory(winner, loser) {
     audio.sfxConfirm();
+    const isStory = state.mode === 'story';
+    const p1Won = winner.side === 0;
+    const badge = document.getElementById('vic-badge');
+    const storyBar = document.getElementById('vic-story-progress');
+    const btnNext = document.getElementById('btn-next-rival');
+    const btnRematch = document.getElementById('btn-rematch');
+
     const q = winner.def.quotes[Math.floor(Math.random() * winner.def.quotes.length)];
     document.getElementById('vic-img').src = assetUrl(winner.def.portrait);
     document.getElementById('vic-name').textContent = winner.def.name;
     document.getElementById('vic-quote').textContent = q;
-    document.getElementById('vic-stats').innerHTML = `
-      <span>Golpes acertados: <strong>${winner.totalHits}</strong></span>
-      <span>Combo máximo: <strong>${winner.maxCombo} golpes</strong></span>
-      <span>Daño total: <strong>${winner.totalDmg} pts</strong></span>
-      <span>Rival derrotado: <strong>${loser.def.name}</strong></span>
-    `;
-    document.getElementById('btn-next-rival').classList.toggle('hidden', state.mode !== 'arcade');
+
+    if (isStory) {
+      storyBar.classList.remove('hidden');
+      const total = state.storyLadder.length;
+      if (p1Won) {
+        state.storyStats.wins++;
+        state.storyStats.totalHits += winner.totalHits;
+        state.storyStats.totalDmg += winner.totalDmg;
+        state.storyStats.maxCombo = Math.max(state.storyStats.maxCombo, winner.maxCombo);
+        const isFinalWin = state.storyIdx + 1 >= total;
+        if (isFinalWin) {
+          badge.textContent = '🏆 ¡CAMPEÓN DEL MARTINI BAR! 🏆';
+          storyBar.textContent = `MODO HISTORIA COMPLETADO · ${total}/${total} · ¡VANESSA PAPARELI ARMONIZADA!`;
+          document.getElementById('vic-stats').innerHTML = `
+            <span>Combates ganados: <strong>${total} / ${total}</strong></span>
+            <span>Golpes totales: <strong>${state.storyStats.totalHits}</strong></span>
+            <span>Combo máximo: <strong>${state.storyStats.maxCombo} golpes</strong></span>
+            <span>Daño total historia: <strong>${state.storyStats.totalDmg} pts</strong></span>
+          `;
+          btnNext.classList.add('hidden');
+          btnRematch.textContent = '↺ NUEVA HISTORIA';
+        } else {
+          const nextIdx = state.storyLadder[state.storyIdx + 1];
+          const nextIsBoss = !!FIGHTERS[nextIdx]?.isBoss;
+          badge.textContent = '¡VICTORIA!';
+          storyBar.textContent = nextIsBoss
+            ? `COMBATE ${state.storyIdx + 1}/${total} SUPERADO · ¡AHORA LA JEFA FINAL!`
+            : `MODO HISTORIA · COMBATE ${state.storyIdx + 1} / ${total} SUPERADO`;
+          document.getElementById('vic-stats').innerHTML = `
+            <span>Golpes acertados: <strong>${winner.totalHits}</strong></span>
+            <span>Combo máximo: <strong>${winner.maxCombo} golpes</strong></span>
+            <span>Daño total: <strong>${winner.totalDmg} pts</strong></span>
+            <span>Siguiente rival: <strong>${nextIsBoss ? '👑 VANESSA PAPARELI' : FIGHTERS[nextIdx].name}</strong></span>
+          `;
+          btnNext.classList.remove('hidden');
+          btnNext.textContent = nextIsBoss
+            ? '👑 ¡A POR VANESSA!'
+            : `▶ SIGUIENTE (${state.storyIdx + 2}/${total})`;
+          btnRematch.textContent = '↺ REVANCHA';
+        }
+      } else {
+        badge.textContent = '¡DERROTA!';
+        storyBar.textContent = `MODO HISTORIA · CAÍSTE EN EL COMBATE ${state.storyIdx + 1}/${total}`;
+        document.getElementById('vic-stats').innerHTML = `
+          <span>Te derrotó: <strong>${winner.def.name}</strong></span>
+          <span>Combo del rival: <strong>${winner.maxCombo} golpes</strong></span>
+          <span>Daño recibido: <strong>${winner.totalDmg} pts</strong></span>
+          <span>Progreso: <strong>${state.storyIdx}/${total} superados</strong></span>
+        `;
+        btnNext.classList.add('hidden');
+        btnRematch.textContent = '↺ REINTENTAR';
+      }
+    } else {
+      badge.textContent = '¡GANADOR!';
+      storyBar.classList.add('hidden');
+      btnRematch.textContent = '↺ REVANCHA';
+      document.getElementById('vic-stats').innerHTML = `
+        <span>Golpes acertados: <strong>${winner.totalHits}</strong></span>
+        <span>Combo máximo: <strong>${winner.maxCombo} golpes</strong></span>
+        <span>Daño total: <strong>${winner.totalDmg} pts</strong></span>
+        <span>Rival derrotado: <strong>${loser.def.name}</strong></span>
+      `;
+      btnNext.classList.toggle('hidden', state.mode !== 'arcade');
+      btnNext.textContent = '▶ SIGUIENTE RIVAL';
+    }
     els.modalVictory.classList.remove('hidden');
   }
 
@@ -2418,6 +2646,33 @@
         const sy = 115 + i * 32;
         const sx = ((progress * 4800 + i * 240) % (W + 460)) - 230;
         ctx.fillRect(sx, sy, 290, 5);
+      }
+    } else if (owner.def.id === 'vanessa') {
+      // Luxury Dolce & Gabbana obsidian black & molten gold baroque cut-in!
+      const vg = ctx.createLinearGradient(0, 60, W, 550);
+      vg.addColorStop(0, '#09060e');
+      vg.addColorStop(0.5, '#2b1b05');
+      vg.addColorStop(1, '#09060e');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 60, W, 500);
+      // Giant watermark "D&G" monogram shimmering in center backdrop
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = '#facc15';
+      ctx.font = '700 280px Georgia, "Times New Roman", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('D&G', W * 0.5, 316);
+      ctx.restore();
+      // Crisp molten gold horizontal trim lines
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, 128, W, 8);
+      ctx.fillRect(0, 486, W, 8);
+      ctx.fillStyle = 'rgba(255, 243, 176, 0.35)';
+      for (let i = 0; i < 8; i++) {
+        const sy = 152 + i * 42;
+        const sx = ((progress * 3800 + i * 260) % (W + 460)) - 230;
+        ctx.fillRect(sx, sy, 240, 4);
       }
     } else {
       const wash = ctx.createLinearGradient(0, 0, W, 0);
@@ -3117,7 +3372,8 @@
         audio.sfxSelect();
         renderSelectUI();
       } else if (e.code === 'Enter' || e.code === 'Space') {
-        showVsIntro();
+        if (state.mode === 'story') startStoryRun();
+        else showVsIntro();
       }
     } else if (state.screen === 'vs') {
       if (e.code === 'Enter' || e.code === 'Space') {
@@ -3220,20 +3476,29 @@
   els.spPrev.addEventListener('click', (e) => { e.stopPropagation(); cycleStage(-1); });
   els.spNext.addEventListener('click', (e) => { e.stopPropagation(); cycleStage(1); });
   els.stagePicker.addEventListener('click', () => cycleStage(1));
-  els.btnFight.addEventListener('click', showVsIntro);
+  els.btnFight.addEventListener('click', () => {
+    if (state.mode === 'story') startStoryRun();
+    else showVsIntro();
+  });
   document.getElementById('btn-pick-p1').addEventListener('click', () => {
     state.selectTurn = 1;
     audio.sfxSelect();
     renderSelectUI();
   });
   document.getElementById('btn-pick-p2').addEventListener('click', () => {
+    if (state.mode === 'story') return;
     state.selectTurn = 2;
     audio.sfxSelect();
     renderSelectUI();
   });
   document.getElementById('btn-pick-rand').addEventListener('click', () => {
-    const others = FIGHTERS.map((_, i) => i).filter((i) => i !== state.p1Idx);
-    state.p2Idx = others[Math.floor(Math.random() * others.length)];
+    if (state.mode === 'story') {
+      const reg = nonBossIndices();
+      state.p1Idx = reg[Math.floor(Math.random() * reg.length)];
+    } else {
+      const others = FIGHTERS.map((_, i) => i).filter((i) => i !== state.p1Idx);
+      state.p2Idx = others[Math.floor(Math.random() * others.length)];
+    }
     audio.sfxConfirm();
     renderSelectUI();
   });
@@ -3257,8 +3522,23 @@
   document.getElementById('btn-to-title').addEventListener('click', () => setScreen('title'));
 
   // Victory modal
-  document.getElementById('btn-rematch').addEventListener('click', startMatch);
+  document.getElementById('btn-rematch').addEventListener('click', () => {
+    const storyComplete = state.mode === 'story' && match && match.fighters[0].wins >= 2 && state.storyIdx + 1 >= state.storyLadder.length;
+    if (storyComplete) startStoryRun();
+    else startMatch();
+  });
   document.getElementById('btn-next-rival').addEventListener('click', () => {
+    if (state.mode === 'story') {
+      if (state.storyIdx + 1 < state.storyLadder.length) {
+        state.storyIdx++;
+        state.p2Idx = state.storyLadder[state.storyIdx];
+        applyStoryStageAndDifficulty();
+        showVsIntro();
+      } else {
+        startStoryRun();
+      }
+      return;
+    }
     state.p2Idx = (state.p2Idx + 1) % FIGHTERS.length;
     if (state.p2Idx === state.p1Idx) state.p2Idx = (state.p2Idx + 1) % FIGHTERS.length;
     showVsIntro();
