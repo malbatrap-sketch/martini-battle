@@ -1426,8 +1426,9 @@ kbd {
 
 @media (max-width: 720px) and (orientation: portrait) {
   #app.touch-visible {
-    justify-content: space-between;
-    padding: 2px 0 calc(6px + env(safe-area-inset-bottom));
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 0 calc(8px + env(safe-area-inset-bottom));
   }
   #app.touch-visible #stage-frame,
   #stage-frame {
@@ -1437,13 +1438,7 @@ kbd {
     border-right: none;
     border-radius: 0;
     aspect-ratio: 4 / 3;
-    max-height: 58dvh;
-  }
-  #app.touch-visible #stage-frame {
-    flex: 1;
-    aspect-ratio: auto;
-    min-height: 295px;
-    max-height: 62dvh;
+    max-height: 56dvh;
   }
   #game-canvas {
     width: 100%;

@@ -1977,8 +1977,8 @@
     ctx.fillStyle = '#160c02';
     ctx.fillText(badgeText, 0, -85);
 
-    // Huge super title (auto-scaled so long names always fit cleanly)
-    const fontSize = title.length > 18 ? 56 : title.length > 14 ? 64 : 74;
+    // Huge super title (auto-scaled so long names always fit cleanly inside 4:3 safe zone)
+    const fontSize = title.length > 18 ? 50 : title.length > 14 ? 58 : 66;
     ctx.font = `italic 900 ${fontSize}px Impact, "Arial Black", sans-serif`;
     ctx.lineJoin = 'round';
     ctx.lineWidth = 12;
@@ -1990,13 +1990,13 @@
     // Super description line underneath (wrapped cleanly for readability)
     const desc = owner.def.superDesc || '';
     if (desc) {
-      ctx.font = '800 21px "Segoe UI", sans-serif';
+      ctx.font = '800 20px "Segoe UI", sans-serif';
       const words = desc.split(' ');
       const lines = [];
       let cur = '';
       for (const w of words) {
         const test = cur ? `${cur} ${w}` : w;
-        if (ctx.measureText(test).width > 560 && cur) {
+        if (ctx.measureText(test).width > 460 && cur) {
           lines.push(cur);
           cur = w;
         } else {
