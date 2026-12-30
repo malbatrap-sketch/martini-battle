@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=10';
+  const ASSET_VER = '?v=11';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -1529,8 +1529,8 @@
 
       // Stage bounds (keep fighters inside visible mobile portrait crop too!)
       const isNarrowPortrait = window.innerWidth <= 720 && window.innerHeight > window.innerWidth;
-      const lb = isNarrowPortrait ? 215 : STAGE_LEFT;
-      const rb = isNarrowPortrait ? W - 215 : STAGE_RIGHT;
+      const lb = isNarrowPortrait ? 235 : STAGE_LEFT;
+      const rb = isNarrowPortrait ? W - 235 : STAGE_RIGHT;
       f.x = Math.max(lb, Math.min(rb, f.x));
     });
 
@@ -1539,8 +1539,8 @@
     const dx = p2.x - p1.x;
     if (Math.abs(dx) < minSep && Math.abs(p1.y - p2.y) < 120) {
       const isNarrowPortrait = window.innerWidth <= 720 && window.innerHeight > window.innerWidth;
-      const lb = isNarrowPortrait ? 215 : STAGE_LEFT;
-      const rb = isNarrowPortrait ? W - 215 : STAGE_RIGHT;
+      const lb = isNarrowPortrait ? 235 : STAGE_LEFT;
+      const rb = isNarrowPortrait ? W - 235 : STAGE_RIGHT;
       const push = (minSep - Math.abs(dx)) * 0.5;
       const sign = dx >= 0 ? 1 : -1;
       p1.x = Math.max(lb, p1.x - sign * push);
@@ -3050,9 +3050,10 @@
   });
   els.btnTouch.addEventListener('click', () => {
     state.touchOn = !state.touchOn;
-    els.touchLayer.classList.toggle('hidden', !state.touchOn);
-    els.btnTouch.classList.toggle('tb-btn-on', state.touchOn);
+    syncTouchDeck();
   });
+  const btnPauseFloat = document.getElementById('btn-pause-float');
+  if (btnPauseFloat) btnPauseFloat.addEventListener('click', togglePause);
   els.btnMoves.addEventListener('click', () => {
     renderMovesDirectory();
     els.modalMoves.classList.remove('hidden');
@@ -3072,6 +3073,7 @@
   function setTheater(on) {
     appEl.classList.toggle('is-fullscreen', on);
     btnExitFs.classList.toggle('hidden', !on);
+    if (on) setTimeout(() => window.scrollTo(0, 1), 60);
   }
   btnFs.addEventListener('click', () => {
     audio.sfxSelect();
