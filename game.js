@@ -453,6 +453,13 @@
   const keys = new Set();
   const justPressed = new Set();
 
+  function syncTouchDeck() {
+    const show = state.touchOn && state.screen === 'fight';
+    els.touchLayer.classList.toggle('hidden', !show);
+    document.getElementById('app').classList.toggle('touch-visible', show);
+    els.btnTouch.classList.toggle('tb-btn-on', state.touchOn);
+  }
+
   function setScreen(name) {
     state.screen = name;
     Object.entries(screens).forEach(([k, el]) => el.classList.toggle('active', k === name));
@@ -469,6 +476,7 @@
       state.selectTurn = 1;
       renderSelectUI();
     }
+    syncTouchDeck();
     syncMusic();
   }
 
@@ -2637,8 +2645,6 @@
     window.innerWidth <= 900;
   if (isTouchDevice) {
     state.touchOn = true;
-    els.touchLayer.classList.remove('hidden');
-    els.btnTouch.classList.add('tb-btn-on');
   }
 
   // Boot!
@@ -2646,5 +2652,6 @@
   els.titleRightImg.src = assetUrl(FIGHTERS[1].portrait);
   applyStageBackdrops();
   renderMovesDirectory();
+  syncTouchDeck();
   requestAnimationFrame(loop);
 })();

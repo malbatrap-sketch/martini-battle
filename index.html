@@ -205,23 +205,6 @@
           <span class="sep">|</span>
           <span><strong>J2:</strong> Flechas · J Puño · K Patada · L Esp 1 · U Esp 2 · I SÚPER</span>
         </div>
-
-        <!-- Optional On-Screen Touch Controls -->
-        <div id="touch-layer" class="touch-layer hidden">
-          <div class="dpad">
-            <button data-key="KeyW" class="t-btn t-up" type="button">▲</button>
-            <button data-key="KeyA" class="t-btn t-left" type="button">◀</button>
-            <button data-key="KeyD" class="t-btn t-right" type="button">▶</button>
-            <button data-key="KeyS" class="t-btn t-down" type="button">▼</button>
-          </div>
-          <div class="action-pad">
-            <button data-key="KeyF" class="t-btn t-act t-punch" type="button">F<small>PUÑO</small></button>
-            <button data-key="KeyG" class="t-btn t-act t-kick" type="button">G<small>PATADA</small></button>
-            <button data-key="KeyH" class="t-btn t-act t-sp1" type="button">H<small>ESP 1</small></button>
-            <button data-key="KeyE" class="t-btn t-act t-sp2" type="button">E<small>ESP 2</small></button>
-            <button data-key="KeyR" class="t-btn t-act t-super" type="button">🔥 SÚPER<small>[R]</small></button>
-          </div>
-        </div>
       </section>
 
       <!-- PAUSE MODAL -->
@@ -299,6 +282,28 @@
       <!-- Hidden file input for live portrait replacement -->
       <input id="photo-upload" type="file" accept="image/*" class="hidden" />
     </main>
+
+    <!-- Game Boy Style Handheld Controls Deck (BELOW the screen, never blocking the arena!) -->
+    <div id="touch-layer" class="touch-layer hidden" aria-label="Controles táctiles estilo Game Boy">
+      <div class="dpad">
+        <button data-key="KeyW" class="t-btn t-dir t-up" type="button" aria-label="Arriba">▲</button>
+        <button data-key="KeyA" class="t-btn t-dir t-left" type="button" aria-label="Izquierda">◀</button>
+        <div class="dpad-center" aria-hidden="true"></div>
+        <button data-key="KeyD" class="t-btn t-dir t-right" type="button" aria-label="Derecha">▶</button>
+        <button data-key="KeyS" class="t-btn t-dir t-down" type="button" aria-label="Abajo">▼</button>
+      </div>
+      <div class="deck-center" aria-hidden="true">
+        <div class="deck-brand">MARTINI<span>BOY</span></div>
+        <div class="deck-speaker"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="action-pad">
+        <button data-key="KeyF" class="t-btn t-act t-punch" type="button">F<small>PUÑO</small></button>
+        <button data-key="KeyG" class="t-btn t-act t-kick" type="button">G<small>PATADA</small></button>
+        <button data-key="KeyH" class="t-btn t-act t-sp1" type="button">H<small>ESP 1</small></button>
+        <button data-key="KeyE" class="t-btn t-act t-sp2" type="button">E<small>ESP 2</small></button>
+        <button data-key="KeyR" class="t-btn t-act t-super" type="button">🔥 SÚPER<small>[R]</small></button>
+      </div>
+    </div>
   </div>
 
   <script src="sprites.js"></script>
