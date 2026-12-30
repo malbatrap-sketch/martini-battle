@@ -836,6 +836,12 @@ html, body {
   padding: 1.6% 2.2% 1.1%;
 }
 
+.fight-ui.super-active .hud-top,
+.fight-ui.super-active .hud-bottom,
+.fight-ui.super-active .controls-ticker {
+  display: none !important;
+}
+
 .hud-top {
   display: flex;
   align-items: flex-start;
