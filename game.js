@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=9';
+  const ASSET_VER = '?v=10';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -211,6 +211,30 @@
         '«El lavavajillas no descansa, y yo tampoco.»',
       ],
     },
+    {
+      id: 'jose',
+      name: 'JOSÉ',
+      role: 'TRIPEO · CABALLO BLANCO',
+      portrait: 'assets/p_jose.jpg',
+      head: 'assets/h_jose.png',
+      accent: '#f8fafc',
+      accent2: '#ffbe2e',
+      stats: { vel: 4, fue: 5, alc: 4, def: 3 },
+      speed: 355,
+      maxHp: 1020,
+      dmgScale: 1.05,
+      defScale: 1.0,
+      outfit: 'jose',
+      sp1Name: 'Tripeo',
+      sp1Desc: 'Lanza palabras gigantes de «TRIPEO» con brillo neón.',
+      superName: 'El Caballo Blanco',
+      superDesc: '¡Un caballo blanco en llamas arrasa toda la terraza!',
+      quotes: [
+        '«¡Qué tripeo llevas, hermano!»',
+        '«Cuando sale El Caballo Blanco, nadie aguanta en pie.»',
+        '«Puro tripeo en Puerto Banús.»',
+      ],
+    },
   ];
 
   // === AUDIO ENGINE (Web Audio Procedural Synth — zero external assets!) ===
@@ -386,6 +410,7 @@
       else if (id === 'sergio') { this.tone(130, 52, 0.25, 'sawtooth', 0.14); this.tone(260, 110, 0.2, 'square', 0.08); }
       else if (id === 'mark') { this.noiseBurst(0.24, 0.1, 1600); this.tone(300, 140, 0.2, 'triangle', 0.08); }
       else if (id === 'driss') { this.tone(1680, 2240, 0.09, 'sine', 0.08); setTimeout(() => this.tone(1420, 880, 0.12, 'triangle', 0.07), 50); }
+      else if (id === 'jose') { this.tone(520, 1080, 0.12, 'triangle', 0.09); setTimeout(() => this.tone(760, 1480, 0.14, 'sine', 0.08), 55); }
     }
     sfxSuper() {
       this.tone(220, 880, 0.28, 'sawtooth', 0.12);
@@ -1024,6 +1049,11 @@
       f.move = { kind: 'driss_sp1', dur: 0.36, spawned: false };
       f.stateTimer = 0.36;
       addPopup(f.x, f.y - 190, '¡VASO VOLADOR!', '#7ef4ff', 25);
+    } else if (f.def.id === 'jose') {
+      // Tripeo word volley!
+      f.move = { kind: 'jose_sp1', dur: 0.4, spawned: false };
+      f.stateTimer = 0.4;
+      addPopup(f.x, f.y - 196, '¡TRIPEO!', '#ffbe2e', 28);
     }
   }
 
@@ -1107,6 +1137,9 @@
     } else if (f.def.id === 'driss') {
       f.move = { kind: 'driss_super', dur: 0.86, spawned: false };
       f.stateTimer = 0.86;
+    } else if (f.def.id === 'jose') {
+      f.move = { kind: 'jose_super', dur: 0.92, spawned: false };
+      f.stateTimer = 0.92;
     }
   }
 
@@ -1799,6 +1832,57 @@
         rot: 0,
         unblockable: true,
       });
+    } else if (m.kind === 'jose_sp1' && !m.spawned && elapsed >= 0.1) {
+      m.spawned = true;
+      const themes = [
+        { col: '#ffe066', col2: '#ff007f', glow: 'rgba(255, 190, 46, 0.6)' },
+        { col: '#00f5d4', col2: '#9b5de5', glow: 'rgba(0, 245, 212, 0.55)' },
+        { col: '#ff70a6', col2: '#ffbe2e', glow: 'rgba(255, 112, 166, 0.58)' },
+      ];
+      const th = themes[Math.floor(Math.random() * themes.length)];
+      spawnBurst(f.x + f.facing * 56, f.y - 138, th.col, 10, 180, 'spark');
+      match.projectiles.push({
+        type: 'tripeo',
+        owner: f.side,
+        x: f.x + f.facing * 72,
+        y: f.y - 136,
+        vx: f.facing * 740,
+        vy: 0,
+        gravity: 0,
+        r: 38,
+        dmg: 94,
+        knock: 270,
+        pop: -140,
+        life: 1.9,
+        rot: 0,
+        col: th.col,
+        col2: th.col2,
+        glow: th.glow,
+      });
+    } else if (m.kind === 'jose_super' && !m.spawned && elapsed >= 0.2) {
+      m.spawned = true;
+      audio.sfxBoom();
+      match.shake = 22;
+      spawnDust(f.x + f.facing * 40, FLOOR_Y, -f.facing);
+      spawnBurst(f.x + f.facing * 70, f.y - 125, '#ffffff', 22, 320, 'spark');
+      spawnBurst(f.x + f.facing * 70, f.y - 125, '#ffbe2e', 18, 300, 'confetti');
+      addPopup(f.x + f.facing * 60, f.y - 235, '¡¡CABALLO BLANCO!!', '#fff9db', 34);
+      match.projectiles.push({
+        type: 'caballo_super',
+        owner: f.side,
+        x: f.x + f.facing * 120,
+        y: FLOOR_Y - 118,
+        vx: f.facing * 860,
+        vy: 0,
+        gravity: 0,
+        r: 92,
+        dmg: 310,
+        knock: 660,
+        pop: -540,
+        life: 2.2,
+        rot: 0,
+        unblockable: true,
+      });
     }
   }
 
@@ -1810,8 +1894,8 @@
       pr.y += pr.vy * dt;
       pr.rot += dt * (pr.type === 'phone' || pr.type === 'glass' ? 16 : pr.type === 'pineapple_super' || pr.type === 'tamara_super' ? 8 : 0);
 
-      // Bounce pineapple / tamara / phones / glasses off floor
-      if (pr.y > FLOOR_Y - pr.r * 0.6) {
+      // Bounce pineapple / tamara / phones / glasses off floor (caballo_super gallops straight across!)
+      if (pr.type !== 'caballo_super' && pr.type !== 'tripeo' && pr.y > FLOOR_Y - pr.r * 0.6) {
         if (pr.type === 'pineapple_super' || pr.type === 'tamara_super') {
           spawnBurst(pr.x, FLOOR_Y - 40, pr.type === 'tamara_super' ? '#006233' : '#ffe066', 24, 380, 'confetti');
           if (pr.type === 'tamara_super') spawnBurst(pr.x, FLOOR_Y - 40, '#c1272d', 20, 360, 'confetti');
@@ -1824,7 +1908,7 @@
       }
 
       // Trail sparks
-      if (Math.random() < 0.65) {
+      if (Math.random() < (pr.type === 'caballo_super' ? 0.92 : 0.65)) {
         const rusCols = ['#ffffff', '#0039a6', '#d52b1e'];
         const morCols = ['#c1272d', '#006233', '#ffe066'];
         const col =
@@ -1840,20 +1924,24 @@
             ? '#e0f2fe'
             : pr.type === 'glass'
             ? '#a5f3fc'
+            : pr.type === 'tripeo'
+            ? pr.col || '#ffe066'
+            : pr.type === 'caballo_super'
+            ? (Math.random() < 0.55 ? '#ffffff' : '#ffbe2e')
             : pr.type === 'tamara_super'
             ? morCols[Math.floor(Math.random() * 3)]
             : pr.type === 'sukka_super'
             ? rusCols[Math.floor(Math.random() * 3)]
             : '#fff3b0';
         match.particles.push({
-          x: pr.x,
-          y: pr.y + (Math.random() - 0.5) * pr.r * 0.8,
+          x: pr.x + (pr.type === 'caballo_super' ? -Math.sign(pr.vx) * 60 : 0),
+          y: pr.y + (pr.type === 'caballo_super' ? 68 + Math.random() * 24 : (Math.random() - 0.5) * pr.r * 0.8),
           vx: -pr.vx * 0.08 + (Math.random() - 0.5) * 40,
-          vy: (Math.random() - 0.5) * 60,
-          r: pr.type.includes('super') ? 9 : pr.type === 'iqos' ? 7 : 4,
+          vy: (Math.random() - 0.5) * (pr.type === 'caballo_super' ? 120 : 60),
+          r: pr.type.includes('super') ? 9 : pr.type === 'iqos' ? 7 : pr.type === 'tripeo' ? 6 : 4,
           color: col,
-          life: 0.24,
-          maxLife: 0.24,
+          life: pr.type === 'caballo_super' ? 0.34 : 0.24,
+          maxLife: pr.type === 'caballo_super' ? 0.34 : 0.24,
           gravity: 0,
           shape: pr.type.includes('sweat') || pr.type === 'glass' ? 'drop' : pr.type === 'sukka_super' || pr.type === 'tamara_super' ? 'confetti' : 'spark',
         });
@@ -1894,6 +1982,15 @@
           spawnBurst(pr.x, pr.y, '#006233', 22, 460, 'confetti');
           spawnBurst(pr.x, pr.y, '#d97706', 18, 420, 'spark');
           addPopup(pr.x, pr.y - 80, '¡¡TAMARAS!!', '#ffe066', 42);
+        } else if (pr.type === 'tripeo') {
+          spawnBurst(pr.x, pr.y, pr.col || '#ffe066', 14, 300, 'spark');
+          addPopup(pr.x, pr.y - 54, '¡TRIPEO!', pr.col || '#ffe066', 28);
+        } else if (pr.type === 'caballo_super') {
+          audio.sfxBoom();
+          spawnBurst(pr.x, pr.y, '#ffffff', 30, 520, 'spark');
+          spawnBurst(pr.x, pr.y, '#ffbe2e', 28, 480, 'confetti');
+          match.shake = 24;
+          addPopup(pr.x, pr.y - 92, '¡¡CABALLO BLANCO!!', '#fff9db', 44);
         }
         applyHit(att, opp, pr.dmg, pr.knock, pr.pop, pr.type.includes('super') ? 0 : 12, pr.x, pr.y, !!pr.unblockable);
         return false;
@@ -2184,6 +2281,31 @@
       ctx.closePath();
       ctx.stroke();
       ctx.restore();
+    } else if (owner.def.id === 'jose') {
+      // Dramatic radiant ivory-to-gold sky with galloping El Caballo Blanco charging across the cut-in!
+      const jg = ctx.createLinearGradient(0, 60, 0, 550);
+      jg.addColorStop(0, '#0f172a');
+      jg.addColorStop(0.5, '#f59e0b');
+      jg.addColorStop(1, '#fffbeb');
+      ctx.fillStyle = jg;
+      ctx.fillRect(0, 60, W, 500);
+      const cImg = window.PixelSprites?.caballoImg;
+      if (cImg && cImg.complete && cImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.85;
+        const ch = 360;
+        const cw = ch * (cImg.naturalWidth / cImg.naturalHeight);
+        const cx = W * 0.5 - cw * 0.5 + (owner.side === 0 ? 110 : -110) + (progress - 0.5) * (owner.side === 0 ? 160 : -160);
+        const cy = 128 + Math.sin(progress * 18) * 10;
+        if (owner.side === 1) {
+          ctx.translate(cx + cw / 2, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(cImg, -cw / 2, cy, cw, ch);
+        } else {
+          ctx.drawImage(cImg, cx, cy, cw, ch);
+        }
+        ctx.restore();
+      }
     } else {
       const wash = ctx.createLinearGradient(0, 0, W, 0);
       wash.addColorStop(0, owner.side === 0 ? 'rgba(255,140,20,0.22)' : 'rgba(10,6,22,0.1)');

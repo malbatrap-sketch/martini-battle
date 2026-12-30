@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=9';
+  const ASSET_VER = '?v=10';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -14,7 +14,7 @@
   // Cache crisp full-body comic sprites
   const spriteImgs = {};
   const headImgs = {};
-  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss'].forEach((id) => {
+  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose'].forEach((id) => {
     const si = new Image();
     si.src = assetUrl(`assets/s_${id}.png`);
     spriteImgs[id] = si;
@@ -24,6 +24,8 @@
   });
   const sergioHeadImg = new Image();
   sergioHeadImg.src = assetUrl('assets/s_sergio_head.png');
+  const caballoImg = new Image();
+  caballoImg.src = assetUrl('assets/fx_caballo.png');
 
   // Also grab custom uploaded images if the user swapped a photo at runtime
   function getBodyImg(f) {
@@ -47,7 +49,7 @@
     const im = getBodyImg(f);
 
     // Proportions matched to IMG_4903.jpeg (tall, crisp, unmistakably recognizable!)
-    const baseH = id === 'enrico' ? 276 : id === 'mark' ? 272 : id === 'sergio' || id === 'driss' ? 266 : 262;
+    const baseH = id === 'enrico' ? 276 : id === 'mark' ? 272 : id === 'jose' ? 270 : id === 'sergio' || id === 'driss' ? 266 : 262;
     const aspect = im ? im.naturalWidth / im.naturalHeight : 0.66;
     const drawW = baseH * aspect;
     const drawH = baseH;
@@ -299,6 +301,30 @@
         ctx.fill();
         ctx.stroke();
       });
+      ctx.restore();
+    }
+
+    // José radiant golden-white aura sparks on specials/super/victory
+    if (id === 'jose' && (f.state === 'special' || f.state === 'super' || f.state === 'victory')) {
+      ctx.save();
+      ctx.filter = 'none';
+      const glow = ctx.createRadialGradient(18, -142, 8, 18, -142, 96);
+      glow.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
+      glow.addColorStop(0.5, 'rgba(255, 190, 46, 0.25)');
+      glow.addColorStop(1, 'rgba(255, 190, 46, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(18, -142, 96, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff9db';
+      for (let i = 0; i < 4; i++) {
+        const a = t * 6 + i * (Math.PI * 0.5);
+        const sx = 18 + Math.cos(a) * 64;
+        const sy = -148 + Math.sin(a) * 76;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4 + Math.sin(t * 14 + i) * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -578,6 +604,98 @@
       ctx.ellipse(10, -52, 11, 7, 0.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+    } else if (pr.type === 'tripeo') {
+      // Glowing comic word "TRIPEO" flying across the bar!
+      const bob = Math.sin(pr.life * 18) * 6;
+      const tilt = Math.sin(pr.life * 12) * 0.08;
+      ctx.translate(0, bob);
+      ctx.rotate(tilt);
+
+      // Speed trail streaks behind word
+      ctx.strokeStyle = pr.col || '#ffe066';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.72;
+      [-20, 0, 20].forEach((ly, i) => {
+        ctx.beginPath();
+        ctx.moveTo(-dir * (58 + i * 10), ly);
+        ctx.lineTo(-dir * (108 + i * 18), ly);
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+
+      // Soft neon halo behind text
+      const glow = ctx.createRadialGradient(0, 0, 8, 0, 0, 74);
+      glow.addColorStop(0, pr.glow || 'rgba(255, 190, 46, 0.55)');
+      glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 76, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bold slanted arcade typography (unflipped so always readable!)
+      ctx.font = 'italic 900 44px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = OUTLINE;
+      ctx.strokeText('TRIPEO', 0, 2);
+      const tg = ctx.createLinearGradient(0, -20, 0, 22);
+      tg.addColorStop(0, '#ffffff');
+      tg.addColorStop(0.5, pr.col || '#ffe066');
+      tg.addColorStop(1, pr.col2 || '#ff007f');
+      ctx.fillStyle = tg;
+      ctx.fillText('TRIPEO', 0, 2);
+    } else if (pr.type === 'caballo_super') {
+      // EL CABALLO BLANCO — majestic galloping white stallion in golden flames!
+      const gallopY = Math.sin(pr.life * 26) * 14;
+      const gallopRot = Math.cos(pr.life * 26) * 0.065;
+      ctx.translate(0, gallopY);
+      ctx.scale(dir, 1);
+
+      // Blazing golden-white aura behind horse
+      const aura = ctx.createRadialGradient(20, 0, 24, 20, 0, 220);
+      aura.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+      aura.addColorStop(0.45, 'rgba(255, 190, 46, 0.42)');
+      aura.addColorStop(1, 'rgba(255, 190, 46, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.ellipse(10, 0, 235, 145, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Speed shock lines streaming backward
+      ctx.strokeStyle = 'rgba(255, 249, 219, 0.85)';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      [-85, -35, 18, 68].forEach((ly, i) => {
+        const len = 110 + ((pr.life * 400 + i * 50) % 90);
+        ctx.beginPath();
+        ctx.moveTo(-120, ly);
+        ctx.lineTo(-120 - len, ly);
+        ctx.stroke();
+      });
+
+      const w = 410;
+      const h = caballoImg.naturalHeight ? w * (caballoImg.naturalHeight / caballoImg.naturalWidth) : 230;
+      if (caballoImg.complete && caballoImg.naturalWidth > 0) {
+        // Motion afterimage ghost
+        ctx.save();
+        ctx.translate(-46, 4);
+        ctx.rotate(gallopRot);
+        ctx.globalAlpha = 0.34;
+        ctx.drawImage(caballoImg, -w / 2, -h / 2, w, h);
+        ctx.restore();
+
+        // Main crisp stallion
+        ctx.rotate(gallopRot);
+        ctx.drawImage(caballoImg, -w / 2, -h / 2, w, h);
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 120, 62, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     ctx.restore();
@@ -586,5 +704,6 @@
   window.PixelSprites = {
     drawFighter: drawComicFighter,
     drawProjectile: drawComicProjectile,
+    caballoImg,
   };
 })();
