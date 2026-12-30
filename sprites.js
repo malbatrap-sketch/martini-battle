@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=8';
+  const ASSET_VER = '?v=9';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -315,31 +315,32 @@
       ctx.restore();
     }
 
-    // Kinetic block barrier
+    // Kinetic block barrier (hugs fighter cleanly even in close quarters)
     if (f.state === 'block') {
       ctx.save();
       ctx.filter = 'none';
       const pulse = 0.88 + Math.sin(t * 20) * 0.12;
-      ctx.fillStyle = `rgba(14, 165, 233, ${0.22 * pulse})`;
+      ctx.fillStyle = `rgba(14, 165, 233, ${0.24 * pulse})`;
       ctx.beginPath();
-      ctx.moveTo(12, -145);
-      ctx.arc(24, -145, 96, -1.12, 1.12);
+      ctx.moveTo(4, -148);
+      ctx.arc(6, -148, 68, -1.16, 1.16);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = 'rgba(0, 229, 255, 0.96)';
-      ctx.lineWidth = 9;
+      ctx.lineWidth = 8;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(24, -145, 96, -1.1, 1.1);
+      ctx.arc(6, -148, 68, -1.12, 1.12);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(28, -145, 89, -0.95, 0.95);
+      ctx.arc(9, -148, 62, -0.95, 0.95);
       ctx.stroke();
       ctx.restore();
     }
 
+    ctx.restore();
     ctx.restore();
   }
 
