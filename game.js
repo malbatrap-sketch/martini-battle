@@ -964,13 +964,15 @@
     }
   }
 
+  const SUPER_FLASH_DURATION = 2.0;
+
   function triggerSuper(f) {
     if (state.mode !== 'training') f.super = 0;
     f.state = 'super';
-    match.superFlash = 0.55;
+    match.superFlash = SUPER_FLASH_DURATION;
     match.superBanner = f.def.superName.toUpperCase();
     match.superOwner = f.side;
-    match.shake = 14;
+    match.shake = 16;
     audio.sfxSuper();
 
     if (f.def.id === 'enrico') {
@@ -1851,86 +1853,168 @@
 
   function drawSuperCutIn(owner, title, flashLeft) {
     if (!owner) return;
-    const progress = 1 - Math.min(1, flashLeft / 0.85);
-    const slide = progress < 0.2 ? (1 - progress / 0.2) * 320 : progress > 0.8 ? ((progress - 0.8) / 0.2) * 320 : 0;
+    const progress = 1 - Math.min(1, flashLeft / SUPER_FLASH_DURATION);
+    // Snappy slide-in (0..0.14), long crisp hold (0.14..0.86), snappy exit (0.86..1.0)
+    const slide =
+      progress < 0.14
+        ? (1 - progress / 0.14) * 380
+        : progress > 0.86
+        ? ((progress - 0.86) / 0.14) * 380
+        : 0;
+    const fadeAlpha =
+      progress < 0.08 ? progress / 0.08 : progress > 0.9 ? (1 - progress) / 0.1 : 1;
     const sideDir = owner.side === 0 ? -1 : 1;
 
     ctx.save();
-    // Diagonal comic slash strip across screen
-    ctx.fillStyle = 'rgba(10, 6, 22, 0.9)';
+    ctx.globalAlpha = Math.max(0, Math.min(1, fadeAlpha));
+
+    // Stronger stage dim so the Super steals 100% of the spotlight
+    ctx.fillStyle = 'rgba(6, 3, 14, 0.84)';
+    ctx.fillRect(0, 0, W, H);
+
+    // Tall dramatic diagonal slash strip across screen
+    ctx.fillStyle = 'rgba(18, 10, 34, 0.96)';
     ctx.beginPath();
-    ctx.moveTo(0, 175);
-    ctx.lineTo(W, 130);
-    ctx.lineTo(W, 430);
-    ctx.lineTo(0, 475);
+    ctx.moveTo(0, 125);
+    ctx.lineTo(W, 82);
+    ctx.lineTo(W, 500);
+    ctx.lineTo(0, 543);
     ctx.closePath();
     ctx.fill();
 
-    // Glowing gold & fighter accent borders
-    ctx.strokeStyle = '#ffe066';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(0, 175);
-    ctx.lineTo(W, 130);
-    ctx.moveTo(0, 475);
-    ctx.lineTo(W, 430);
-    ctx.stroke();
-
-    // Dynamic speed streaks inside strip
+    // Dynamic speed streaks + glowing accent wash clipped inside strip
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(0, 175);
-    ctx.lineTo(W, 130);
-    ctx.lineTo(W, 430);
-    ctx.lineTo(0, 475);
+    ctx.moveTo(0, 125);
+    ctx.lineTo(W, 82);
+    ctx.lineTo(W, 500);
+    ctx.lineTo(0, 543);
     ctx.closePath();
     ctx.clip();
 
-    for (let i = 0; i < 16; i++) {
-      const sy = 150 + i * 21;
-      const sx = ((progress * 2600 + i * 190) % (W + 400)) - 200;
+    const wash = ctx.createLinearGradient(0, 0, W, 0);
+    wash.addColorStop(0, owner.side === 0 ? 'rgba(255,140,20,0.22)' : 'rgba(10,6,22,0.1)');
+    wash.addColorStop(0.5, 'rgba(255,210,80,0.08)');
+    wash.addColorStop(1, owner.side === 1 ? 'rgba(0,229,255,0.22)' : 'rgba(10,6,22,0.1)');
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 60, W, 500);
+
+    for (let i = 0; i < 20; i++) {
+      const sy = 96 + i * 22;
+      const sx = ((progress * 3200 + i * 195) % (W + 460)) - 230;
       ctx.fillStyle = i % 2 === 0 ? owner.def.accent : '#fff3b0';
-      ctx.globalAlpha = 0.28;
-      ctx.fillRect(sx, sy, 220, 5);
+      ctx.globalAlpha = 0.3;
+      ctx.fillRect(sx, sy, 250, 6);
     }
     ctx.globalAlpha = 1;
+    ctx.restore();
 
-    // REAL PHOTO / COMIC PORTRAIT CUT-IN (big, bold, unmistakable!)
+    // Glowing gold double borders on strip
+    ctx.strokeStyle = owner.def.accent;
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(0, 125);
+    ctx.lineTo(W, 82);
+    ctx.moveTo(0, 543);
+    ctx.lineTo(W, 500);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#fff3b0';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, 125);
+    ctx.lineTo(W, 82);
+    ctx.moveTo(0, 543);
+    ctx.lineTo(W, 500);
+    ctx.stroke();
+
+    // HERO PHOTO / COMIC PORTRAIT CUT-IN (bigger & prouder!)
     const pImg = images['p_' + owner.def.id];
-    const pxPos = owner.side === 0 ? 110 - slide : W - 430 + slide;
-    const pyPos = 128;
-    const pSize = 330;
+    const pSize = 396;
+    const pxPos = owner.side === 0 ? 78 - slide : W - 78 - pSize + slide;
+    const pyPos = 114;
 
     if (pImg && pImg.complete && pImg.naturalWidth > 0) {
       ctx.save();
       ctx.shadowColor = owner.def.accent;
-      ctx.shadowBlur = 32;
+      ctx.shadowBlur = 44;
       ctx.drawImage(pImg, pxPos, pyPos, pSize, pSize);
       ctx.restore();
       ctx.strokeStyle = '#ffe066';
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 7;
       ctx.strokeRect(pxPos, pyPos, pSize, pSize);
+      ctx.strokeStyle = '#120816';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(pxPos - 4, pyPos - 4, pSize + 8, pSize + 8);
     }
 
-    // Super name typography on opposite side
-    const textX = owner.side === 0 ? W * 0.64 : W * 0.36;
-    ctx.translate(textX + sideDir * -slide * 0.35, 300);
-    ctx.rotate(-0.045);
+    // Super name & description typography on opposite side
+    const textX = owner.side === 0 ? W * 0.65 : W * 0.35;
+    ctx.save();
+    ctx.translate(textX + sideDir * -slide * 0.25, 305);
+    ctx.rotate(-0.032);
     ctx.textAlign = 'center';
 
-    ctx.font = '900 22px "Segoe UI", sans-serif';
-    ctx.fillStyle = owner.def.accent2 || '#00e5ff';
-    ctx.strokeStyle = '#0b0514';
-    ctx.lineWidth = 6;
-    ctx.strokeText(`¡SÚPER DE ${owner.def.name}!`, 0, -48);
-    ctx.fillText(`¡SÚPER DE ${owner.def.name}!`, 0, -48);
+    // Top badge pill
+    const badgeText = `★ ¡SÚPER DE ${owner.def.name}! ★`;
+    ctx.font = '900 24px "Segoe UI", sans-serif';
+    const bw = ctx.measureText(badgeText).width + 38;
+    ctx.fillStyle = owner.def.accent;
+    ctx.strokeStyle = '#120816';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(-bw / 2, -112, bw, 38, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#160c02';
+    ctx.fillText(badgeText, 0, -85);
 
-    ctx.font = 'italic 900 62px Impact, "Arial Black", sans-serif';
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = '#3b090e';
-    ctx.strokeText(title, 0, 18);
+    // Huge super title (auto-scaled so long names always fit cleanly)
+    const fontSize = title.length > 18 ? 56 : title.length > 14 ? 64 : 74;
+    ctx.font = `italic 900 ${fontSize}px Impact, "Arial Black", sans-serif`;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = '#2d060b';
+    ctx.strokeText(title, 0, -2);
     ctx.fillStyle = '#ffe066';
-    ctx.fillText(title, 0, 18);
+    ctx.fillText(title, 0, -2);
+
+    // Super description line underneath (wrapped cleanly for readability)
+    const desc = owner.def.superDesc || '';
+    if (desc) {
+      ctx.font = '800 21px "Segoe UI", sans-serif';
+      const words = desc.split(' ');
+      const lines = [];
+      let cur = '';
+      for (const w of words) {
+        const test = cur ? `${cur} ${w}` : w;
+        if (ctx.measureText(test).width > 560 && cur) {
+          lines.push(cur);
+          cur = w;
+        } else {
+          cur = test;
+        }
+      }
+      if (cur) lines.push(cur);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#0d0614';
+      ctx.fillStyle = '#f8f5ef';
+      lines.slice(0, 2).forEach((ln, idx) => {
+        ctx.strokeText(ln, 0, 44 + idx * 28);
+        ctx.fillText(ln, 0, 44 + idx * 28);
+      });
+    }
+
+    // Mini charge/impact bar below text
+    const barW = 360;
+    const barH = 10;
+    ctx.fillStyle = 'rgba(10, 6, 18, 0.9)';
+    ctx.strokeStyle = '#ffe066';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-barW / 2, 108, barW, barH);
+    ctx.strokeRect(-barW / 2, 108, barW, barH);
+    ctx.fillStyle = owner.def.accent;
+    ctx.fillRect(-barW / 2 + 2, 110, (barW - 4) * (1 - progress), barH - 4);
 
     ctx.restore();
     ctx.restore();
