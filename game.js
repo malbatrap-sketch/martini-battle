@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=21';
+  const ASSET_VER = '?v=22';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -2661,20 +2661,161 @@
 
   // === RENDER FIGHT ARENA ===
   function renderMatch() {
-    ctx.fillStyle = '#08060f';
-    ctx.fillRect(0, 0, W, H);
-    ctx.save();
+    const frameEl = canvas.parentElement;
+    const rect = frameEl ? frameEl.getBoundingClientRect() : null;
+    const isPortraitArena = !!(
+      rect &&
+      rect.width > 0 &&
+      rect.height > 0 &&
+      rect.height > rect.width * 0.94 &&
+      window.innerWidth <= 720
+    );
+    const cW = isPortraitArena ? 720 : W;
+    const cH = isPortraitArena
+      ? Math.max(720, Math.min(1600, Math.round(720 * (rect.height / rect.width))))
+      : H;
+    if (canvas.width !== cW || canvas.height !== cH) {
+      canvas.width = cW;
+      canvas.height = cH;
+    }
+
+    const st = currentStage();
+    const bgIm = images['stage_' + st.id];
+    const hasBg = bgIm && bgIm.complete && bgIm.naturalWidth > 0;
+
+    let shakeX = 0;
+    let shakeY = 0;
     if (match.shake > 0.2) {
-      const sx = (Math.random() - 0.5) * match.shake * 1.8;
-      const sy = (Math.random() - 0.5) * match.shake * 1.2;
-      ctx.translate(sx, sy);
+      shakeX = (Math.random() - 0.5) * match.shake * 1.8;
+      shakeY = (Math.random() - 0.5) * match.shake * 1.2;
+    }
+
+    if (isPortraitArena) {
+      const p1 = match.fighters[0];
+      const p2 = match.fighters[1];
+      const dist = p1 && p2 ? Math.abs(p2.x - p1.x) : 480;
+      const targetViewW = Math.max(660, Math.min(900, dist + 340));
+      const midX = p1 && p2 ? (p1.x + p2.x) * 0.5 : W * 0.5;
+      const halfV = targetViewW * 0.5;
+      const targetCamX = Math.max(halfV + 16, Math.min(W - halfV - 16, midX));
+      if (match.camViewW == null) {
+        match.camViewW = targetViewW;
+        match.camX = targetCamX;
+      } else {
+        match.camViewW += (targetViewW - match.camViewW) * 0.14;
+        match.camX += (targetCamX - match.camX) * 0.16;
+      }
+
+      const scale = cW / match.camViewW;
+      const camLeft = match.camX - match.camViewW * 0.5;
+      const floorScreenY = cH * 0.81;
+      const offsetY = floorScreenY - FLOOR_Y * scale;
+      const worldDrawX = -camLeft * scale + shakeX * scale;
+      const worldDrawY = offsetY + shakeY * scale;
+      const stageBottomY = worldDrawY + H * scale;
+
+      // Seamless atmospheric sky/floor fill across entire tall portrait canvas
+      const baseGrad = ctx.createLinearGradient(0, 0, 0, cH);
+      if (st.id === 'night') {
+        baseGrad.addColorStop(0, '#070b18');
+        baseGrad.addColorStop(0.55, '#121d3c');
+        baseGrad.addColorStop(1, '#090611');
+      } else if (st.id === 'mar') {
+        baseGrad.addColorStop(0, '#181028');
+        baseGrad.addColorStop(0.55, '#3d243b');
+        baseGrad.addColorStop(1, '#120814');
+      } else {
+        baseGrad.addColorStop(0, '#150c18');
+        baseGrad.addColorStop(0.55, '#2e1620');
+        baseGrad.addColorStop(1, '#12070e');
+      }
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, 0, cW, cH);
+
+      if (hasBg) {
+        const iw = bgIm.naturalWidth;
+        const ih = bgIm.naturalHeight;
+        // Seamless Puerto Banús sky extending cleanly upward behind the HUD (zero duplicate pillars!)
+        if (worldDrawY > 0) {
+          ctx.save();
+          const skyGrad = ctx.createLinearGradient(0, 0, 0, worldDrawY + 46);
+          if (st.id === 'night') {
+            skyGrad.addColorStop(0, '#070b1a');
+            skyGrad.addColorStop(0.65, '#111e3d');
+            skyGrad.addColorStop(1, 'rgba(17, 30, 61, 0)');
+          } else if (st.id === 'mar') {
+            skyGrad.addColorStop(0, '#1d1430');
+            skyGrad.addColorStop(0.58, '#4a2b42');
+            skyGrad.addColorStop(0.92, '#c97a4f');
+            skyGrad.addColorStop(1, 'rgba(201, 122, 79, 0)');
+          } else {
+            // EL MURO MARTINI — sunlit Mediterranean blue sky blending into the terrace awning
+            skyGrad.addColorStop(0, '#143054');
+            skyGrad.addColorStop(0.45, '#2b5f9e');
+            skyGrad.addColorStop(0.84, '#5a8dc2');
+            skyGrad.addColorStop(1, 'rgba(90, 141, 194, 0)');
+          }
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(0, 0, cW, worldDrawY + 46);
+
+          // Soft ambient sunlit / neon haze behind the HP bars so HUD pops cleanly
+          const glow = ctx.createRadialGradient(cW * 0.5, worldDrawY * 0.4, 20, cW * 0.5, worldDrawY * 0.4, cW * 0.65);
+          glow.addColorStop(0, st.id === 'night' ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 240, 200, 0.2)');
+          glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, cW, worldDrawY + 30);
+
+          // Dark top readability vignette behind HP/timer bar
+          const hudShade = ctx.createLinearGradient(0, 0, 0, Math.min(200, worldDrawY + 12));
+          hudShade.addColorStop(0, 'rgba(8, 6, 18, 0.72)');
+          hudShade.addColorStop(1, 'rgba(8, 6, 18, 0)');
+          ctx.fillStyle = hudShade;
+          ctx.fillRect(0, 0, cW, Math.min(200, worldDrawY + 12));
+          ctx.restore();
+        }
+        // Extend trencadís floor cleanly down to the golden control bar
+        if (stageBottomY < cH) {
+          ctx.save();
+          ctx.drawImage(
+            bgIm,
+            Math.max(0, (camLeft / W) * iw),
+            ih * 0.82,
+            Math.min(iw, (match.camViewW / W) * iw),
+            ih * 0.18,
+            0,
+            stageBottomY - 12,
+            cW,
+            cH - stageBottomY + 18
+          );
+          const botFade = ctx.createLinearGradient(0, stageBottomY - 12, 0, cH);
+          botFade.addColorStop(0, 'rgba(8, 5, 14, 0)');
+          botFade.addColorStop(1, 'rgba(8, 5, 14, 0.56)');
+          ctx.fillStyle = botFade;
+          ctx.fillRect(0, stageBottomY - 12, cW, cH - stageBottomY + 18);
+          ctx.restore();
+        }
+      }
+
+      ctx.save();
+      ctx.translate(worldDrawX, worldDrawY);
+      ctx.scale(scale, scale);
+    } else {
+      ctx.fillStyle = '#08060f';
+      ctx.fillRect(0, 0, W, H);
+      ctx.save();
+      ctx.translate(shakeX, shakeY);
     }
 
     // 1. Stage background (Martini Bar Puerto Banús! Overscan slightly so screen shake never shows edges)
-    const st = currentStage();
-    const bgIm = images['stage_' + st.id];
-    if (bgIm && bgIm.complete && bgIm.naturalWidth > 0) {
+    if (hasBg) {
       ctx.drawImage(bgIm, -32, -24, W + 64, H + 48);
+      if (isPortraitArena) {
+        const topFeather = ctx.createLinearGradient(0, -24, 0, 56);
+        topFeather.addColorStop(0, st.id === 'night' ? '#0e1832' : st.id === 'mar' ? '#704352' : '#4a7db3');
+        topFeather.addColorStop(1, 'rgba(74, 125, 179, 0)');
+        ctx.fillStyle = topFeather;
+        ctx.fillRect(-32, -24, W + 64, 80);
+      }
     } else {
       ctx.fillStyle = '#1b1433';
       ctx.fillRect(-32, -24, W + 64, H + 48);
@@ -2781,15 +2922,36 @@
       ctx.restore();
     });
 
-    // 8. Center Round / KO / Super PORTRAIT CUT-IN banner
+    ctx.restore();
+
+    // 8. Center Round / KO / Super PORTRAIT CUT-IN banner (full-canvas screen space!)
     screens.fight.classList.toggle('super-active', match.superFlash > 0);
     if (match.superFlash > 0 && match.superBanner) {
-      drawSuperCutIn(match.fighters[match.superOwner], match.superBanner, match.superFlash);
+      if (isPortraitArena) {
+        const os = cW / W;
+        ctx.save();
+        ctx.fillStyle = 'rgba(6, 3, 14, 0.84)';
+        ctx.fillRect(0, 0, cW, cH);
+        ctx.translate(0, (cH - H * os) * 0.46);
+        ctx.scale(os, os);
+        drawSuperCutIn(match.fighters[match.superOwner], match.superBanner, match.superFlash);
+        ctx.restore();
+      } else {
+        drawSuperCutIn(match.fighters[match.superOwner], match.superBanner, match.superFlash);
+      }
     } else if (match.bannerText) {
-      drawBanner(match.bannerText, match.bannerSub, match.bannerText === '¡K.O.!' ? '#ff5400' : '#ffe066');
+      const bColor = match.bannerText === '¡K.O.!' ? '#ff5400' : '#ffe066';
+      if (isPortraitArena) {
+        const os = cW / W;
+        ctx.save();
+        ctx.translate(0, (cH - H * os) * 0.5);
+        ctx.scale(os, os);
+        drawBanner(match.bannerText, match.bannerSub, bColor);
+        ctx.restore();
+      } else {
+        drawBanner(match.bannerText, match.bannerSub, bColor);
+      }
     }
-
-    ctx.restore();
   }
 
   function drawSuperCutIn(owner, title, flashLeft) {
@@ -2809,9 +2971,9 @@
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, fadeAlpha));
 
-    // Stronger stage dim so the Super steals 100% of the spotlight
+    // Stronger stage dim so the Super steals 100% of the spotlight (covers tall portrait arenas too)
     ctx.fillStyle = 'rgba(6, 3, 14, 0.84)';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, -1200, W, 3600);
 
     // Tall dramatic diagonal slash strip across screen
     ctx.fillStyle = 'rgba(18, 10, 34, 0.96)';
