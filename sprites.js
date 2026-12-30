@@ -131,6 +131,26 @@
       accent: '#c084fc',
       metal: '#cbd5e1',
     },
+    mark: {
+      skin: '#f2c4a6',
+      skinHi: '#fbdcc6',
+      skinSh: '#d49d7d',
+      hair: '#9c7d56',
+      hairHi: '#bfa074',
+      hairSh: '#6d5436',
+      eye: '#334155',
+      beard: '#786048',
+      suit: '#f1f5f9',      // crisp white chef jacket!
+      suitHi: '#ffffff',
+      suitSh: '#cbd5e1',
+      apron: '#171921',     // black kitchen bib apron!
+      tattoo: '#262a33',    // full neck tattoo!
+      pants: '#1a1d26',
+      pantsHi: '#2f3546',
+      shoe: '#111217',
+      accent: '#d52b1e',    // Russian red!
+      metal: '#fbbf24',     // gold chef button!
+    },
   };
 
   // === PIXEL HEAD GENERATOR (24×24 logical pixels, cached per fighter + ponytail frame) ===
@@ -215,6 +235,13 @@
       // Rosy cheeks!
       px(g, ox + 4, oy + 9, 2, 2, p.cheek);
       px(g, ox + 10, oy + 9, 2, 2, p.cheek);
+    } else if (id === 'mark') {
+      // Swept-up short light-brown Russian chef hair!
+      px(g, ox + 2, oy + 0, 11, 3, p.hair);
+      px(g, ox + 1, oy + 2, 11, 2, p.hair);
+      px(g, ox + 4, oy + 0, 6, 1, p.hairHi);
+      px(g, ox + 10, oy + 0, 3, 2, p.hairHi);
+      px(g, ox + 1, oy + 4, 2, 3, p.hairSh);
     }
 
     // Eyebrows
@@ -234,8 +261,11 @@
       px(g, ox + 11, oy + 7, 1, 1, '#fff');
     }
 
-    // Nose
+    // Nose (+ Mark's silver nose hoop!)
     px(g, ox + 8, oy + 9, 2, 2, p.skinSh);
+    if (id === 'mark') {
+      px(g, ox + 9, oy + 10, 2, 1, '#e2e8f0');
+    }
 
     // Facial hair & mouth
     if (id === 'enrico') {
@@ -261,6 +291,13 @@
       // Mouth inside beard
       px(g, ox + 6, oy + 12, 5, 1, '#c97b72');
       px(g, ox + 5, oy + 14, 5, 1, '#2b1c15');
+    } else if (id === 'mark') {
+      // Cool calm smirk + dark neck tattoo peeking right under chin!
+      px(g, ox + 6, oy + 12, 5, 1, '#8c5a52');
+      px(g, ox + 10, oy + 11, 1, 1, '#8c5a52');
+      px(g, ox + 3, oy + 15, 9, 2, p.tattoo);
+      px(g, ox + 5, oy + 15, 2, 1, '#475569');
+      px(g, ox + 9, oy + 16, 1, 1, '#475569');
     }
 
     applyOutline(buf);
@@ -381,6 +418,17 @@
       px(g, tx + 5, 8 + ty, 6, 13, p.shirt);
       px(g, tx + 3, 9 + ty, 2, 11, p.suitHi);
       px(g, tx + 11, 9 + ty, 2, 11, p.suitHi);
+    } else if (id === 'mark') {
+      // Full black neck tattoo + crisp white chef jacket + black bib apron + gold button!
+      px(g, tx + 4, 6 + ty, 8, 4, p.tattoo);
+      px(g, tx + 6, 7 + ty, 2, 1, '#475569');
+      px(g, tx + 1, 9 + ty, 14, 14, p.apron);
+      px(g, tx + 3, 8 + ty, 2, 10, p.apron); // left strap
+      px(g, tx + 11, 8 + ty, 2, 10, p.apron); // right strap
+      px(g, tx + 4, 11 + ty, 2, 2, p.metal); // gold chef button!
+      // White chef collar edges
+      px(g, tx + 0, 8 + ty, 3, 5, p.suitHi);
+      px(g, tx + 13, 8 + ty, 3, 5, p.suitHi);
     } else {
       // Bartender waistcoat (Nathan & Manu) with crisp gold/silver buttons!
       px(g, tx + 8, 8 + ty, 1, 13, '#0b0c10');
@@ -414,6 +462,19 @@
       px(g, bx + 1, by, 2, 3, '#d97706');
       px(g, bx + 1, by + 6, 2, 3, '#fff3b0');
       px(g, bx, by - 2, 4, 2, '#ff5400'); // flame!
+    }
+
+    // Mark IQOS device with icy vapor puff!
+    if (id === 'mark' && (pose === 'special' || pose === 'victory' || pose === 'idle')) {
+      const ix = pose === 'victory' ? 27 : pose === 'special' ? 33 : 27;
+      const iy = pose === 'victory' ? -4 : pose === 'special' ? 6 + ty : 9 + ty;
+      px(g, ix, iy, 2, 6, '#334155');
+      px(g, ix, iy - 2, 2, 2, '#e2e8f0'); // stick
+      px(g, ix + 1, iy + 2, 1, 1, '#38bdf8'); // LED
+      if (pose === 'special' || pose === 'victory') {
+        px(g, ix + 2, iy - 5, 4, 4, '#e0f2fe');
+        px(g, ix + 4, iy - 8, 3, 3, '#ffffff');
+      }
     }
 
     applyOutline(buf);
@@ -640,6 +701,37 @@
       ctx.fillRect(16, -16, 10, 32);
       ctx.fillStyle = '#c084fc';
       ctx.fillRect(-20, -34, 10, 68);
+    } else if (pr.type === 'iqos') {
+      ctx.scale(dir, 1);
+      // Swirling pixel IQOS vapor cloud!
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-34, -18, 44, 36);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(-22, -26, 42, 48);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-8, -16, 34, 30);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(18, -6, 12, 12);
+    } else if (pr.type === 'sukka_super') {
+      ctx.scale(dir, 1);
+      // Giant waving pixel RUSSIAN FLAG shockwave (White / Blue / Red)!
+      const fw = 154;
+      const fh = 96;
+      const wave = Math.sin(pr.life * 28) * 6;
+      ctx.fillStyle = OUTLINE;
+      ctx.fillRect(-fw / 2 - 5, -fh / 2 - 5 + wave, fw + 10, fh + 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-fw / 2, -fh / 2 + wave, fw, fh / 3);
+      ctx.fillStyle = '#0039a6';
+      ctx.fillRect(-fw / 2, -fh / 6 + wave, fw, fh / 3);
+      ctx.fillStyle = '#d52b1e';
+      ctx.fillRect(-fw / 2, fh / 6 + wave, fw, fh / 3);
+      // IQOS smoke edge puffs!
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(-fw / 2 - 22, -32, 24, 24);
+      ctx.fillRect(-fw / 2 - 14, 10, 22, 22);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(fw / 2 - 8, -22, 18, 44);
     }
 
     ctx.restore();

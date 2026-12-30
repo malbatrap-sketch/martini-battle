@@ -154,6 +154,32 @@
         '«A la próxima te doy con la frente otra vez.»',
       ],
     },
+    {
+      id: 'mark',
+      name: 'MARK',
+      role: 'CHEF RUSO · IQOS',
+      portrait: 'assets/p_mark.jpg',
+      head: 'assets/h_mark.png',
+      accent: '#d52b1e',
+      accent2: '#60a5fa',
+      stats: { vel: 3, fue: 5, alc: 4, def: 4 },
+      speed: 335,
+      maxHp: 1060,
+      dmgScale: 1.08,
+      defScale: 1.05,
+      outfit: 'mark',
+      sp1Name: 'Nube de IQOS',
+      sp1Desc: 'Suelta una calada brutal de vapor que atraviesa el bar.',
+      sp2Name: 'Sartén Rusa',
+      sp2Desc: 'Carga frontal de cocina entre humo helado.',
+      superName: '¡SUKKA!',
+      superDesc: '¡Bandera rusa gigante y tormenta de IQOS por toda la terraza!',
+      quotes: [
+        '«¡Sukka! Un minuto que salgo a por un IQOS.»',
+        '«En la cocina mando yo, y en la barra también.»',
+        '«Con el delantal puesto no fallo una.»',
+      ],
+    },
   ];
 
   // === AUDIO ENGINE (Web Audio Procedural Synth — zero external assets!) ===
@@ -327,6 +353,7 @@
       else if (id === 'nathan') { this.noiseBurst(0.18, 0.1, 2400); this.tone(720, 320, 0.16, 'sine', 0.08); }
       else if (id === 'manu') { this.tone(880, 1240, 0.08, 'sine', 0.07); setTimeout(() => this.tone(1100, 620, 0.1, 'triangle', 0.07), 55); }
       else if (id === 'sergio') { this.tone(130, 52, 0.25, 'sawtooth', 0.14); this.tone(260, 110, 0.2, 'square', 0.08); }
+      else if (id === 'mark') { this.noiseBurst(0.24, 0.1, 1600); this.tone(300, 140, 0.2, 'triangle', 0.08); }
     }
     sfxSuper() {
       this.tone(220, 880, 0.28, 'sawtooth', 0.12);
@@ -953,6 +980,12 @@
       f.vx = f.facing * 590;
       spawnDust(f.x, FLOOR_Y, -f.facing);
       addPopup(f.x, f.y - 220, '¡CABEZAZO METEORO!', '#ffbe2e', 27);
+    } else if (f.def.id === 'mark') {
+      // Nube de IQOS vapor blast!
+      f.move = { kind: 'mark_sp1', dur: 0.38, spawned: false };
+      f.stateTimer = 0.38;
+      spawnBurst(f.x + f.facing * 35, f.y - 135, '#e0f2fe', 10, 140, 'dust');
+      addPopup(f.x, f.y - 190, '¡IQOS!', '#60a5fa', 26);
     }
   }
 
@@ -988,6 +1021,13 @@
       f.move = { kind: 'sergio_sp2', dur: 0.44, spawned: false };
       f.stateTimer = 0.44;
       addPopup(f.x, f.y - 210, '¡ONDA FRONTAL!', '#c084fc', 25);
+    } else if (f.def.id === 'mark') {
+      // Sartén Rusa smoky chef dash!
+      f.move = { kind: 'mark_sp2', dur: 0.44, activeStart: 0.08, activeEnd: 0.34, range: 146, dmg: 118, knock: 400, pop: -290, gain: 13 };
+      f.stateTimer = 0.44;
+      f.vx = f.facing * 560;
+      spawnBurst(f.x + f.facing * 30, f.y - 120, '#f1f5f9', 14, 180, 'dust');
+      addPopup(f.x, f.y - 190, '¡SARTÉN RUSA!', '#ef4444', 25);
     }
   }
 
@@ -1017,6 +1057,9 @@
       f.move = { kind: 'sergio_super', dur: 0.96, activeStart: 0.25, activeEnd: 0.84, range: 195, dmg: 265, knock: 560, pop: -520, gain: 0, multiHits: 0 };
       f.stateTimer = 0.96;
       f.vx = 0;
+    } else if (f.def.id === 'mark') {
+      f.move = { kind: 'mark_super', dur: 0.9, spawned: false };
+      f.stateTimer = 0.9;
     }
   }
 
@@ -1446,7 +1489,7 @@
     }
 
     // Decelerate lunges
-    if (m.kind === 'enrico_sp2' || m.kind === 'nathan_sp2' || m.kind === 'sergio_sp1') {
+    if (m.kind === 'enrico_sp2' || m.kind === 'nathan_sp2' || m.kind === 'sergio_sp1' || m.kind === 'mark_sp2') {
       f.vx *= Math.pow(0.25, dt);
     }
 
@@ -1598,6 +1641,44 @@
         rot: 0,
         unblockable: true,
       });
+    } else if (m.kind === 'mark_sp1' && !m.spawned && elapsed >= 0.11) {
+      m.spawned = true;
+      match.projectiles.push({
+        type: 'iqos',
+        owner: f.side,
+        x: f.x + f.facing * 64,
+        y: f.y - 124,
+        vx: f.facing * 760,
+        vy: 0,
+        r: 30,
+        dmg: 94,
+        knock: 270,
+        pop: -150,
+        life: 1.6,
+        rot: 0,
+      });
+    } else if (m.kind === 'mark_super' && !m.spawned && elapsed >= 0.22) {
+      m.spawned = true;
+      audio.sfxBoom();
+      match.shake = 18;
+      spawnBurst(f.x + f.facing * 50, f.y - 120, '#ffffff', 16, 260, 'dust');
+      spawnBurst(f.x + f.facing * 50, f.y - 120, '#0039a6', 12, 260, 'confetti');
+      spawnBurst(f.x + f.facing * 50, f.y - 120, '#d52b1e', 12, 260, 'confetti');
+      match.projectiles.push({
+        type: 'sukka_super',
+        owner: f.side,
+        x: f.x + f.facing * 98,
+        y: FLOOR_Y - 122,
+        vx: f.facing * 900,
+        vy: 0,
+        r: 82,
+        dmg: 290,
+        knock: 600,
+        pop: -520,
+        life: 1.7,
+        rot: 0,
+        unblockable: true,
+      });
     }
   }
 
@@ -1623,6 +1704,7 @@
 
       // Trail sparks
       if (Math.random() < 0.65) {
+        const rusCols = ['#ffffff', '#0039a6', '#d52b1e'];
         const col =
           pr.type.includes('grappa')
             ? '#ff9f1c'
@@ -1632,18 +1714,22 @@
             ? '#ffe066'
             : pr.type === 'shockwave'
             ? '#c084fc'
+            : pr.type === 'iqos'
+            ? '#e0f2fe'
+            : pr.type === 'sukka_super'
+            ? rusCols[Math.floor(Math.random() * 3)]
             : '#fff3b0';
         match.particles.push({
           x: pr.x,
           y: pr.y + (Math.random() - 0.5) * pr.r * 0.8,
           vx: -pr.vx * 0.08 + (Math.random() - 0.5) * 40,
           vy: (Math.random() - 0.5) * 60,
-          r: pr.type.includes('super') ? 9 : 4,
+          r: pr.type.includes('super') ? 9 : pr.type === 'iqos' ? 7 : 4,
           color: col,
-          life: 0.22,
-          maxLife: 0.22,
+          life: 0.24,
+          maxLife: 0.24,
           gravity: 0,
-          shape: pr.type.includes('sweat') ? 'drop' : 'spark',
+          shape: pr.type.includes('sweat') ? 'drop' : pr.type === 'sukka_super' ? 'confetti' : 'spark',
         });
       }
 
@@ -1668,6 +1754,12 @@
           audio.sfxBoom();
           spawnBurst(pr.x, pr.y, '#00e5ff', 36, 460, 'drop');
           addPopup(pr.x, pr.y - 70, '¡¡EMPAPADO!!', '#00e5ff', 34);
+        } else if (pr.type === 'sukka_super') {
+          audio.sfxBoom();
+          spawnBurst(pr.x, pr.y, '#ffffff', 20, 440, 'confetti');
+          spawnBurst(pr.x, pr.y, '#0039a6', 20, 440, 'confetti');
+          spawnBurst(pr.x, pr.y, '#d52b1e', 20, 440, 'confetti');
+          addPopup(pr.x, pr.y - 80, '¡¡SUKKA!!', '#ffffff', 42);
         }
         applyHit(att, opp, pr.dmg, pr.knock, pr.pop, pr.type.includes('super') ? 0 : 12, pr.x, pr.y, !!pr.unblockable);
         return false;
@@ -1926,12 +2018,22 @@
     ctx.closePath();
     ctx.clip();
 
-    const wash = ctx.createLinearGradient(0, 0, W, 0);
-    wash.addColorStop(0, owner.side === 0 ? 'rgba(255,140,20,0.22)' : 'rgba(10,6,22,0.1)');
-    wash.addColorStop(0.5, 'rgba(255,210,80,0.08)');
-    wash.addColorStop(1, owner.side === 1 ? 'rgba(0,229,255,0.22)' : 'rgba(10,6,22,0.1)');
-    ctx.fillStyle = wash;
-    ctx.fillRect(0, 60, W, 500);
+    if (owner.def.id === 'mark') {
+      // Bold Russian tricolor flag backdrop inside the 2s Super cut-in!
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.fillRect(0, 75, W, 155);
+      ctx.fillStyle = 'rgba(0, 57, 166, 0.92)';
+      ctx.fillRect(0, 230, W, 155);
+      ctx.fillStyle = 'rgba(213, 43, 30, 0.92)';
+      ctx.fillRect(0, 385, W, 165);
+    } else {
+      const wash = ctx.createLinearGradient(0, 0, W, 0);
+      wash.addColorStop(0, owner.side === 0 ? 'rgba(255,140,20,0.22)' : 'rgba(10,6,22,0.1)');
+      wash.addColorStop(0.5, 'rgba(255,210,80,0.08)');
+      wash.addColorStop(1, owner.side === 1 ? 'rgba(0,229,255,0.22)' : 'rgba(10,6,22,0.1)');
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 60, W, 500);
+    }
 
     for (let i = 0; i < 20; i++) {
       const sy = 96 + i * 22;
