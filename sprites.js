@@ -9,7 +9,7 @@
   // Cache crisp full-body comic sprites
   const spriteImgs = {};
   const headImgs = {};
-  ['enrico', 'nathan', 'manu', 'sergio', 'mark'].forEach((id) => {
+  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss'].forEach((id) => {
     const si = new Image();
     si.src = assetUrl(`assets/s_${id}.png`);
     spriteImgs[id] = si;
@@ -40,7 +40,7 @@
     const im = getBodyImg(f);
 
     // Proportions matched to IMG_4903.jpeg (tall, crisp, unmistakably recognizable!)
-    const baseH = id === 'enrico' ? 276 : id === 'mark' ? 272 : id === 'sergio' ? 266 : 262;
+    const baseH = id === 'enrico' ? 276 : id === 'mark' ? 272 : id === 'sergio' || id === 'driss' ? 266 : 262;
     const aspect = im ? im.naturalWidth / im.naturalHeight : 0.66;
     const drawW = baseH * aspect;
     const drawH = baseH;
@@ -268,6 +268,22 @@
       ctx.restore();
     }
 
+    // Driss sparkling soap bubbles & clean gleam on specials/victory
+    if (id === 'driss' && (f.state === 'special' || f.state === 'super' || f.state === 'victory')) {
+      ctx.save();
+      ctx.filter = 'none';
+      ctx.strokeStyle = '#e0fbff';
+      ctx.fillStyle = 'rgba(200, 250, 255, 0.35)';
+      ctx.lineWidth = 2.5;
+      [[64, -172, 10], [84, -196, 7], [56, -206, 6]].forEach(([bx, by, br], i) => {
+        ctx.beginPath();
+        ctx.arc(bx + Math.sin(t * 10 + i) * 5, by, br, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
     // Nathan animated cyan sweat palm drops!
     if (id === 'nathan') {
       ctx.save();
@@ -451,6 +467,85 @@
       ctx.arc(-fw / 2 - 10, -24, 18, 0, Math.PI * 2);
       ctx.arc(-fw / 2 - 16, 18, 20, 0, Math.PI * 2);
       ctx.fill();
+    } else if (pr.type === 'glass') {
+      // Spinning sparkling cocktail glass / tumbler!
+      ctx.rotate(pr.rot);
+      ctx.fillStyle = 'rgba(186, 242, 255, 0.72)';
+      ctx.strokeStyle = '#0e0a16';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-18, -22);
+      ctx.lineTo(18, -22);
+      ctx.lineTo(12, 18);
+      ctx.lineTo(-12, 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Rim shine & soap glint
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillRect(-10, -16, 5, 28);
+      ctx.fillStyle = '#00e5ff';
+      ctx.fillRect(-11, 2, 22, 11);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(14, -18, 5, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (pr.type === 'tamara_super') {
+      // Giant glossy Medjool date (dátil / tamara) crackling with Moroccan crimson/gold/green energy!
+      ctx.rotate(pr.rot * 0.42);
+      const aura = ctx.createRadialGradient(0, 0, 18, 0, 0, 88);
+      aura.addColorStop(0, 'rgba(255, 224, 102, 0.85)');
+      aura.addColorStop(0.55, 'rgba(0, 98, 51, 0.45)');
+      aura.addColorStop(1, 'rgba(193, 39, 45, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, 88, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lightning spikes around giant date
+      ctx.strokeStyle = '#ffe066';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + pr.life * 8;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 44, Math.sin(a) * 44);
+        ctx.lineTo(Math.cos(a + 0.12) * 74, Math.sin(a + 0.12) * 74);
+        ctx.stroke();
+      }
+
+      // Glossy Medjool date body!
+      const dg = ctx.createRadialGradient(-14, -18, 6, 0, 0, 56);
+      dg.addColorStop(0, '#c87d32');
+      dg.addColorStop(0.5, '#7c3a14');
+      dg.addColorStop(1, '#3b1806');
+      ctx.fillStyle = dg;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 38, 56, 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Wrinkle texture ridges + top cap + glossy highlight
+      ctx.strokeStyle = 'rgba(42, 16, 4, 0.65)';
+      ctx.lineWidth = 3;
+      [-20, -4, 14].forEach((oy) => {
+        ctx.beginPath();
+        ctx.arc(4, oy, 24, 2.3, 4.0);
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.ellipse(-12, -22, 8, 18, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d9a441';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(10, -52, 11, 7, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
 
     ctx.restore();

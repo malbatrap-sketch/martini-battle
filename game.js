@@ -180,6 +180,32 @@
         '«Con el delantal puesto no fallo una.»',
       ],
     },
+    {
+      id: 'driss',
+      name: 'DRISS',
+      role: 'LIMPIEZA · VASOS & TAMARAS',
+      portrait: 'assets/p_driss.jpg',
+      head: 'assets/h_driss.png',
+      accent: '#c1272d',
+      accent2: '#00a651',
+      stats: { vel: 4, fue: 4, alc: 5, def: 3 },
+      speed: 360,
+      maxHp: 990,
+      dmgScale: 1.03,
+      defScale: 0.99,
+      outfit: 'driss',
+      sp1Name: 'Vaso Volador',
+      sp1Desc: 'Lanza un vaso recién lavado girando a toda velocidad.',
+      sp2Name: 'Lluvia de Copas',
+      sp2Desc: 'Triple ráfaga de vasos directos desde el fregadero.',
+      superName: '¡TAMARAS!',
+      superDesc: '¡Bandera de Marruecos y dátil gigante explosivo por toda la terraza!',
+      quotes: [
+        '«¡Todo limpísimo, menos el suelo después de este vaso!»',
+        '«¡Toma tamaras de primera!»',
+        '«El lavavajillas no descansa, y yo tampoco.»',
+      ],
+    },
   ];
 
   // === AUDIO ENGINE (Web Audio Procedural Synth — zero external assets!) ===
@@ -354,6 +380,7 @@
       else if (id === 'manu') { this.tone(880, 1240, 0.08, 'sine', 0.07); setTimeout(() => this.tone(1100, 620, 0.1, 'triangle', 0.07), 55); }
       else if (id === 'sergio') { this.tone(130, 52, 0.25, 'sawtooth', 0.14); this.tone(260, 110, 0.2, 'square', 0.08); }
       else if (id === 'mark') { this.noiseBurst(0.24, 0.1, 1600); this.tone(300, 140, 0.2, 'triangle', 0.08); }
+      else if (id === 'driss') { this.tone(1680, 2240, 0.09, 'sine', 0.08); setTimeout(() => this.tone(1420, 880, 0.12, 'triangle', 0.07), 50); }
     }
     sfxSuper() {
       this.tone(220, 880, 0.28, 'sawtooth', 0.12);
@@ -986,6 +1013,11 @@
       f.stateTimer = 0.38;
       spawnBurst(f.x + f.facing * 35, f.y - 135, '#e0f2fe', 10, 140, 'dust');
       addPopup(f.x, f.y - 190, '¡IQOS!', '#60a5fa', 26);
+    } else if (f.def.id === 'driss') {
+      // Vaso Volador!
+      f.move = { kind: 'driss_sp1', dur: 0.36, spawned: false };
+      f.stateTimer = 0.36;
+      addPopup(f.x, f.y - 190, '¡VASO VOLADOR!', '#7ef4ff', 25);
     }
   }
 
@@ -1028,6 +1060,11 @@
       f.vx = f.facing * 560;
       spawnBurst(f.x + f.facing * 30, f.y - 120, '#f1f5f9', 14, 180, 'dust');
       addPopup(f.x, f.y - 190, '¡SARTÉN RUSA!', '#ef4444', 25);
+    } else if (f.def.id === 'driss') {
+      // Triple glass toss!
+      f.move = { kind: 'driss_sp2', dur: 0.46, spawnedCount: 0 };
+      f.stateTimer = 0.46;
+      addPopup(f.x, f.y - 190, '¡LLUVIA DE COPAS!', '#00e5ff', 24);
     }
   }
 
@@ -1060,6 +1097,9 @@
     } else if (f.def.id === 'mark') {
       f.move = { kind: 'mark_super', dur: 0.9, spawned: false };
       f.stateTimer = 0.9;
+    } else if (f.def.id === 'driss') {
+      f.move = { kind: 'driss_super', dur: 0.86, spawned: false };
+      f.stateTimer = 0.86;
     }
   }
 
@@ -1679,6 +1719,66 @@
         rot: 0,
         unblockable: true,
       });
+    } else if (m.kind === 'driss_sp1' && !m.spawned && elapsed >= 0.1) {
+      m.spawned = true;
+      match.projectiles.push({
+        type: 'glass',
+        owner: f.side,
+        x: f.x + f.facing * 60,
+        y: f.y - 130,
+        vx: f.facing * 720,
+        vy: -130,
+        gravity: 480,
+        r: 25,
+        dmg: 92,
+        knock: 260,
+        pop: -160,
+        life: 1.8,
+        rot: 0,
+      });
+    } else if (m.kind === 'driss_sp2') {
+      const targetCount = elapsed >= 0.28 ? 3 : elapsed >= 0.18 ? 2 : elapsed >= 0.08 ? 1 : 0;
+      while (m.spawnedCount < targetCount) {
+        const i = m.spawnedCount++;
+        audio.sfxSpecial('driss');
+        match.projectiles.push({
+          type: 'glass',
+          owner: f.side,
+          x: f.x + f.facing * 56,
+          y: f.y - 122 - i * 16,
+          vx: f.facing * (610 + i * 95),
+          vy: -110 - i * 115,
+          gravity: 640,
+          r: 23,
+          dmg: 56,
+          knock: 190,
+          pop: -120,
+          life: 2.0,
+          rot: i * 1.2,
+        });
+      }
+    } else if (m.kind === 'driss_super' && !m.spawned && elapsed >= 0.22) {
+      m.spawned = true;
+      audio.sfxBoom();
+      match.shake = 18;
+      spawnBurst(f.x + f.facing * 60, f.y - 130, '#c1272d', 16, 260, 'confetti');
+      spawnBurst(f.x + f.facing * 60, f.y - 130, '#006233', 16, 260, 'confetti');
+      match.projectiles.push({
+        type: 'tamara_super',
+        owner: f.side,
+        x: f.x + f.facing * 88,
+        y: f.y - 155,
+        vx: f.facing * 720,
+        vy: -195,
+        gravity: 560,
+        r: 72,
+        dmg: 292,
+        knock: 580,
+        pop: -520,
+        life: 2.1,
+        rot: 0,
+        unblockable: true,
+      });
     }
   }
 
@@ -1688,12 +1788,13 @@
       pr.x += pr.vx * dt;
       pr.vy += (pr.gravity || 0) * dt;
       pr.y += pr.vy * dt;
-      pr.rot += dt * (pr.type === 'phone' ? 16 : pr.type === 'pineapple_super' ? 8 : 0);
+      pr.rot += dt * (pr.type === 'phone' || pr.type === 'glass' ? 16 : pr.type === 'pineapple_super' || pr.type === 'tamara_super' ? 8 : 0);
 
-      // Bounce pineapple or phones off floor
+      // Bounce pineapple / tamara / phones / glasses off floor
       if (pr.y > FLOOR_Y - pr.r * 0.6) {
-        if (pr.type === 'pineapple_super') {
-          spawnBurst(pr.x, FLOOR_Y - 40, '#ffe066', 28, 380, 'confetti');
+        if (pr.type === 'pineapple_super' || pr.type === 'tamara_super') {
+          spawnBurst(pr.x, FLOOR_Y - 40, pr.type === 'tamara_super' ? '#006233' : '#ffe066', 24, 380, 'confetti');
+          if (pr.type === 'tamara_super') spawnBurst(pr.x, FLOOR_Y - 40, '#c1272d', 20, 360, 'confetti');
           audio.sfxBoom();
           match.shake = 16;
           return false;
@@ -1705,6 +1806,7 @@
       // Trail sparks
       if (Math.random() < 0.65) {
         const rusCols = ['#ffffff', '#0039a6', '#d52b1e'];
+        const morCols = ['#c1272d', '#006233', '#ffe066'];
         const col =
           pr.type.includes('grappa')
             ? '#ff9f1c'
@@ -1716,6 +1818,10 @@
             ? '#c084fc'
             : pr.type === 'iqos'
             ? '#e0f2fe'
+            : pr.type === 'glass'
+            ? '#a5f3fc'
+            : pr.type === 'tamara_super'
+            ? morCols[Math.floor(Math.random() * 3)]
             : pr.type === 'sukka_super'
             ? rusCols[Math.floor(Math.random() * 3)]
             : '#fff3b0';
@@ -1729,7 +1835,7 @@
           life: 0.24,
           maxLife: 0.24,
           gravity: 0,
-          shape: pr.type.includes('sweat') ? 'drop' : pr.type === 'sukka_super' ? 'confetti' : 'spark',
+          shape: pr.type.includes('sweat') || pr.type === 'glass' ? 'drop' : pr.type === 'sukka_super' || pr.type === 'tamara_super' ? 'confetti' : 'spark',
         });
       }
 
@@ -1760,6 +1866,14 @@
           spawnBurst(pr.x, pr.y, '#0039a6', 20, 440, 'confetti');
           spawnBurst(pr.x, pr.y, '#d52b1e', 20, 440, 'confetti');
           addPopup(pr.x, pr.y - 80, '¡¡SUKKA!!', '#ffffff', 42);
+        } else if (pr.type === 'glass') {
+          spawnBurst(pr.x, pr.y, '#e0fbff', 14, 290, 'spark');
+        } else if (pr.type === 'tamara_super') {
+          audio.sfxBoom();
+          spawnBurst(pr.x, pr.y, '#c1272d', 22, 460, 'confetti');
+          spawnBurst(pr.x, pr.y, '#006233', 22, 460, 'confetti');
+          spawnBurst(pr.x, pr.y, '#d97706', 18, 420, 'spark');
+          addPopup(pr.x, pr.y - 80, '¡¡TAMARAS!!', '#ffe066', 42);
         }
         applyHit(att, opp, pr.dmg, pr.knock, pr.pop, pr.type.includes('super') ? 0 : 12, pr.x, pr.y, !!pr.unblockable);
         return false;
@@ -2028,6 +2142,28 @@
       ctx.fillRect(0, 230, W, 155);
       ctx.fillStyle = 'rgba(213, 43, 30, 0.92)';
       ctx.fillRect(0, 385, W, 165);
+    } else if (owner.def.id === 'driss') {
+      // Bold Moroccan flag (crimson red + emerald-green interlaced 5-pointed star!)
+      ctx.fillStyle = 'rgba(193, 39, 45, 0.96)';
+      ctx.fillRect(0, 60, W, 500);
+      ctx.save();
+      ctx.translate(W * 0.5, 315);
+      ctx.strokeStyle = '#006233';
+      ctx.lineWidth = 24;
+      ctx.lineJoin = 'miter';
+      ctx.beginPath();
+      const sr = 185;
+      for (let i = 0; i < 6; i++) {
+        const idx = (i * 2) % 5;
+        const a = -Math.PI / 2 + (idx * 2 * Math.PI) / 5;
+        const sx = Math.cos(a) * sr;
+        const sy = Math.sin(a) * sr;
+        if (i === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
     } else {
       const wash = ctx.createLinearGradient(0, 0, W, 0);
       wash.addColorStop(0, owner.side === 0 ? 'rgba(255,140,20,0.22)' : 'rgba(10,6,22,0.1)');
