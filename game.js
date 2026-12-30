@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=12';
+  const ASSET_VER = '?v=13';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -235,6 +235,30 @@
         '«Puro tripeo en Puerto Banús.»',
       ],
     },
+    {
+      id: 'andrea',
+      name: 'ANDREA',
+      role: 'ACEITE & DUCATI ROJA',
+      portrait: 'assets/p_andrea.jpg',
+      head: 'assets/h_andrea.png',
+      accent: '#dc2626',
+      accent2: '#facc15',
+      stats: { vel: 5, fue: 4, alc: 4, def: 3 },
+      speed: 385,
+      maxHp: 1000,
+      dmgScale: 1.05,
+      defScale: 0.99,
+      outfit: 'andrea',
+      sp1Name: 'Botella de Aceite',
+      sp1Desc: 'Lanza una botella rota de aceite chorreando a toda fuerza.',
+      superName: 'Ducati Roja',
+      superDesc: '¡Arranca la Ducati roja y atropella a todo el que se cruce!',
+      quotes: [
+        '«¡Cuidado con el aceite, que resbala!»',
+        '«Primera, segunda… ¡y te paso por encima con la Ducati!»',
+        '«En Italia esto se arregla con estilo y gas a fondo.»',
+      ],
+    },
   ];
 
   // === AUDIO ENGINE (Web Audio Procedural Synth — zero external assets!) ===
@@ -411,6 +435,7 @@
       else if (id === 'mark') { this.noiseBurst(0.24, 0.1, 1600); this.tone(300, 140, 0.2, 'triangle', 0.08); }
       else if (id === 'driss') { this.tone(1680, 2240, 0.09, 'sine', 0.08); setTimeout(() => this.tone(1420, 880, 0.12, 'triangle', 0.07), 50); }
       else if (id === 'jose') { this.tone(520, 1080, 0.12, 'triangle', 0.09); setTimeout(() => this.tone(760, 1480, 0.14, 'sine', 0.08), 55); }
+      else if (id === 'andrea') { this.noiseBurst(0.14, 0.1, 2800); this.tone(1850, 920, 0.1, 'square', 0.06); }
     }
     sfxSuper() {
       this.tone(220, 880, 0.28, 'sawtooth', 0.12);
@@ -1054,6 +1079,11 @@
       f.move = { kind: 'jose_sp1', dur: 0.4, spawned: false };
       f.stateTimer = 0.4;
       addPopup(f.x, f.y - 196, '¡TRIPEO!', '#ffbe2e', 28);
+    } else if (f.def.id === 'andrea') {
+      // Jagged broken green glass olive oil bottle!
+      f.move = { kind: 'andrea_sp1', dur: 0.38, spawned: false };
+      f.stateTimer = 0.38;
+      addPopup(f.x, f.y - 194, '¡BOTELLA ROTA!', '#a3e635', 26);
     }
   }
 
@@ -1139,6 +1169,9 @@
       f.stateTimer = 0.86;
     } else if (f.def.id === 'jose') {
       f.move = { kind: 'jose_super', dur: 0.92, spawned: false };
+      f.stateTimer = 0.92;
+    } else if (f.def.id === 'andrea') {
+      f.move = { kind: 'andrea_super', dur: 0.92, spawned: false };
       f.stateTimer = 0.92;
     }
   }
@@ -1883,6 +1916,51 @@
         rot: 0,
         unblockable: true,
       });
+    } else if (m.kind === 'andrea_sp1' && !m.spawned && elapsed >= 0.1) {
+      m.spawned = true;
+      spawnBurst(f.x + f.facing * 56, f.y - 135, '#a3e635', 8, 170, 'spark');
+      spawnBurst(f.x + f.facing * 56, f.y - 135, '#facc15', 8, 160, 'drop');
+      match.projectiles.push({
+        type: 'oil_bottle',
+        owner: f.side,
+        x: f.x + f.facing * 64,
+        y: f.y - 134,
+        vx: f.facing * 700,
+        vy: -140,
+        gravity: 480,
+        r: 28,
+        dmg: 96,
+        knock: 280,
+        pop: -170,
+        life: 1.9,
+        rot: 0,
+      });
+    } else if (m.kind === 'andrea_super' && !m.spawned && elapsed >= 0.2) {
+      m.spawned = true;
+      audio.sfxBoom();
+      audio.tone(110, 260, 0.34, 'sawtooth', 0.14);
+      setTimeout(() => audio.tone(140, 380, 0.38, 'sawtooth', 0.13), 120);
+      match.shake = 24;
+      spawnDust(f.x + f.facing * 40, FLOOR_Y, -f.facing);
+      spawnBurst(f.x + f.facing * 60, f.y - 80, '#dc2626', 22, 340, 'confetti');
+      spawnBurst(f.x + f.facing * 60, f.y - 80, '#fde047', 18, 300, 'spark');
+      addPopup(f.x + f.facing * 60, f.y - 230, '¡¡DUCATI ROJA!!', '#ef4444', 36);
+      match.projectiles.push({
+        type: 'ducati_super',
+        owner: f.side,
+        x: f.x + f.facing * 125,
+        y: FLOOR_Y - 78,
+        vx: f.facing * 940,
+        vy: 0,
+        gravity: 0,
+        r: 96,
+        dmg: 320,
+        knock: 700,
+        pop: -560,
+        life: 2.2,
+        rot: 0,
+        unblockable: true,
+      });
     }
   }
 
@@ -1892,10 +1970,10 @@
       pr.x += pr.vx * dt;
       pr.vy += (pr.gravity || 0) * dt;
       pr.y += pr.vy * dt;
-      pr.rot += dt * (pr.type === 'phone' || pr.type === 'glass' ? 16 : pr.type === 'pineapple_super' || pr.type === 'tamara_super' ? 8 : 0);
+      pr.rot += dt * (pr.type === 'phone' || pr.type === 'glass' || pr.type === 'oil_bottle' ? 16 : pr.type === 'pineapple_super' || pr.type === 'tamara_super' ? 8 : 0);
 
-      // Bounce pineapple / tamara / phones / glasses off floor (caballo_super gallops straight across!)
-      if (pr.type !== 'caballo_super' && pr.type !== 'tripeo' && pr.y > FLOOR_Y - pr.r * 0.6) {
+      // Bounce pineapple / tamara / phones / glasses / oil bottles off floor (caballo_super and ducati_super charge straight across!)
+      if (pr.type !== 'caballo_super' && pr.type !== 'ducati_super' && pr.type !== 'tripeo' && pr.y > FLOOR_Y - pr.r * 0.6) {
         if (pr.type === 'pineapple_super' || pr.type === 'tamara_super') {
           spawnBurst(pr.x, FLOOR_Y - 40, pr.type === 'tamara_super' ? '#006233' : '#ffe066', 24, 380, 'confetti');
           if (pr.type === 'tamara_super') spawnBurst(pr.x, FLOOR_Y - 40, '#c1272d', 20, 360, 'confetti');
@@ -1908,7 +1986,7 @@
       }
 
       // Trail sparks
-      if (Math.random() < (pr.type === 'caballo_super' ? 0.92 : 0.65)) {
+      if (Math.random() < (pr.type === 'caballo_super' || pr.type === 'ducati_super' ? 0.94 : 0.65)) {
         const rusCols = ['#ffffff', '#0039a6', '#d52b1e'];
         const morCols = ['#c1272d', '#006233', '#ffe066'];
         const col =
@@ -1924,6 +2002,10 @@
             ? '#e0f2fe'
             : pr.type === 'glass'
             ? '#a5f3fc'
+            : pr.type === 'oil_bottle'
+            ? (Math.random() < 0.6 ? '#facc15' : '#84cc16')
+            : pr.type === 'ducati_super'
+            ? (Math.random() < 0.45 ? '#ef4444' : Math.random() < 0.8 ? '#f97316' : '#fde047')
             : pr.type === 'tripeo'
             ? pr.col || '#ffe066'
             : pr.type === 'caballo_super'
@@ -1934,16 +2016,16 @@
             ? rusCols[Math.floor(Math.random() * 3)]
             : '#fff3b0';
         match.particles.push({
-          x: pr.x + (pr.type === 'caballo_super' ? -Math.sign(pr.vx) * 60 : 0),
-          y: pr.y + (pr.type === 'caballo_super' ? 68 + Math.random() * 24 : (Math.random() - 0.5) * pr.r * 0.8),
+          x: pr.x + (pr.type === 'caballo_super' ? -Math.sign(pr.vx) * 60 : pr.type === 'ducati_super' ? -Math.sign(pr.vx) * 115 : 0),
+          y: pr.y + (pr.type === 'caballo_super' ? 68 + Math.random() * 24 : pr.type === 'ducati_super' ? 12 + Math.random() * 32 : (Math.random() - 0.5) * pr.r * 0.8),
           vx: -pr.vx * 0.08 + (Math.random() - 0.5) * 40,
-          vy: (Math.random() - 0.5) * (pr.type === 'caballo_super' ? 120 : 60),
+          vy: (Math.random() - 0.5) * (pr.type === 'caballo_super' || pr.type === 'ducati_super' ? 130 : 60),
           r: pr.type.includes('super') ? 9 : pr.type === 'iqos' ? 7 : pr.type === 'tripeo' ? 6 : 4,
           color: col,
-          life: pr.type === 'caballo_super' ? 0.34 : 0.24,
-          maxLife: pr.type === 'caballo_super' ? 0.34 : 0.24,
+          life: pr.type === 'caballo_super' || pr.type === 'ducati_super' ? 0.34 : 0.24,
+          maxLife: pr.type === 'caballo_super' || pr.type === 'ducati_super' ? 0.34 : 0.24,
           gravity: 0,
-          shape: pr.type.includes('sweat') || pr.type === 'glass' ? 'drop' : pr.type === 'sukka_super' || pr.type === 'tamara_super' ? 'confetti' : 'spark',
+          shape: pr.type.includes('sweat') || pr.type === 'glass' || pr.type === 'oil_bottle' ? 'drop' : pr.type === 'sukka_super' || pr.type === 'tamara_super' ? 'confetti' : 'spark',
         });
       }
 
@@ -1976,6 +2058,17 @@
           addPopup(pr.x, pr.y - 80, '¡¡SUKKA!!', '#ffffff', 42);
         } else if (pr.type === 'glass') {
           spawnBurst(pr.x, pr.y, '#e0fbff', 14, 290, 'spark');
+        } else if (pr.type === 'oil_bottle') {
+          spawnBurst(pr.x, pr.y, '#facc15', 16, 310, 'drop');
+          spawnBurst(pr.x, pr.y, '#84cc16', 12, 290, 'spark');
+          addPopup(pr.x, pr.y - 54, '¡BOTELLA ROTA!', '#a3e635', 26);
+        } else if (pr.type === 'ducati_super') {
+          audio.sfxBoom();
+          spawnBurst(pr.x, pr.y, '#ef4444', 32, 540, 'confetti');
+          spawnBurst(pr.x, pr.y, '#fde047', 28, 500, 'spark');
+          spawnBurst(pr.x, pr.y, '#16a34a', 14, 420, 'confetti');
+          match.shake = 26;
+          addPopup(pr.x, pr.y - 98, '¡¡ATROPELLADO!!', '#fde047', 44);
         } else if (pr.type === 'tamara_super') {
           audio.sfxBoom();
           spawnBurst(pr.x, pr.y, '#c1272d', 22, 460, 'confetti');
@@ -1996,7 +2089,7 @@
         return false;
       }
 
-      return pr.life > 0 && pr.x > -140 && pr.x < W + 140;
+      return pr.life > 0 && pr.x > -240 && pr.x < W + 240;
     });
   }
 
@@ -2305,6 +2398,28 @@
           ctx.drawImage(cImg, cx, cy, cw, ch);
         }
         ctx.restore();
+      }
+    } else if (owner.def.id === 'andrea') {
+      // Blazing Italian Ducati crimson backdrop + slanted tricolor racing stripe!
+      const dg = ctx.createLinearGradient(0, 60, W, 550);
+      dg.addColorStop(0, '#7f1d1d');
+      dg.addColorStop(0.5, '#dc2626');
+      dg.addColorStop(1, '#450a0a');
+      ctx.fillStyle = dg;
+      ctx.fillRect(0, 60, W, 500);
+      // Iconic Italian racing stripe across diagonal strip
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(0, 392, W, 42);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 434, W, 38);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(0, 472, W, 40);
+      // Blazing racing speed lines
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.32)';
+      for (let i = 0; i < 10; i++) {
+        const sy = 115 + i * 32;
+        const sx = ((progress * 4800 + i * 240) % (W + 460)) - 230;
+        ctx.fillRect(sx, sy, 290, 5);
       }
     } else {
       const wash = ctx.createLinearGradient(0, 0, W, 0);
