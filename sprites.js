@@ -17,6 +17,8 @@
     hi.src = assetUrl(`assets/h_${id}.png`);
     headImgs[id] = hi;
   });
+  const sergioHeadImg = new Image();
+  sergioHeadImg.src = assetUrl('assets/s_sergio_head.png');
 
   // Also grab custom uploaded images if the user swapped a photo at runtime
   function getBodyImg(f) {
@@ -199,37 +201,48 @@
       ctx.restore();
     }
 
-    // SERGIO GIANT HEADBUTT OVERLAY (his head swells 2.2x–3.2x in crisp comic style!)
-    if (id === 'sergio' && f.headScale > 1.2) {
+    // SERGIO GIANT HEADBUTT — seamlessly scales HIS EXACT OWN comic head straight off his collar!
+    if (id === 'sergio' && f.headScale > 1.04) {
       const hs = f.headScale;
-      const hi = getHeadImg(f);
+      const hi = sergioHeadImg && sergioHeadImg.complete && sergioHeadImg.naturalWidth > 0 ? sergioHeadImg : getHeadImg(f);
+      const ax = -drawW / 2 + (162 / 291) * drawW;
+      const ay = -drawH + 8 + (80 / 440) * drawH;
+      const hw = (68 / 291) * drawW * hs;
+      const hh = (85 / 440) * drawH * hs;
+
       ctx.save();
       ctx.filter = 'none';
-      ctx.translate(22, -drawH * 0.78);
-      // Glowing kinetic shockwave rings!
-      ctx.strokeStyle = hs > 2.4 ? '#ff5400' : '#ffbe2e';
-      ctx.lineWidth = 8;
+      // Blazing golden-orange & violet kinetic shockwave arcs radiating straight off his forehead!
+      const fx = ax + hw * 0.24;
+      const fy = ay - hh * 0.62;
+      const glow = ctx.createRadialGradient(fx, fy, 6, fx, fy, hw * 0.72);
+      glow.addColorStop(0, hs > 2.4 ? 'rgba(255, 190, 46, 0.55)' : 'rgba(255, 190, 46, 0.32)');
+      glow.addColorStop(0.55, 'rgba(192, 132, 252, 0.18)');
+      glow.addColorStop(1, 'rgba(255, 84, 0, 0)');
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(8, 0, 52 * hs * 0.65, -1.25, 1.25);
-      ctx.stroke();
-      ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(-6, 0, 60 * hs * 0.65, -1.1, 1.1);
-      ctx.stroke();
+      ctx.arc(fx, fy, hw * 0.72, 0, Math.PI * 2);
+      ctx.fill();
 
-      const rx = 38 * hs;
-      const ry = 42 * hs;
-      ctx.save();
+      // Seamless enlarged head (NO oval mask, NO sticker border!)
+      if (hi) {
+        ctx.save();
+        ctx.shadowColor = hs > 2.4 ? '#ff5400' : '#ffbe2e';
+        ctx.shadowBlur = hs > 2.4 ? 26 : 16;
+        ctx.drawImage(hi, ax - hw * 0.54, ay - hh * 0.94, hw, hh);
+        ctx.restore();
+      }
+
+      // Forehead shockwave rings in front of giant head!
+      ctx.strokeStyle = hs > 2.4 ? '#ffe066' : '#ffbe2e';
+      ctx.lineWidth = hs > 2.4 ? 7 : 5;
       ctx.beginPath();
-      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-      ctx.clip();
-      if (hi) ctx.drawImage(hi, -rx - 4, -ry - 4, rx * 2 + 8, ry * 2 + 8);
-      ctx.restore();
-      ctx.strokeStyle = hs > 2.4 ? '#ffe066' : '#100b1c';
-      ctx.lineWidth = 6;
+      ctx.arc(ax + hw * 0.32, ay - hh * 0.62, hw * 0.32, -1.15, 1.15);
+      ctx.stroke();
+      ctx.strokeStyle = '#ff5400';
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.arc(ax + hw * 0.44, ay - hh * 0.62, hw * 0.44, -0.95, 0.95);
       ctx.stroke();
       ctx.restore();
     }

@@ -1000,10 +1000,11 @@
       f.stateTimer = 0.36;
       addPopup(f.x, f.y - 185, '¡MÓVIL PERDIDO!', '#ffd166', 24);
     } else if (f.def.id === 'sergio') {
-      // Cabezazo Meteoro — HEAD SWELLS 2.25x!!
-      f.targetHeadScale = 2.3;
-      f.move = { kind: 'sergio_sp1', dur: 0.48, activeStart: 0.1, activeEnd: 0.38, range: 148, dmg: 125, knock: 420, pop: -340, gain: 14 };
-      f.stateTimer = 0.48;
+      // Cabezazo Meteoro — HIS OWN HEAD SWELLS 2.45x!!
+      f.headScale = 1.8;
+      f.targetHeadScale = 2.45;
+      f.move = { kind: 'sergio_sp1', dur: 0.52, activeStart: 0.08, activeEnd: 0.42, range: 158, dmg: 125, knock: 420, pop: -340, gain: 14 };
+      f.stateTimer = 0.52;
       f.vx = f.facing * 590;
       spawnDust(f.x, FLOOR_Y, -f.facing);
       addPopup(f.x, f.y - 220, '¡CABEZAZO METEORO!', '#ffbe2e', 27);
@@ -1090,9 +1091,10 @@
       f.move = { kind: 'manu_super', dur: 0.82, spawned: false };
       f.stateTimer = 0.82;
     } else if (f.def.id === 'sergio') {
-      f.targetHeadScale = 3.15;
-      f.move = { kind: 'sergio_super', dur: 0.96, activeStart: 0.25, activeEnd: 0.84, range: 195, dmg: 265, knock: 560, pop: -520, gain: 0, multiHits: 0 };
-      f.stateTimer = 0.96;
+      f.headScale = 2.6;
+      f.targetHeadScale = 3.25;
+      f.move = { kind: 'sergio_super', dur: 1.05, activeStart: 0.14, activeEnd: 0.9, range: 215, dmg: 280, knock: 580, pop: -520, gain: 0, multiHits: 0 };
+      f.stateTimer = 1.05;
       f.vx = 0;
     } else if (f.def.id === 'mark') {
       f.move = { kind: 'mark_super', dur: 0.9, spawned: false };
