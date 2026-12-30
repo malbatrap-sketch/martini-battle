@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=20';
+  const ASSET_VER = '?v=21';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -740,7 +740,7 @@
         html += `
           <div class="r-card ${f.isBoss ? 'is-boss' : ''} ${isP1 ? 'sel-p1' : ''} ${isP2 ? 'sel-p2' : ''}" data-idx="${fighterIdx}">
             ${isP1 ? '<span class="r-tag r-tag-p1">J1</span>' : ''}
-            ${isP2 ? `<span class="r-tag r-tag-p2">${f.isBoss && isStory ? '👑 JEFA' : p2Label}</span>` : ''}
+            ${isP2 && !f.isBoss ? `<span class="r-tag r-tag-p2">${p2Label}</span>` : ''}
             ${f.isBoss ? '<span class="r-tag-boss">👑 JEFA FINAL</span>' : ''}
             <button class="r-photo-btn" data-upload="${fighterIdx}" title="Subir otra foto para ${f.name}" type="button">📷</button>
             <img src="${assetUrl(f.portrait)}" alt="${f.name}" />
