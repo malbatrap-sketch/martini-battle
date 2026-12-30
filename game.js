@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=22';
+  const ASSET_VER = '?v=23';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -710,7 +710,7 @@
   function renderSelectUI() {
     const isStory = state.mode === 'story';
     const modeLabel = isStory
-      ? '👑 MODO HISTORIA · JEFA: VANESSA'
+      ? '🏆 TORNEO MARTINI · JEFA: VANESSA'
       : state.mode === 'arcade'
       ? `1P VS CPU (${CPU_LEVELS[state.cpuIdx]})`
       : state.mode === 'versus'
@@ -808,7 +808,7 @@
     renderFighterCardInfo(
       els.cardP2,
       p2,
-      isStory ? 'JEFA FINAL · HISTORIA' : state.mode === 'versus' ? 'JUGADOR 2' : state.mode === 'training' ? 'RIVAL DOJO' : `CPU · ${CPU_LEVELS[state.cpuIdx]}`,
+      isStory ? 'JEFA FINAL · TORNEO' : state.mode === 'versus' ? 'JUGADOR 2' : state.mode === 'training' ? 'RIVAL DOJO' : `CPU · ${CPU_LEVELS[state.cpuIdx]}`,
       2
     );
 
@@ -1157,7 +1157,7 @@
       },
     ];
     openStoryScene({
-      chapter: `HISTORIA ${state.storyIdx + 1} / ${total} · ${st.short}`,
+      chapter: `TORNEO ${state.storyIdx + 1} / ${total} · ${st.short}`,
       stageImg: st.img,
       leftFighter: p1,
       rightFighter: p2,
@@ -1211,7 +1211,7 @@
     document.getElementById('vs-p2-tag').textContent = isStory
       ? isBossFight
         ? '👑 JEFA FINAL'
-        : `HISTORIA ${state.storyIdx + 1}/${state.storyLadder.length}`
+        : `TORNEO ${state.storyIdx + 1}/${state.storyLadder.length}`
       : state.mode === 'versus'
       ? 'JUGADOR 2'
       : state.mode === 'training'
@@ -1257,7 +1257,7 @@
       superBanner: '',
       superOwner: -1,
       bannerText: isStory && p2Def.isBoss ? '¡JEFA FINAL!' : 'RONDA 1',
-      bannerSub: isStory ? (p2Def.isBoss ? 'VANESSA PAPARELLI · D&G' : `HISTORIA ${state.storyIdx + 1}/${state.storyLadder.length}`) : currentStage().name,
+      bannerSub: isStory ? (p2Def.isBoss ? 'VANESSA PAPARELLI · D&G' : `TORNEO ${state.storyIdx + 1}/${state.storyLadder.length}`) : currentStage().name,
       ambientDust: Array.from({ length: 24 }, () => ({
         x: Math.random() * W,
         y: Math.random() * (FLOOR_Y - 40),
@@ -1275,7 +1275,7 @@
     els.hudP2Tag.textContent = isStory
       ? p2Def.isBoss
         ? '👑 JEFA FINAL · D&G'
-        : `HISTORIA ${state.storyIdx + 1}/${state.storyLadder.length}`
+        : `TORNEO ${state.storyIdx + 1}/${state.storyLadder.length}`
       : state.mode === 'versus'
       ? 'J2 · PUERTO BANÚS'
       : state.mode === 'training'
@@ -2565,22 +2565,22 @@
         const isFinalWin = state.storyIdx + 1 >= total;
         if (isFinalWin) {
           badge.textContent = '🏆 ¡CAMPEÓN DEL MARTINI BAR! 🏆';
-          storyBar.textContent = `MODO HISTORIA COMPLETADO · ${total}/${total} · ¡VANESSA PAPARELLI ARMONIZADA!`;
+          storyBar.textContent = `TORNEO MARTINI COMPLETADO · ${total}/${total} · ¡VANESSA PAPARELLI ARMONIZADA!`;
           document.getElementById('vic-stats').innerHTML = `
             <span>Combates ganados: <strong>${total} / ${total}</strong></span>
             <span>Golpes totales: <strong>${state.storyStats.totalHits}</strong></span>
             <span>Combo máximo: <strong>${state.storyStats.maxCombo} golpes</strong></span>
-            <span>Daño total historia: <strong>${state.storyStats.totalDmg} pts</strong></span>
+            <span>Daño total torneo: <strong>${state.storyStats.totalDmg} pts</strong></span>
           `;
           btnNext.classList.add('hidden');
-          btnRematch.textContent = '↺ NUEVA HISTORIA';
+          btnRematch.textContent = '↺ NUEVO TORNEO';
         } else {
           const nextIdx = state.storyLadder[state.storyIdx + 1];
           const nextIsBoss = !!FIGHTERS[nextIdx]?.isBoss;
           badge.textContent = '¡VICTORIA!';
           storyBar.textContent = nextIsBoss
             ? `COMBATE ${state.storyIdx + 1}/${total} SUPERADO · ¡AHORA LA JEFA FINAL!`
-            : `MODO HISTORIA · COMBATE ${state.storyIdx + 1} / ${total} SUPERADO`;
+            : `TORNEO MARTINI · COMBATE ${state.storyIdx + 1} / ${total} SUPERADO`;
           document.getElementById('vic-stats').innerHTML = `
             <span>Golpes acertados: <strong>${winner.totalHits}</strong></span>
             <span>Combo máximo: <strong>${winner.maxCombo} golpes</strong></span>
@@ -2595,7 +2595,7 @@
         }
       } else {
         badge.textContent = '¡DERROTA!';
-        storyBar.textContent = `MODO HISTORIA · CAÍSTE EN EL COMBATE ${state.storyIdx + 1}/${total}`;
+        storyBar.textContent = `TORNEO MARTINI · CAÍSTE EN EL COMBATE ${state.storyIdx + 1}/${total}`;
         document.getElementById('vic-stats').innerHTML = `
           <span>Te derrotó: <strong>${winner.def.name}</strong></span>
           <span>Combo del rival: <strong>${winner.maxCombo} golpes</strong></span>
@@ -3778,8 +3778,14 @@
         modeBtns.forEach((b, i) => b.classList.toggle('selected', i === state.menuIdx));
         audio.sfxSelect();
       } else if (e.code === 'Enter' || e.code === 'Space') {
-        state.mode = modeBtns[state.menuIdx].dataset.mode;
+        const chosen = modeBtns[state.menuIdx].dataset.mode;
         audio.ensure();
+        if (chosen === 'campaign') {
+          audio.sfxSelect();
+          alert('📖 MODO HISTORIA (próximamente): aquí elegirás tu compañero y lucharás contra personajes icónicos exclusivos que no se pueden seleccionar.');
+          return;
+        }
+        state.mode = chosen;
         audio.sfxConfirm();
         setScreen('select');
       }
@@ -3817,8 +3823,13 @@
   document.querySelectorAll('.mode-btn').forEach((btn, idx) => {
     btn.addEventListener('click', () => {
       state.menuIdx = idx;
-      state.mode = btn.dataset.mode;
       audio.ensure();
+      if (btn.dataset.mode === 'campaign') {
+        audio.sfxSelect();
+        alert('📖 MODO HISTORIA (próximamente): aquí elegirás tu compañero y lucharás contra personajes icónicos exclusivos que no se pueden seleccionar.');
+        return;
+      }
+      state.mode = btn.dataset.mode;
       audio.sfxConfirm();
       setScreen('select');
     });

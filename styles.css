@@ -403,6 +403,20 @@ html, body {
   color: #fff5e1;
 }
 
+.mode-soon {
+  border-color: rgba(167, 139, 250, 0.72);
+  border-style: dashed;
+  background: linear-gradient(135deg, rgba(49, 26, 92, 0.65), rgba(16, 10, 30, 0.92));
+}
+.mode-soon .mode-title small {
+  color: #c4b5fd;
+}
+.mode-soon:hover, .mode-soon.selected {
+  background: linear-gradient(90deg, rgba(109, 40, 217, 0.92), rgba(79, 70, 229, 0.92));
+  border-color: #ddd6fe;
+  box-shadow: 0 8px 24px rgba(139, 92, 246, 0.4);
+}
+
 /* FINAL BOSS & STORY MODE BADGES */
 .r-card.is-boss {
   border-color: #facc15 !important;
