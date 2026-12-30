@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=13';
+  const ASSET_VER = '?v=14';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -760,239 +760,109 @@
       ctx.fillRect(-11, 4, 22, 9);
       ctx.fillStyle = 'rgba(255,255,255,0.65)';
       ctx.fillRect(-10, -8, 4, 22);
-    } else if (pr.type === 'ducati_super') {
-      // DUCATI ROJA — blazing Italian sport superbike ridden by Andrea!
-      const revBounce = Math.sin(pr.life * 45) * 3.5;
-      ctx.translate(0, revBounce);
-      ctx.scale(dir, 1);
-
-      // Fiery headlight beam cone cutting across the terrace
-      const beam = ctx.createLinearGradient(112, -20, 340, -10);
-      beam.addColorStop(0, 'rgba(254, 249, 195, 0.72)');
-      beam.addColorStop(1, 'rgba(254, 249, 195, 0)');
-      ctx.fillStyle = beam;
+    } else if (pr.type === 'paquete_super') {
+      // ¡VAYA PAQUETE! — giant spinning comic cardboard shipping box!
+      const aura = ctx.createRadialGradient(0, 0, 18, 0, 0, 118);
+      aura.addColorStop(0, 'rgba(255, 224, 102, 0.72)');
+      aura.addColorStop(0.55, 'rgba(220, 38, 38, 0.36)');
+      aura.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.moveTo(108, -28);
-      ctx.lineTo(340, -68);
-      ctx.lineTo(340, 42);
-      ctx.lineTo(108, 0);
-      ctx.closePath();
+      ctx.arc(0, 0, 118, 0, Math.PI * 2);
       ctx.fill();
 
-      // Speed shock lines behind exhaust
-      ctx.strokeStyle = 'rgba(255, 224, 102, 0.85)';
+      // Speed shock lines behind flying package
+      ctx.strokeStyle = 'rgba(255, 243, 176, 0.85)';
       ctx.lineWidth = 4.5;
       ctx.lineCap = 'round';
-      [-55, -25, 10, 40].forEach((ly, i) => {
-        const len = 100 + ((pr.life * 520 + i * 44) % 90);
+      [-48, -14, 22, 54].forEach((ly, i) => {
+        const len = 72 + ((pr.life * 440 + i * 36) % 64);
         ctx.beginPath();
-        ctx.moveTo(-145, ly);
-        ctx.lineTo(-145 - len, ly);
+        ctx.moveTo(-dir * 66, ly);
+        ctx.lineTo(-dir * (66 + len), ly);
         ctx.stroke();
       });
 
-      // Dual exhaust roaring flames!
-      const fl = 1 + Math.sin(pr.life * 55) * 0.28;
-      ctx.fillStyle = '#ff5400';
-      ctx.beginPath();
-      ctx.moveTo(-108, -2);
-      ctx.quadraticCurveTo(-185 * fl, -26, -225 * fl, 6);
-      ctx.quadraticCurveTo(-185 * fl, 34, -108, 18);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.moveTo(-108, 2);
-      ctx.quadraticCurveTo(-155 * fl, -12, -182 * fl, 7);
-      ctx.quadraticCurveTo(-155 * fl, 22, -108, 14);
-      ctx.closePath();
-      ctx.fill();
+      ctx.rotate(pr.rot);
 
-      // Motion afterimage ghost
-      ctx.save();
-      ctx.globalAlpha = 0.28;
-      ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.roundRect(-140, -65, 250, 95, 24);
-      ctx.fill();
-      ctx.restore();
-
-      // Wheels (rear & front black alloy with red Ducati rim tape & spinning spokes!)
-      const spin = pr.life * 40;
-      [-88, 92].forEach((wx) => {
-        ctx.save();
-        ctx.translate(wx, 34);
-        ctx.fillStyle = '#111827';
-        ctx.strokeStyle = OUTLINE;
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.arc(0, 0, 44, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        // Red rim tape ring
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(0, 0, 31, 0, Math.PI * 2);
-        ctx.stroke();
-        // Inner alloy wheel + spinning spokes
-        ctx.fillStyle = '#1f2937';
-        ctx.beginPath();
-        ctx.arc(0, 0, 27, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#9ca3af';
-        ctx.lineWidth = 3.5;
-        for (let i = 0; i < 5; i++) {
-          const a = spin + (i * Math.PI * 2) / 5;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(a) * 26, Math.sin(a) * 26);
-          ctx.stroke();
-        }
-        // Brake rotor disc + center hub
-        ctx.fillStyle = '#e5e7eb';
-        ctx.beginPath();
-        ctx.arc(0, 0, 9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
-
-      // Gold upside-down front racing forks
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 10;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(64, -36);
-      ctx.lineTo(94, 34);
-      ctx.stroke();
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(60, -34);
-      ctx.lineTo(90, 36);
-      ctx.stroke();
-
-      // Rear swingarm & red exhaust pipe
-      ctx.fillStyle = '#374151';
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(-88, 30);
-      ctx.lineTo(-18, 12);
-      ctx.lineTo(-18, 28);
-      ctx.lineTo(-86, 40);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // Underseat silencer muffler
-      ctx.fillStyle = '#4b5563';
-      ctx.beginPath();
-      ctx.roundRect(-114, -8, 52, 22, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      // Andrea's black suit torso tucked forward + tie flying backward!
-      ctx.fillStyle = '#111827';
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(-46, -24);
-      ctx.quadraticCurveTo(-8, -86, 48, -64);
-      ctx.lineTo(58, -38);
-      ctx.lineTo(-22, -16);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // Flying black suit lapel/coat tail streaming behind Andrea
-      ctx.beginPath();
-      ctx.moveTo(-46, -28);
-      ctx.quadraticCurveTo(-96, -54 + Math.sin(pr.life * 32) * 8, -118, -38 + Math.cos(pr.life * 28) * 6);
-      ctx.lineTo(-78, -18);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // White collar glimpse + Andrea's smiling bald head leaning into the wind!
-      const ah = headImgs.andrea;
-      if (ah && ah.complete && ah.naturalWidth > 0) {
-        ctx.save();
-        ctx.translate(42, -88);
-        ctx.rotate(0.24);
-        ctx.drawImage(ah, -29, -32, 58, 64);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = '#e5a47d';
-        ctx.strokeStyle = OUTLINE;
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.arc(42, -86, 22, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // Sculpted aggressive Italian DUCATI RED superbike fairing!
-      const rg = ctx.createLinearGradient(-40, -60, 80, 34);
-      rg.addColorStop(0, '#ef4444');
-      rg.addColorStop(0.45, '#dc2626');
-      rg.addColorStop(1, '#991b1b');
-      ctx.fillStyle = rg;
+      // 3D isometric cardboard box faces (kraft tan cel-shading)
       ctx.strokeStyle = OUTLINE;
       ctx.lineWidth = 5;
+      ctx.lineJoin = 'round';
+
+      // Top flap face
+      ctx.fillStyle = '#e5b880';
       ctx.beginPath();
-      ctx.moveTo(-116, -26); // sharp tail section
-      ctx.lineTo(-56, -12);  // seat dip
-      ctx.lineTo(-8, -42);   // fuel tank crest
-      ctx.lineTo(44, -36);   // upper fairing shoulder
-      ctx.lineTo(114, -22);  // aggressive nose cone
-      ctx.lineTo(94, 4);     // lower cheek
-      ctx.lineTo(42, 30);    // belly pan front
-      ctx.lineTo(-34, 28);   // belly pan rear
-      ctx.lineTo(-42, -4);
+      ctx.moveTo(-58, -42);
+      ctx.lineTo(-32, -64);
+      ctx.lineTo(68, -64);
+      ctx.lineTo(46, -42);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // White & green Italian racing stripe decal on side fairing!
-      ctx.fillStyle = '#ffffff';
+      // Right shadow side face
+      ctx.fillStyle = '#8c5a2c';
       ctx.beginPath();
-      ctx.moveTo(6, -20);
-      ctx.lineTo(66, -14);
-      ctx.lineTo(54, 4);
-      ctx.lineTo(-2, -2);
+      ctx.moveTo(46, -42);
+      ctx.lineTo(68, -64);
+      ctx.lineTo(68, 18);
+      ctx.lineTo(46, 44);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#16a34a';
-      ctx.beginPath();
-      ctx.moveTo(-6, -2);
-      ctx.lineTo(54, 4);
-      ctx.lineTo(48, 12);
-      ctx.lineTo(-10, 6);
-      ctx.closePath();
-      ctx.fill();
+      ctx.stroke();
 
-      // Tinted racing bubble windscreen + glowing white LED headlight
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      // Main front cardboard face
+      const fg = ctx.createLinearGradient(-58, -42, 46, 44);
+      fg.addColorStop(0, '#d8a66b');
+      fg.addColorStop(1, '#b57b42');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.rect(-58, -42, 104, 86);
+      ctx.fill();
+      ctx.stroke();
+
+      // Golden amber packing tape across top & center seam!
+      ctx.fillStyle = '#facc15';
       ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(52, -38);
-      ctx.quadraticCurveTo(72, -64, 96, -34);
-      ctx.lineTo(86, -24);
+      ctx.moveTo(-14, -42);
+      ctx.lineTo(6, -64);
+      ctx.lineTo(24, -64);
+      ctx.lineTo(4, -42);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#fef9c3';
-      ctx.beginPath();
-      ctx.ellipse(106, -18, 9, 6, 0.2, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(-14, -42, 18, 86);
+      ctx.strokeRect(-14, -42, 18, 86);
 
-      // Crisp specular highlight across red fairing
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-4, -34);
-      ctx.lineTo(58, -28);
-      ctx.stroke();
+      // White shipping label sticker + barcode lines
+      ctx.fillStyle = '#fffdf7';
+      ctx.fillRect(-50, -32, 30, 26);
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-50, -32, 30, 26);
+      ctx.fillStyle = '#111827';
+      [-45, -40, -36, -31, -26].forEach((bx, idx) => {
+        ctx.fillRect(bx, -24, idx % 2 === 0 ? 2 : 3, 13);
+      });
+
+      // Red diagonal comic "FRÁGIL" stamp on bottom right!
+      ctx.save();
+      ctx.translate(22, 16);
+      ctx.rotate(-0.22);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.5;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillRect(-20, -10, 40, 20);
+      ctx.strokeRect(-20, -10, 40, 20);
+      ctx.fillStyle = '#dc2626';
+      ctx.font = '900 9px Arial Black, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('FRÁGIL', 0, 1);
+      ctx.restore();
     }
 
     ctx.restore();

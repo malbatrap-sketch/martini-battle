@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=13';
+  const ASSET_VER = '?v=14';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -238,7 +238,7 @@
     {
       id: 'andrea',
       name: 'ANDREA',
-      role: 'ACEITE & DUCATI ROJA',
+      role: 'ACEITE & ¡VAYA PAQUETE!',
       portrait: 'assets/p_andrea.jpg',
       head: 'assets/h_andrea.png',
       accent: '#dc2626',
@@ -251,12 +251,12 @@
       outfit: 'andrea',
       sp1Name: 'Botella de Aceite',
       sp1Desc: 'Lanza una botella rota de aceite chorreando a toda fuerza.',
-      superName: 'Ducati Roja',
-      superDesc: '¡Arranca la Ducati roja y atropella a todo el que se cruce!',
+      superName: '¡Vaya Paquete!',
+      superDesc: '¡Lanza un paquete gigante explosivo por toda la terraza!',
       quotes: [
         '«¡Cuidado con el aceite, que resbala!»',
-        '«Primera, segunda… ¡y te paso por encima con la Ducati!»',
-        '«En Italia esto se arregla con estilo y gas a fondo.»',
+        '«¡Vaya paquete te acabas de llevar!»',
+        '«¡Entrega express con sello de Puerto Banús!»',
       ],
     },
   ];
@@ -1938,25 +1938,23 @@
     } else if (m.kind === 'andrea_super' && !m.spawned && elapsed >= 0.2) {
       m.spawned = true;
       audio.sfxBoom();
-      audio.tone(110, 260, 0.34, 'sawtooth', 0.14);
-      setTimeout(() => audio.tone(140, 380, 0.38, 'sawtooth', 0.13), 120);
-      match.shake = 24;
+      match.shake = 18;
       spawnDust(f.x + f.facing * 40, FLOOR_Y, -f.facing);
-      spawnBurst(f.x + f.facing * 60, f.y - 80, '#dc2626', 22, 340, 'confetti');
-      spawnBurst(f.x + f.facing * 60, f.y - 80, '#fde047', 18, 300, 'spark');
-      addPopup(f.x + f.facing * 60, f.y - 230, '¡¡DUCATI ROJA!!', '#ef4444', 36);
+      spawnBurst(f.x + f.facing * 60, f.y - 140, '#e5b880', 18, 280, 'confetti');
+      spawnBurst(f.x + f.facing * 60, f.y - 140, '#facc15', 14, 260, 'spark');
+      addPopup(f.x + f.facing * 60, f.y - 230, '¡¡VAYA PAQUETE!!', '#facc15', 36);
       match.projectiles.push({
-        type: 'ducati_super',
+        type: 'paquete_super',
         owner: f.side,
-        x: f.x + f.facing * 125,
-        y: FLOOR_Y - 78,
-        vx: f.facing * 940,
-        vy: 0,
-        gravity: 0,
-        r: 96,
-        dmg: 320,
-        knock: 700,
-        pop: -560,
+        x: f.x + f.facing * 88,
+        y: f.y - 160,
+        vx: f.facing * 700,
+        vy: -195,
+        gravity: 560,
+        r: 76,
+        dmg: 300,
+        knock: 620,
+        pop: -540,
         life: 2.2,
         rot: 0,
         unblockable: true,
@@ -1970,15 +1968,16 @@
       pr.x += pr.vx * dt;
       pr.vy += (pr.gravity || 0) * dt;
       pr.y += pr.vy * dt;
-      pr.rot += dt * (pr.type === 'phone' || pr.type === 'glass' || pr.type === 'oil_bottle' ? 16 : pr.type === 'pineapple_super' || pr.type === 'tamara_super' ? 8 : 0);
+      pr.rot += dt * (pr.type === 'phone' || pr.type === 'glass' || pr.type === 'oil_bottle' ? 16 : pr.type === 'pineapple_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super' ? 8 : 0);
 
-      // Bounce pineapple / tamara / phones / glasses / oil bottles off floor (caballo_super and ducati_super charge straight across!)
-      if (pr.type !== 'caballo_super' && pr.type !== 'ducati_super' && pr.type !== 'tripeo' && pr.y > FLOOR_Y - pr.r * 0.6) {
-        if (pr.type === 'pineapple_super' || pr.type === 'tamara_super') {
-          spawnBurst(pr.x, FLOOR_Y - 40, pr.type === 'tamara_super' ? '#006233' : '#ffe066', 24, 380, 'confetti');
+      // Bounce pineapple / tamara / paquete / phones / glasses / oil bottles off floor (caballo_super gallops straight across!)
+      if (pr.type !== 'caballo_super' && pr.type !== 'tripeo' && pr.y > FLOOR_Y - pr.r * 0.6) {
+        if (pr.type === 'pineapple_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super') {
+          spawnBurst(pr.x, FLOOR_Y - 40, pr.type === 'tamara_super' ? '#006233' : pr.type === 'paquete_super' ? '#d8a66b' : '#ffe066', 24, 380, 'confetti');
           if (pr.type === 'tamara_super') spawnBurst(pr.x, FLOOR_Y - 40, '#c1272d', 20, 360, 'confetti');
+          if (pr.type === 'paquete_super') spawnBurst(pr.x, FLOOR_Y - 40, '#facc15', 20, 360, 'confetti');
           audio.sfxBoom();
-          match.shake = 16;
+          match.shake = 18;
           return false;
         }
         pr.y = FLOOR_Y - pr.r * 0.6;
@@ -1986,9 +1985,10 @@
       }
 
       // Trail sparks
-      if (Math.random() < (pr.type === 'caballo_super' || pr.type === 'ducati_super' ? 0.94 : 0.65)) {
+      if (Math.random() < (pr.type === 'caballo_super' || pr.type === 'paquete_super' ? 0.88 : 0.65)) {
         const rusCols = ['#ffffff', '#0039a6', '#d52b1e'];
         const morCols = ['#c1272d', '#006233', '#ffe066'];
+        const pkgCols = ['#e5b880', '#facc15', '#dc2626'];
         const col =
           pr.type.includes('grappa')
             ? '#ff9f1c'
@@ -2004,8 +2004,8 @@
             ? '#a5f3fc'
             : pr.type === 'oil_bottle'
             ? (Math.random() < 0.6 ? '#facc15' : '#84cc16')
-            : pr.type === 'ducati_super'
-            ? (Math.random() < 0.45 ? '#ef4444' : Math.random() < 0.8 ? '#f97316' : '#fde047')
+            : pr.type === 'paquete_super'
+            ? pkgCols[Math.floor(Math.random() * 3)]
             : pr.type === 'tripeo'
             ? pr.col || '#ffe066'
             : pr.type === 'caballo_super'
@@ -2016,16 +2016,16 @@
             ? rusCols[Math.floor(Math.random() * 3)]
             : '#fff3b0';
         match.particles.push({
-          x: pr.x + (pr.type === 'caballo_super' ? -Math.sign(pr.vx) * 60 : pr.type === 'ducati_super' ? -Math.sign(pr.vx) * 115 : 0),
-          y: pr.y + (pr.type === 'caballo_super' ? 68 + Math.random() * 24 : pr.type === 'ducati_super' ? 12 + Math.random() * 32 : (Math.random() - 0.5) * pr.r * 0.8),
+          x: pr.x + (pr.type === 'caballo_super' ? -Math.sign(pr.vx) * 60 : 0),
+          y: pr.y + (pr.type === 'caballo_super' ? 68 + Math.random() * 24 : (Math.random() - 0.5) * pr.r * 0.8),
           vx: -pr.vx * 0.08 + (Math.random() - 0.5) * 40,
-          vy: (Math.random() - 0.5) * (pr.type === 'caballo_super' || pr.type === 'ducati_super' ? 130 : 60),
+          vy: (Math.random() - 0.5) * (pr.type === 'caballo_super' ? 120 : 60),
           r: pr.type.includes('super') ? 9 : pr.type === 'iqos' ? 7 : pr.type === 'tripeo' ? 6 : 4,
           color: col,
-          life: pr.type === 'caballo_super' || pr.type === 'ducati_super' ? 0.34 : 0.24,
-          maxLife: pr.type === 'caballo_super' || pr.type === 'ducati_super' ? 0.34 : 0.24,
+          life: pr.type === 'caballo_super' ? 0.34 : 0.24,
+          maxLife: pr.type === 'caballo_super' ? 0.34 : 0.24,
           gravity: 0,
-          shape: pr.type.includes('sweat') || pr.type === 'glass' || pr.type === 'oil_bottle' ? 'drop' : pr.type === 'sukka_super' || pr.type === 'tamara_super' ? 'confetti' : 'spark',
+          shape: pr.type.includes('sweat') || pr.type === 'glass' || pr.type === 'oil_bottle' ? 'drop' : pr.type === 'sukka_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super' ? 'confetti' : 'spark',
         });
       }
 
@@ -2062,13 +2062,13 @@
           spawnBurst(pr.x, pr.y, '#facc15', 16, 310, 'drop');
           spawnBurst(pr.x, pr.y, '#84cc16', 12, 290, 'spark');
           addPopup(pr.x, pr.y - 54, '¡BOTELLA ROTA!', '#a3e635', 26);
-        } else if (pr.type === 'ducati_super') {
+        } else if (pr.type === 'paquete_super') {
           audio.sfxBoom();
-          spawnBurst(pr.x, pr.y, '#ef4444', 32, 540, 'confetti');
-          spawnBurst(pr.x, pr.y, '#fde047', 28, 500, 'spark');
-          spawnBurst(pr.x, pr.y, '#16a34a', 14, 420, 'confetti');
-          match.shake = 26;
-          addPopup(pr.x, pr.y - 98, '¡¡ATROPELLADO!!', '#fde047', 44);
+          spawnBurst(pr.x, pr.y, '#e5b880', 30, 520, 'confetti');
+          spawnBurst(pr.x, pr.y, '#facc15', 24, 480, 'confetti');
+          spawnBurst(pr.x, pr.y, '#dc2626', 18, 440, 'spark');
+          match.shake = 24;
+          addPopup(pr.x, pr.y - 96, '¡¡VAYA PAQUETE!!', '#facc15', 44);
         } else if (pr.type === 'tamara_super') {
           audio.sfxBoom();
           spawnBurst(pr.x, pr.y, '#c1272d', 22, 460, 'confetti');
@@ -2400,22 +2400,20 @@
         ctx.restore();
       }
     } else if (owner.def.id === 'andrea') {
-      // Blazing Italian Ducati crimson backdrop + slanted tricolor racing stripe!
+      // Bold express-delivery crimson & kraft-amber backdrop with golden packing-tape stripe!
       const dg = ctx.createLinearGradient(0, 60, W, 550);
-      dg.addColorStop(0, '#7f1d1d');
-      dg.addColorStop(0.5, '#dc2626');
-      dg.addColorStop(1, '#450a0a');
+      dg.addColorStop(0, '#7c2d12');
+      dg.addColorStop(0.5, '#d97706');
+      dg.addColorStop(1, '#451a03');
       ctx.fillStyle = dg;
       ctx.fillRect(0, 60, W, 500);
-      // Iconic Italian racing stripe across diagonal strip
-      ctx.fillStyle = '#16a34a';
-      ctx.fillRect(0, 392, W, 42);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 434, W, 38);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(0, 472, W, 40);
-      // Blazing racing speed lines
-      ctx.fillStyle = 'rgba(253, 224, 71, 0.32)';
+      // Golden packing-tape horizontal band + red FRÁGIL accent stripe
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, 412, W, 38);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(0, 450, W, 28);
+      // Express speed lines
+      ctx.fillStyle = 'rgba(255, 243, 176, 0.34)';
       for (let i = 0; i < 10; i++) {
         const sy = 115 + i * 32;
         const sx = ((progress * 4800 + i * 240) % (W + 460)) - 230;
