@@ -1848,21 +1848,23 @@
 
   // === RENDER FIGHT ARENA ===
   function renderMatch() {
+    ctx.fillStyle = '#08060f';
+    ctx.fillRect(0, 0, W, H);
     ctx.save();
     if (match.shake > 0.2) {
-      const sx = (Math.random() - 0.5) * match.shake * 2;
-      const sy = (Math.random() - 0.5) * match.shake * 1.4;
+      const sx = (Math.random() - 0.5) * match.shake * 1.8;
+      const sy = (Math.random() - 0.5) * match.shake * 1.2;
       ctx.translate(sx, sy);
     }
 
-    // 1. Stage background (Martini Bar Puerto Banús!)
+    // 1. Stage background (Martini Bar Puerto Banús! Overscan slightly so screen shake never shows edges)
     const st = currentStage();
     const bgIm = images['stage_' + st.id];
     if (bgIm && bgIm.complete && bgIm.naturalWidth > 0) {
-      ctx.drawImage(bgIm, 0, 0, W, H);
+      ctx.drawImage(bgIm, -32, -24, W + 64, H + 48);
     } else {
       ctx.fillStyle = '#1b1433';
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(-32, -24, W + 64, H + 48);
     }
 
     // Subtle atmospheric lighting tint
