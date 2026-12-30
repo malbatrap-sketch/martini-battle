@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=17';
+  const ASSET_VER = '?v=18';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -500,6 +500,7 @@
   const screens = {
     title: document.getElementById('screen-title'),
     select: document.getElementById('screen-select'),
+    story: document.getElementById('screen-story'),
     vs: document.getElementById('screen-vs'),
     fight: document.getElementById('screen-fight'),
   };
@@ -608,6 +609,7 @@
     els.btnPause.classList.toggle('hidden', name !== 'fight');
     els.modalPause.classList.add('hidden');
     els.modalVictory.classList.add('hidden');
+    if (name !== 'story') stopStoryTimer();
     if (name !== 'fight') {
       state.paused = false;
       match = null;
@@ -927,13 +929,268 @@
     syncMusic();
   }
 
+  // === STORY MODE COMIC DIALOGUE LIBRARY (100% Spanish · Martini Bar Puerto Banús!) ===
+  const STORY_INTRO_LINE = {
+    enrico: '«Si hay que defender la barra y la Grappa Poli… ¡voy primero, salute!»',
+    nathan: '«Perfecto, me acabo de lavar las manos y ya empiezan a sudar. ¡Vamos!»',
+    manu: '«Espera un segundo que no encuentro el móvil… bueno, da igual, ¡toma piña!»',
+    sergio: '«Me abrocho el chaleco, hincho la cabeza… y que salga quien se atreva.»',
+    mark: '«¿Un torneo en mitad del turno? ¡Sukka! Dame dos caladas de IQOS y entro.»',
+    driss: '«Acababa de fregar el trencadís, pero si toca repartir tamaras… ¡listo!»',
+    jose: '«Esto se arregla con buen tripeo y sacando al Caballo Blanco a pasear.»',
+    andrea: '«Que nadie me toque el traje. Tengo aceite roto y un paquete con su nombre.»',
+  };
+
+  const STORY_RIVAL_TAUNT = {
+    enrico: '«¡Oye, despacio! Aquí el único que pone elegancia y Grappa Poli soy yo.»',
+    nathan: '«Ni te acerques al trencadís… mis manos ya están al 100% de presión.»',
+    manu: '«¿No habrás visto mi móvil por tu barra? Más te vale… o te comes una piña.»',
+    sergio: '«¿Seguro que quieres pasar? Te advierto que hoy vengo con la cabeza enorme.»',
+    mark: '«¡Sukka! Déjame acabar el IQOS tranquilo o te mando directo al fregadero.»',
+    driss: '«¡Cuidado donde pisas que está recién limpio! Ahora mismo te mando un vaso volador.»',
+    jose: '«Qué cara de nervioso traes… relajate que te vas a llevar puro tripeo.»',
+    andrea: '«Mira qué botella de aceite tengo aquí… y espera a ver el paquete que te traigo.»',
+  };
+
+  const STORY_HERO_REPLY = {
+    enrico: '«Una ronda de Grappa Poli fría y se te pasa el susto.»',
+    nathan: '«Prepárate a resbalar por todo Puerto Banús.»',
+    manu: '«Me da igual tu charla, ¡yo solo busco mi teléfono y la final!»',
+    sergio: '«¡Habla menos y aguanta este cabezazo meteoro!»',
+    mark: '«¡Sukka! Yo voy directo a por la jefa, apártate de la cocina.»',
+    driss: '«¡Pues toma tamaras de primera y deja la barra brillante!»',
+    jose: '«Menos cuento y más tripeo, que El Caballo Blanco está impaciente.»',
+    andrea: '«¡Qué pena de traje! Ahora te toca abrir tu paquete.»',
+  };
+
+  const STORY_BOSS_DIALOGUE = [
+    { side: 'narrator', speaker: 'NOCHE EN BANÚS', text: 'Los focos iluminan el muelle. El silencio cae sobre toda la terraza… y aparece la dueña de la elegancia.' },
+    { side: 'right', speaker: 'VANESSA PAPARELLI', boss: true, text: '«Así que has derrotado a todo el equipo… Pero aquí nadie cierra la noche sin pasar por mi armonización.»' },
+    { side: 'left', speaker: null, text: null }, // filled with hero's reply
+    { side: 'right', speaker: 'VANESSA PAPARELLI', boss: true, text: '«Ponte recto, cariño… ¡porque te voy a armonizar al estilo Dolce & Gabbana!»' },
+  ];
+
+  const STORY_EPILOGUE_DIALOGUE = [
+    { side: 'right', speaker: 'VANESSA PAPARELLI', boss: true, text: '«¡No puede ser! ¡Me has desarmonizado hasta el sello D&G… reconozco tu estilo!»' },
+    { side: 'left', speaker: null, text: null }, // filled with hero victory quote
+    { side: 'narrator', speaker: 'MARTINI BAR PUERTO BANÚS', text: 'Toda la terraza estalla en aplausos. La noche termina en brindis, música y respeto eterno para el nuevo campeón.' },
+  ];
+
+  let storyCtx = {
+    lines: [],
+    idx: 0,
+    typed: 0,
+    timer: null,
+    doneCb: null,
+    isBoss: false,
+  };
+
+  function stopStoryTimer() {
+    if (storyCtx.timer) {
+      clearInterval(storyCtx.timer);
+      storyCtx.timer = null;
+    }
+  }
+
+  function renderStoryLine() {
+    stopStoryTimer();
+    const line = storyCtx.lines[storyCtx.idx];
+    if (!line) {
+      finishStoryScene();
+      return;
+    }
+    const leftWrap = document.getElementById('story-left-wrap');
+    const rightWrap = document.getElementById('story-right-wrap');
+    const speakerEl = document.getElementById('story-speaker');
+    const textEl = document.getElementById('story-text');
+    const stepEl = document.getElementById('story-step');
+
+    leftWrap.classList.toggle('speaking', line.side === 'left');
+    rightWrap.classList.toggle('speaking', line.side === 'right');
+
+    speakerEl.className = 'story-speaker';
+    if (line.side === 'right') speakerEl.classList.add(line.boss ? 'speaker-boss' : 'speaker-right');
+    else if (line.side === 'narrator') speakerEl.classList.add('speaker-narrator');
+    speakerEl.textContent = line.speaker;
+    stepEl.textContent = `${storyCtx.idx + 1} / ${storyCtx.lines.length}`;
+
+    const fullText = line.text || '';
+    storyCtx.typed = 0;
+    textEl.textContent = '';
+    storyCtx.timer = setInterval(() => {
+      storyCtx.typed += 2;
+      if (storyCtx.typed >= fullText.length) {
+        textEl.textContent = fullText;
+        stopStoryTimer();
+      } else {
+        textEl.textContent = fullText.slice(0, storyCtx.typed);
+      }
+    }, 26);
+  }
+
+  function advanceStoryScene() {
+    const line = storyCtx.lines[storyCtx.idx];
+    if (!line) return;
+    const textEl = document.getElementById('story-text');
+    if (storyCtx.timer) {
+      stopStoryTimer();
+      textEl.textContent = line.text;
+      return;
+    }
+    audio.sfxSelect();
+    if (storyCtx.idx + 1 < storyCtx.lines.length) {
+      storyCtx.idx++;
+      renderStoryLine();
+    } else {
+      finishStoryScene();
+    }
+  }
+
+  function finishStoryScene() {
+    stopStoryTimer();
+    const cb = storyCtx.doneCb;
+    storyCtx.doneCb = null;
+    if (typeof cb === 'function') cb();
+  }
+
+  function openStoryScene({ chapter, stageImg, leftFighter, rightFighter, lines, isBoss = false, onDone }) {
+    audio.ensure();
+    document.getElementById('story-bg').style.backgroundImage = `url("${assetUrl(stageImg)}")`;
+    document.getElementById('story-chapter').textContent = chapter;
+    document.getElementById('story-left-img').src = assetUrl(leftFighter.portrait);
+    document.getElementById('story-left-name').textContent = leftFighter.name;
+    document.getElementById('story-right-img').src = assetUrl(rightFighter.portrait);
+    document.getElementById('story-right-name').textContent = rightFighter.name;
+    screens.story.classList.toggle('is-boss-story', !!isBoss);
+
+    storyCtx = {
+      lines,
+      idx: 0,
+      typed: 0,
+      timer: null,
+      doneCb: onDone,
+      isBoss: !!isBoss,
+    };
+    setScreen('story');
+    renderStoryLine();
+  }
+
+  function showPreFightStory(onDone) {
+    const p1 = FIGHTERS[state.p1Idx];
+    const p2 = FIGHTERS[state.p2Idx];
+    const bIdx = bossIdx();
+    const vanessa = bIdx >= 0 ? FIGHTERS[bIdx] : p2;
+    const total = state.storyLadder.length;
+    const st = currentStage();
+
+    if (state.storyIdx === 0 && !p2.isBoss) {
+      // Prologue + Fight 1 opener!
+      const introLines = [
+        {
+          side: 'narrator',
+          speaker: 'PRÓLOGO · MARTINI BAR',
+          text: 'Noche de locos en Puerto Banús. Vanessa Paparelli ha cerrado la terraza con una sola norma: nadie se va sin quedar armonizado.',
+        },
+        {
+          side: 'right',
+          speaker: vanessa.name,
+          boss: true,
+          text: '«El que quiera demostrar que manda en el Martini Bar… tendrá que vencer a todo el equipo y llegar hasta mí.»',
+        },
+        {
+          side: 'left',
+          speaker: p1.name,
+          text: STORY_INTRO_LINE[p1.id] || `«No pienso rendirme. ¡Allá voy!»`,
+        },
+      ];
+      openStoryScene({
+        chapter: 'PRÓLOGO · LA NOCHE D&G',
+        stageImg: st.img,
+        leftFighter: p1,
+        rightFighter: vanessa,
+        lines: introLines,
+        isBoss: true,
+        onDone: () => {
+          // Then show the actual Rival 1 banter right before VS!
+          showRivalBanter(onDone);
+        },
+      });
+      return;
+    }
+
+    showRivalBanter(onDone);
+  }
+
+  function showRivalBanter(onDone) {
+    const p1 = FIGHTERS[state.p1Idx];
+    const p2 = FIGHTERS[state.p2Idx];
+    const total = state.storyLadder.length;
+    const st = currentStage();
+
+    if (p2.isBoss) {
+      const heroBossLine = `«He ganado a todo el equipo para llegar aquí, Vanessa. ¡Esta noche mando yo en la terraza!»`;
+      const lines = STORY_BOSS_DIALOGUE.map((l) =>
+        l.side === 'left' ? { side: 'left', speaker: p1.name, text: heroBossLine } : { ...l }
+      );
+      openStoryScene({
+        chapter: '👑 CAPÍTULO FINAL · D&G ARMONIZACIÓN',
+        stageImg: st.img,
+        leftFighter: p1,
+        rightFighter: p2,
+        lines,
+        isBoss: true,
+        onDone,
+      });
+      return;
+    }
+
+    const lines = [
+      {
+        side: 'right',
+        speaker: p2.name,
+        text: STORY_RIVAL_TAUNT[p2.id] || `«¡Prepárate! Te toca probar mi ${p2.sp1Name}.»`,
+      },
+      {
+        side: 'left',
+        speaker: p1.name,
+        text: STORY_HERO_REPLY[p1.id] || (p1.quotes?.[0] || '«¡Menos hablar y a luchar!»'),
+      },
+    ];
+    openStoryScene({
+      chapter: `HISTORIA ${state.storyIdx + 1} / ${total} · ${st.short}`,
+      stageImg: st.img,
+      leftFighter: p1,
+      rightFighter: p2,
+      lines,
+      isBoss: false,
+      onDone,
+    });
+  }
+
+  function showStoryEpilogue(winner, bossDef, onDone) {
+    const lines = STORY_EPILOGUE_DIALOGUE.map((l) =>
+      l.side === 'left'
+        ? { side: 'left', speaker: winner.def.name, text: winner.def.quotes[0] || '«¡Esta terraza ya es mía!»' }
+        : { ...l }
+    );
+    openStoryScene({
+      chapter: '🏆 EPÍLOGO · CAMPEÓN DEL MARTINI BAR',
+      stageImg: STAGES[2].img,
+      leftFighter: winner.def,
+      rightFighter: bossDef,
+      lines,
+      isBoss: true,
+      onDone,
+    });
+  }
+
   function startStoryRun() {
     state.storyLadder = buildStoryLadder(state.p1Idx);
     state.storyIdx = 0;
     state.storyStats = { wins: 0, totalHits: 0, totalDmg: 0, maxCombo: 0 };
     state.p2Idx = state.storyLadder[0];
     applyStoryStageAndDifficulty();
-    showVsIntro();
+    showPreFightStory(showVsIntro);
   }
 
   function showVsIntro() {
@@ -2279,10 +2536,14 @@
     });
   }
 
-  function showVictory(winner, loser) {
-    audio.sfxConfirm();
+  function showVictory(winner, loser, skipEpilogue = false) {
     const isStory = state.mode === 'story';
     const p1Won = winner.side === 0;
+    if (isStory && p1Won && !skipEpilogue && state.storyIdx + 1 >= state.storyLadder.length) {
+      showStoryEpilogue(winner, loser.def, () => showVictory(winner, loser, true));
+      return;
+    }
+    audio.sfxConfirm();
     const badge = document.getElementById('vic-badge');
     const storyBar = document.getElementById('vic-story-progress');
     const btnNext = document.getElementById('btn-next-rival');
@@ -3375,6 +3636,10 @@
         if (state.mode === 'story') startStoryRun();
         else showVsIntro();
       }
+    } else if (state.screen === 'story') {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        advanceStoryScene();
+      }
     } else if (state.screen === 'vs') {
       if (e.code === 'Enter' || e.code === 'Space') {
         startMatch();
@@ -3502,6 +3767,15 @@
     audio.sfxConfirm();
     renderSelectUI();
   });
+  screens.story.addEventListener('click', (e) => {
+    if (e.target.closest('#btn-story-skip')) return;
+    if (state.screen === 'story') advanceStoryScene();
+  });
+  document.getElementById('btn-story-skip').addEventListener('click', (e) => {
+    e.stopPropagation();
+    audio.sfxConfirm();
+    finishStoryScene();
+  });
   screens.vs.addEventListener('click', () => {
     if (state.screen === 'vs') startMatch();
   });
@@ -3523,7 +3797,7 @@
 
   // Victory modal
   document.getElementById('btn-rematch').addEventListener('click', () => {
-    const storyComplete = state.mode === 'story' && match && match.fighters[0].wins >= 2 && state.storyIdx + 1 >= state.storyLadder.length;
+    const storyComplete = state.mode === 'story' && state.storyLadder.length > 0 && state.storyIdx + 1 >= state.storyLadder.length && state.storyStats.wins >= state.storyLadder.length;
     if (storyComplete) startStoryRun();
     else startMatch();
   });
@@ -3533,7 +3807,7 @@
         state.storyIdx++;
         state.p2Idx = state.storyLadder[state.storyIdx];
         applyStoryStageAndDifficulty();
-        showVsIntro();
+        showPreFightStory(showVsIntro);
       } else {
         startStoryRun();
       }
