@@ -435,8 +435,8 @@
     cpuIdx: 1,
     stageIdx: 0, // default: 0 -> EL MURO MARTINI (logo central + suelo trencadís rojo!)
     p1Idx: 0,
-    p2Idx: 1,
-    selectTurn: 1, // used for 2P local pick
+    p2Idx: 1 + Math.floor(Math.random() * (FIGHTERS.length - 1)),
+    selectTurn: 1, // 1 = picking J1, 2 = picking CPU / J2 / DOJO
     menuIdx: 0,
     paused: false,
     touchOn: false,
@@ -527,18 +527,42 @@
       .join('')}</div>`;
   }
 
-  function renderFighterCardInfo(targetEl, f, label) {
+  function renderFighterCardInfo(targetEl, f, label, slotNum) {
+    targetEl.classList.toggle('fi-pick-active', state.selectTurn === slotNum);
     targetEl.innerHTML = `
       <div class="fi-top">
         <div>
           <div class="fi-label">${label}</div>
-          <div class="fi-name">${f.name}</div>
+          <div class="fi-name-row">
+            <button class="fi-arrow" data-slot="${slotNum}" data-dir="-1" type="button" aria-label="Anterior">◀</button>
+            <div class="fi-name">${f.name}</div>
+            <button class="fi-arrow" data-slot="${slotNum}" data-dir="1" type="button" aria-label="Siguiente">▶</button>
+          </div>
         </div>
         ${renderStatBars(f.stats)}
       </div>
       <div class="fi-moves">★ <strong>[H] ${f.sp1Name}</strong> · <strong>[E] ${f.sp2Name}</strong><br/>${f.sp1Desc} ${f.sp2Desc}</div>
       <div class="fi-super">🔥 <strong>SÚPER [R/I]: ${f.superName}</strong> — ${f.superDesc}</div>
     `;
+    targetEl.querySelectorAll('.fi-arrow').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const dir = Number(btn.dataset.dir);
+        if (slotNum === 1) {
+          state.p1Idx = (state.p1Idx + dir + FIGHTERS.length) % FIGHTERS.length;
+        } else {
+          state.p2Idx = (state.p2Idx + dir + FIGHTERS.length) % FIGHTERS.length;
+        }
+        state.selectTurn = slotNum;
+        audio.sfxSelect();
+        renderSelectUI();
+      });
+    });
+    targetEl.onclick = () => {
+      state.selectTurn = slotNum;
+      audio.sfxSelect();
+      renderSelectUI();
+    };
   }
 
   function renderSelectUI() {
@@ -548,6 +572,7 @@
         : state.mode === 'versus'
         ? '2P VERSUS LOCAL'
         : 'ENTRENAMIENTO (DOJO)';
+    const p2Label = state.mode === 'versus' ? 'J2' : state.mode === 'training' ? 'DOJO' : 'CPU';
     els.selModeBadge.textContent = modeLabel;
 
     let html = '';
@@ -556,7 +581,6 @@
         const f = FIGHTERS[i];
         const isP1 = i === state.p1Idx;
         const isP2 = i === state.p2Idx;
-        const p2Label = state.mode === 'versus' ? 'J2' : state.mode === 'training' ? 'DOJO' : 'CPU';
         html += `
           <div class="r-card ${isP1 ? 'sel-p1' : ''} ${isP2 ? 'sel-p2' : ''}" data-idx="${i}">
             ${isP1 ? '<span class="r-tag r-tag-p1">J1</span>' : ''}
@@ -578,36 +602,30 @@
     }
     els.rosterGrid.innerHTML = html;
 
-    // Bind roster clicks
+    // Bind roster clicks — works for choosing BOTH J1 and CPU/J2/DOJO in 2 taps!
     els.rosterGrid.querySelectorAll('.r-card[data-idx]').forEach((card) => {
       card.addEventListener('click', (e) => {
         if (e.target.closest('.r-photo-btn')) return;
         const idx = Number(card.dataset.idx);
         audio.sfxSelect();
-        if (state.mode === 'versus') {
-          if (state.selectTurn === 1) {
-            state.p1Idx = idx;
-            state.selectTurn = 2;
-          } else {
-            state.p2Idx = idx;
-            state.selectTurn = 1;
-          }
-        } else {
+        if (state.selectTurn === 1) {
           state.p1Idx = idx;
-          if (state.p2Idx === idx) {
-            state.p2Idx = (idx + 1) % FIGHTERS.length;
-          }
+          state.selectTurn = 2; // next tap chooses CPU / J2 / DOJO!
+        } else {
+          state.p2Idx = idx;
+          state.selectTurn = 1;
         }
         renderSelectUI();
       });
     });
 
-    // Right-click picks CPU/P2 quickly in 1P mode!
+    // Right-click picks CPU/P2 quickly on desktop
     els.rosterGrid.querySelectorAll('.r-card[data-idx]').forEach((card) => {
       card.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         const idx = Number(card.dataset.idx);
         state.p2Idx = idx;
+        state.selectTurn = 1;
         audio.sfxSelect();
         renderSelectUI();
       });
@@ -625,21 +643,29 @@
 
     const p1 = FIGHTERS[state.p1Idx];
     const p2 = FIGHTERS[state.p2Idx];
-    renderFighterCardInfo(els.cardP1, p1, 'JUGADOR 1');
+    renderFighterCardInfo(els.cardP1, p1, 'JUGADOR 1', 1);
     renderFighterCardInfo(
       els.cardP2,
       p2,
-      state.mode === 'versus' ? 'JUGADOR 2' : state.mode === 'training' ? 'RIVAL DOJO' : `CPU · ${CPU_LEVELS[state.cpuIdx]}`
+      state.mode === 'versus' ? 'JUGADOR 2' : state.mode === 'training' ? 'RIVAL DOJO' : `CPU · ${CPU_LEVELS[state.cpuIdx]}`,
+      2
     );
 
-    if (state.mode === 'versus') {
-      els.selPrompt.textContent =
-        state.selectTurn === 1
-          ? 'J1: ELIGE TU LUCHADOR (CLIC O A/D)'
-          : 'J2: ELIGE TU LUCHADOR (CLIC O FLECHAS)';
-    } else {
-      els.selPrompt.textContent = 'CLIC IZQ: J1 · CLIC DER: RIVAL · ENTER: ¡LUCHAR!';
+    // Sync slot toggle pills
+    const btnP1 = document.getElementById('btn-pick-p1');
+    const btnP2 = document.getElementById('btn-pick-p2');
+    if (btnP1 && btnP2) {
+      btnP1.classList.toggle('active', state.selectTurn === 1);
+      btnP2.classList.toggle('active', state.selectTurn === 2);
+      document.getElementById('lbl-pick-p1').textContent = p1.name;
+      document.getElementById('lbl-pick-p2-tag').textContent = p2Label;
+      document.getElementById('lbl-pick-p2').textContent = p2.name;
     }
+
+    els.selPrompt.textContent =
+      state.selectTurn === 1
+        ? 'ELIGE J1 (O USA ◀ ▶)'
+        : `ELIGE ${p2Label} (O PULSA 🎲)`;
   }
 
   function renderMovesDirectory() {
@@ -2698,6 +2724,22 @@
   els.spNext.addEventListener('click', (e) => { e.stopPropagation(); cycleStage(1); });
   els.stagePicker.addEventListener('click', () => cycleStage(1));
   els.btnFight.addEventListener('click', showVsIntro);
+  document.getElementById('btn-pick-p1').addEventListener('click', () => {
+    state.selectTurn = 1;
+    audio.sfxSelect();
+    renderSelectUI();
+  });
+  document.getElementById('btn-pick-p2').addEventListener('click', () => {
+    state.selectTurn = 2;
+    audio.sfxSelect();
+    renderSelectUI();
+  });
+  document.getElementById('btn-pick-rand').addEventListener('click', () => {
+    const others = FIGHTERS.map((_, i) => i).filter((i) => i !== state.p1Idx);
+    state.p2Idx = others[Math.floor(Math.random() * others.length)];
+    audio.sfxConfirm();
+    renderSelectUI();
+  });
   screens.vs.addEventListener('click', () => {
     if (state.screen === 'vs') startMatch();
   });

@@ -738,13 +738,76 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
+
+.sel-slot-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.slot-pill {
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: rgba(16, 12, 30, 0.9);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  color: #e6e0f3;
+  font-size: clamp(9.5px, 1vw, 12px);
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.slot-pill:hover { transform: translateY(-1px); }
+.slot-p1.active {
+  background: linear-gradient(180deg, rgba(255, 159, 28, 0.95), rgba(217, 119, 6, 0.95));
+  color: #160c02;
+  border-color: #fff3b0;
+  box-shadow: 0 0 14px rgba(255, 123, 26, 0.7);
+}
+.slot-p2.active {
+  background: linear-gradient(180deg, rgba(0, 229, 255, 0.95), rgba(0, 150, 199, 0.95));
+  color: #001c22;
+  border-color: #e0fbff;
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.7);
+}
+.slot-rand {
+  padding: 5px 9px;
+  border-color: rgba(255, 190, 46, 0.45);
+}
+
+.fighter-info { cursor: pointer; transition: box-shadow 0.15s ease, transform 0.1s ease; }
+.fighter-info.fi-pick-active.info-p1 { box-shadow: 0 0 22px rgba(255, 123, 26, 0.65), inset 0 0 0 1px #ffe07d; }
+.fighter-info.fi-pick-active.info-p2 { box-shadow: 0 0 22px rgba(0, 229, 255, 0.65), inset 0 0 0 1px #d6fbff; }
+
+.fi-name-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.fi-arrow {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 190, 46, 0.45);
+  color: var(--gold-hi);
+  border-radius: 4px;
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.fi-arrow:hover { background: rgba(255, 190, 46, 0.35); color: #fff; }
+
 .sel-prompt {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: clamp(12px, 1.35vw, 17px);
-  letter-spacing: 1px;
+  font-size: clamp(10px, 1.15vw, 15px);
+  letter-spacing: 0.8px;
   color: var(--gold);
   text-shadow: 0 2px 6px #000;
 }

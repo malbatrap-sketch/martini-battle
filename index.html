@@ -114,7 +114,12 @@
           </div>
 
           <div class="sel-cta-row">
-            <span id="sel-prompt" class="sel-prompt">J1: ELIGE LUCHADOR (CLIC O A/D)</span>
+            <div class="sel-slot-bar" role="group" aria-label="Elegir turno de selección">
+              <button id="btn-pick-p1" class="slot-pill slot-p1 active" type="button">J1: <strong id="lbl-pick-p1">ENRICO</strong></button>
+              <button id="btn-pick-p2" class="slot-pill slot-p2" type="button"><span id="lbl-pick-p2-tag">CPU</span>: <strong id="lbl-pick-p2">SERGIO</strong></button>
+              <button id="btn-pick-rand" class="slot-pill slot-rand" type="button" title="Rival aleatorio">🎲</button>
+            </div>
+            <span id="sel-prompt" class="sel-prompt">TOCA UN LUCHADOR PARA ELEGIR J1</span>
             <button id="btn-fight" class="fight-go-btn" type="button">¡A LUCHAR!</button>
           </div>
         </div>
