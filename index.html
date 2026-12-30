@@ -9,7 +9,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <div id="app">
@@ -239,9 +239,9 @@
 
         <!-- Controls Ticker -->
         <div id="controls-ticker" class="controls-ticker">
-          <span><strong>J1:</strong> WASD Mover · F Puño · G Patada · H Esp 1 · E Esp 2 · R SÚPER</span>
+          <span><strong>J1:</strong> WASD Mover · F Puño · G Patada · H Especial · E Cubrir · R SÚPER</span>
           <span class="sep">|</span>
-          <span><strong>J2:</strong> Flechas · J Puño · K Patada · L Esp 1 · U Esp 2 · I SÚPER</span>
+          <span><strong>J2:</strong> Flechas · J Puño · K Patada · L Especial · U Cubrir · I SÚPER</span>
         </div>
       </section>
 
@@ -290,11 +290,10 @@
               <h4>TECLADO · JUGADOR 1</h4>
               <ul>
                 <li><span>Mover / Saltar / Agacharse</span><kbd>W A S D</kbd></li>
-                <li><span>Cubrirse</span><kbd>Mantener atrás / S</kbd></li>
+                <li><span>Cubrirse / Bloquear</span><kbd>Mantener E o atrás</kbd></li>
                 <li><span>Puñetazo</span><kbd>F</kbd></li>
                 <li><span>Patada</span><kbd>G</kbd></li>
-                <li><span>Especial 1</span><kbd>H</kbd></li>
-                <li><span>Especial 2</span><kbd>E</kbd></li>
+                <li><span>Especial</span><kbd>H</kbd></li>
                 <li><span>Súper Remate (100% energía)</span><kbd>R</kbd></li>
               </ul>
             </div>
@@ -302,11 +301,10 @@
               <h4>TECLADO · JUGADOR 2 (LOCAL)</h4>
               <ul>
                 <li><span>Mover / Saltar / Agacharse</span><kbd>↑ ← ↓ →</kbd></li>
-                <li><span>Cubrirse</span><kbd>Mantener atrás / ↓</kbd></li>
+                <li><span>Cubrirse / Bloquear</span><kbd>Mantener U o atrás</kbd></li>
                 <li><span>Puñetazo</span><kbd>J</kbd></li>
                 <li><span>Patada</span><kbd>K</kbd></li>
-                <li><span>Especial 1</span><kbd>L</kbd></li>
-                <li><span>Especial 2</span><kbd>U</kbd></li>
+                <li><span>Especial</span><kbd>L</kbd></li>
                 <li><span>Súper Remate (100% energía)</span><kbd>I</kbd></li>
               </ul>
             </div>
@@ -337,14 +335,14 @@
       <div class="action-pad">
         <button data-key="KeyF" class="t-btn t-act t-punch" type="button">F<small>PUÑO</small></button>
         <button data-key="KeyG" class="t-btn t-act t-kick" type="button">G<small>PATADA</small></button>
-        <button data-key="KeyH" class="t-btn t-act t-sp1" type="button">H<small>ESP 1</small></button>
-        <button data-key="KeyE" class="t-btn t-act t-sp2" type="button">E<small>ESP 2</small></button>
+        <button data-key="KeyH" class="t-btn t-act t-sp1" type="button">H<small>ESP</small></button>
+        <button data-key="KeyE" class="t-btn t-act t-block" type="button" aria-label="Cubrirse">🛡️<small>CUBRIR</small></button>
         <button data-key="KeyR" class="t-btn t-act t-super" type="button">🔥 SÚPER<small>[R]</small></button>
       </div>
     </div>
   </div>
 
-  <script src="sprites.js?v=7"></script>
-  <script src="game.js?v=7"></script>
+  <script src="sprites.js?v=8"></script>
+  <script src="game.js?v=8"></script>
 </body>
 </html>

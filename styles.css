@@ -1263,7 +1263,11 @@ html, body {
 .t-punch { background: linear-gradient(180deg, #e63946, #9d0208); }
 .t-kick { background: linear-gradient(180deg, #ff9f1c, #c2410c); }
 .t-sp1 { background: linear-gradient(180deg, #00b4d8, #0369a1); }
-.t-sp2 { background: linear-gradient(180deg, #a855f7, #6b21a8); }
+.t-block {
+  background: linear-gradient(180deg, #0ea5e9, #1e3a8a);
+  border-color: #7dd3fc;
+  box-shadow: 0 5px 0 #0c2340, 0 0 12px rgba(56, 189, 248, 0.35), inset 0 3px 0 rgba(255, 255, 255, 0.4);
+}
 .t-super {
   grid-column: span 2;
   height: clamp(46px, 11.5vw, 56px);

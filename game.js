@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=7';
+  const ASSET_VER = '?v=8';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -600,7 +600,7 @@
         </div>
         ${renderStatBars(f.stats)}
       </div>
-      <div class="fi-moves">★ <strong>[H] ${f.sp1Name}</strong> · <strong>[E] ${f.sp2Name}</strong><br/>${f.sp1Desc} ${f.sp2Desc}</div>
+      <div class="fi-moves">★ <strong>[H] ${f.sp1Name}</strong> · 🛡️ <strong>[E] Cubrirse</strong><br/>${f.sp1Desc} Mantén pulsado para bloquear.</div>
       <div class="fi-super">🔥 <strong>SÚPER [R/I]: ${f.superName}</strong> — ${f.superDesc}</div>
     `;
     targetEl.querySelectorAll('.fi-arrow').forEach((btn) => {
@@ -734,7 +734,7 @@
         <img src="${assetUrl(f.portrait)}" alt="${f.name}" />
         <div>
           <strong>${f.name} · ${f.role}</strong>
-          <p><strong>[H]</strong> ${f.sp1Name} · <strong>[E]</strong> ${f.sp2Name}<br/>🔥 <strong>[R]</strong> ${f.superName}</p>
+          <p><strong>[H]</strong> ${f.sp1Name} · 🛡️ <strong>[E]</strong> Cubrirse<br/>🔥 <strong>[R]</strong> ${f.superName}</p>
         </div>
       </div>`
     ).join('');
@@ -1205,7 +1205,7 @@
         punch: justPressed.has('KeyF'),
         kick: justPressed.has('KeyG'),
         sp1: justPressed.has('KeyH'),
-        sp2: justPressed.has('KeyE'),
+        block: keys.has('KeyE'),
         super: justPressed.has('KeyR'),
       };
     }
@@ -1217,7 +1217,7 @@
       punch: justPressed.has('KeyJ'),
       kick: justPressed.has('KeyK'),
       sp1: justPressed.has('KeyL'),
-      sp2: justPressed.has('KeyU'),
+      block: keys.has('KeyU'),
       super: justPressed.has('KeyI'),
     };
   }
@@ -1225,7 +1225,7 @@
   function isHoldingBack(f) {
     if (state.mode !== 'versus' && f.side === 1) return f.aiAction === 'block';
     const inp = getPlayerInput(f.side);
-    return (f.facing === 1 && inp.left) || (f.facing === -1 && inp.right);
+    return inp.block || (f.facing === 1 && inp.left) || (f.facing === -1 && inp.right);
   }
 
   // Gamepad polling
@@ -1247,6 +1247,10 @@
       [0, 1, 2, 3, 5].forEach((bIdx, i) => {
         const down = !!gp.buttons[bIdx]?.pressed;
         const k = `${p}_${bIdx}`;
+        if (i === 3) {
+          if (down) keys.add(prefix[7]);
+          else if (prevPadButtons[k]) keys.delete(prefix[7]);
+        }
         if (down && !prevPadButtons[k]) justPressed.add(prefix[4 + i]);
         prevPadButtons[k] = down;
       });
@@ -1257,11 +1261,11 @@
   function updateAI(f, opp, dt) {
     if (state.mode === 'training') {
       f.aiAction = 'idle';
-      return { left: false, right: false, up: false, down: false, punch: false, kick: false, sp1: false, sp2: false, super: false };
+      return { left: false, right: false, up: false, down: false, punch: false, kick: false, sp1: false, block: false, super: false };
     }
     const diff = state.cpuIdx; // 0=Fácil, 1=Normal, 2=Pro
     const dist = Math.abs(opp.x - f.x);
-    const out = { left: false, right: false, up: false, down: false, punch: false, kick: false, sp1: false, sp2: false, super: false };
+    const out = { left: false, right: false, up: false, down: false, punch: false, kick: false, sp1: false, block: false, super: false };
 
     f.aiTimer -= dt;
     if (f.aiTimer <= 0) {
@@ -1272,12 +1276,11 @@
       } else if ((opp.state === 'attack' || opp.state === 'special') && dist < 175 && r < [0.18, 0.38, 0.58][diff]) {
         f.aiAction = 'block';
       } else if (dist > 280) {
-        if (r < [0.22, 0.36, 0.48][diff]) f.aiAction = 'sp1';
-        else if (r < [0.32, 0.5, 0.65][diff]) f.aiAction = 'sp2';
+        if (r < [0.26, 0.42, 0.56][diff]) f.aiAction = 'sp1';
         else f.aiAction = 'approach';
       } else if (dist > 145) {
-        if (r < 0.35) f.aiAction = 'approach';
-        else if (r < 0.55) f.aiAction = 'sp2';
+        if (r < 0.38) f.aiAction = 'approach';
+        else if (r < 0.56) f.aiAction = 'sp1';
         else if (r < 0.72) f.aiAction = 'kick';
         else if (r < 0.85) f.aiAction = 'jump_in';
         else f.aiAction = 'retreat';
@@ -1296,12 +1299,12 @@
     } else if (f.aiAction === 'retreat') {
       if (dirToOpp > 0) out.left = true; else out.right = true;
     } else if (f.aiAction === 'block') {
-      if (dirToOpp > 0) out.left = true; else out.right = true;
+      out.block = true;
     } else if (f.aiAction === 'jump_in') {
       out.up = true;
       if (dirToOpp > 0) out.right = true; else out.left = true;
       f.aiAction = 'kick';
-    } else if (['punch', 'kick', 'sp1', 'sp2', 'super'].includes(f.aiAction)) {
+    } else if (['punch', 'kick', 'sp1', 'super'].includes(f.aiAction)) {
       out[f.aiAction] = true;
       f.aiAction = 'idle';
     }
@@ -1427,17 +1430,27 @@
             f.move = null;
             f.targetHeadScale = 1;
           }
-        } else if (f.state === 'hit' || f.state === 'block' || f.state === 'knock') {
+        } else if (f.state === 'hit' || f.state === 'knock') {
           f.stateTimer -= dt;
           f.vx *= Math.pow(0.08, dt);
           if (f.stateTimer <= 0 && f.y >= FLOOR_Y - 2) {
             f.state = 'idle';
           }
+        } else if (f.state === 'block') {
+          f.stateTimer = Math.max(0, f.stateTimer - dt);
+          f.vx *= Math.pow(0.08, dt);
+          if (f.stateTimer <= 0 && !inp.block && f.y >= FLOOR_Y - 2) {
+            f.state = 'idle';
+          }
         } else {
           // Actions
           if (inp.super && (f.super >= 100 || state.mode === 'training')) startAttack(f, 'super');
+          else if (inp.block && f.y >= FLOOR_Y - 2) {
+            f.vx = 0;
+            f.state = 'block';
+            f.stateTimer = 0;
+          }
           else if (inp.sp1) startAttack(f, 'sp1');
-          else if (inp.sp2) startAttack(f, 'sp2');
           else if (inp.punch) startAttack(f, 'punch');
           else if (inp.kick) startAttack(f, 'kick');
           else {
