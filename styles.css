@@ -2147,6 +2147,8 @@ kbd {
   object-position: center 20%;
 }
 .story-right img { transform: scaleX(-1); }
+.story-screen.is-boss-story .story-right img,
+.vs-screen.is-boss-match .vs-right img { transform: none; }
 
 .story-portrait-wrap.speaking {
   opacity: 1;
@@ -2179,7 +2181,7 @@ kbd {
 .story-box {
   position: relative;
   z-index: 6;
-  margin-top: -12px;
+  margin-top: 8px;
   padding: clamp(10px, 1.6vw, 18px) clamp(14px, 2.2vw, 24px);
   background: linear-gradient(180deg, rgba(20, 14, 36, 0.96) 0%, rgba(10, 7, 20, 0.98) 100%);
   border: 3px solid var(--gold);
