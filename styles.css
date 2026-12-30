@@ -404,17 +404,16 @@ html, body {
 }
 
 .mode-soon {
-  border-color: rgba(167, 139, 250, 0.72);
-  border-style: dashed;
-  background: linear-gradient(135deg, rgba(49, 26, 92, 0.65), rgba(16, 10, 30, 0.92));
+  border-color: rgba(56, 189, 248, 0.85);
+  background: linear-gradient(135deg, rgba(49, 26, 98, 0.86), rgba(14, 24, 52, 0.94));
 }
 .mode-soon .mode-title small {
-  color: #c4b5fd;
+  color: #7dd3fc;
 }
 .mode-soon:hover, .mode-soon.selected {
-  background: linear-gradient(90deg, rgba(109, 40, 217, 0.92), rgba(79, 70, 229, 0.92));
-  border-color: #ddd6fe;
-  box-shadow: 0 8px 24px rgba(139, 92, 246, 0.4);
+  background: linear-gradient(90deg, #6d28d9 0%, #0284c7 100%);
+  border-color: #bae6fd;
+  box-shadow: 0 8px 26px rgba(56, 189, 248, 0.45);
 }
 
 /* FINAL BOSS & STORY MODE BADGES */

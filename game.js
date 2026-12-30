@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=23';
+  const ASSET_VER = '?v=25';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -286,6 +286,142 @@
     },
   ];
 
+  // === EXCLUSIVE NON-PLAYABLE ICONIC ENEMIES (MODO HISTORIA ONLY) ===
+  const CAMPAIGN_ENEMIES = [
+    {
+      id: 'matt',
+      name: 'MATT CORREA',
+      role: 'EL DISYOKEI · NOCHE BANÚS',
+      portrait: 'assets/p_matt.jpg',
+      head: 'assets/h_matt.png',
+      accent: '#38bdf8',
+      accent2: '#facc15',
+      isCampaignEnemy: true,
+      stageIdx: 2, // Noche en Banús (DJ booth!)
+      cpuLevel: 1,
+      stats: { vel: 3, fue: 4, alc: 5, def: 4 },
+      speed: 325,
+      maxHp: 1080,
+      dmgScale: 1.02,
+      defScale: 1.02,
+      outfit: 'matt',
+      sp1Name: 'Vinilo Disyokei',
+      sp1Desc: 'Lanza un disco de vinilo clásico con onda sonora.',
+      superName: '¡Una Agüinchi!',
+      superDesc: '¡Pide agua a gritos y arrasa la terraza con una botella gigante y vinilos!',
+      quotes: [
+        '«¿Qué pasa, tronco? ¡A mover el esqueleto!»',
+        '«¿Me das una agüinchi? Que hace calor en la cabina.»',
+        '«¡El disyokei lleva pinchando desde los 90!»',
+      ],
+      introLines: (hero) => [
+        {
+          side: 'narrator',
+          speaker: 'CAPÍTULO 1 · LA CABINA',
+          text: 'Arranca la noche en Puerto Banús. Desde la cabina de DJ retumba un vinilo clásico… ¡un icono legendario del Martini Bar corta el paso!',
+        },
+        {
+          side: 'right',
+          speaker: 'MATT CORREA',
+          text: '«¿Qué pasa, tronco? Aquí el disyokei lleva pinchando desde antes de que abrieran la terraza.»',
+        },
+        {
+          side: 'left',
+          speaker: hero.name,
+          text: `«¡Baja la mesa, Matt! Hoy nos toca defender el Martini con ${hero.sp1Name}.»`,
+        },
+        {
+          side: 'right',
+          speaker: 'MATT CORREA',
+          text: '«Primero échame un combate… y al terminar, ¿me das una agüinchi?»',
+        },
+      ],
+      winLines: (hero) => [
+        {
+          side: 'right',
+          speaker: 'MATT CORREA',
+          text: '«¡Buah, qué paliza, tronco! Tienes buen ritmo… ¡Anda, ponme una agüinchi fresquita con hielo!»',
+        },
+        {
+          side: 'left',
+          speaker: hero.name,
+          text: '«¡Marchando esa agüinchi, maestro disyokei! Pero los temazos siguen sonando.»',
+        },
+        {
+          side: 'narrator',
+          speaker: 'MODO HISTORIA',
+          text: '¡Capítulo 1 completado! Matt Correa vuelve a la cabina a hidratarse… pero en la terraza del mar se acerca el galope de un viejo proveedor.',
+        },
+      ],
+    },
+    {
+      id: 'davide',
+      name: 'DAVIDE APOZA',
+      role: 'ITALIANO · CABALLO & €€€',
+      portrait: 'assets/p_davide.jpg',
+      head: 'assets/h_davide.png',
+      accent: '#facc15',
+      accent2: '#ef4444',
+      isCampaignEnemy: true,
+      stageIdx: 1, // Terraza del Mar (sunny Mediterranean!)
+      cpuLevel: 1,
+      stats: { vel: 4, fue: 4, alc: 4, def: 4 },
+      speed: 350,
+      maxHp: 1120,
+      dmgScale: 1.05,
+      defScale: 1.04,
+      outfit: 'davide',
+      sp1Name: 'Factura €999',
+      sp1Desc: 'Lanza facturas carísimas al grito de «¡De tomar!».',
+      superName: 'Galope de Amor Ruso',
+      superDesc: 'Carga a caballo con bandera italiana, monedas y facturas €999.',
+      quotes: [
+        '«¿Qué queréis de tomar? Eso sí, barato no es.»',
+        '«Ahora solo monto a caballo con mi novia rusa, ciao!»',
+        '«Te paso la factura luego… ¡pero prepara la cartera!»',
+      ],
+      introLines: (hero) => [
+        {
+          side: 'narrator',
+          speaker: 'CAPÍTULO 2 · LA FACTURA',
+          text: 'Antes venía cada día al Martini Bar con sus botellas y catálogos… pero ahora Davide Apoza se ha echado una novia rusa y solo monta a caballo.',
+        },
+        {
+          side: 'right',
+          speaker: 'DAVIDE APOZA',
+          text: '«¡Ciao ragazzi! ¿Qué queréis de tomar? Solo paso cinco minutos, que me espera el caballo… y el precio ha subido.»',
+        },
+        {
+          side: 'left',
+          speaker: hero.name,
+          text: '«¡Davide, te has vuelto carísimo! Primero aguanta un asalto en la terraza.»',
+        },
+        {
+          side: 'right',
+          speaker: 'DAVIDE APOZA',
+          text: '«Va bene… ¡pero cada golpe de tomar se paga aparte!»',
+        },
+      ],
+      winLines: (hero) => [
+        {
+          side: 'right',
+          speaker: 'DAVIDE APOZA',
+          text: '«¡Mamma mia! Me voy galopando con mi novia rusa… ¡os dejo la factura de €999 en la barra!»',
+        },
+        {
+          side: 'left',
+          speaker: hero.name,
+          text: '«¡Quédate la factura y disfruta del caballo, Davide!»',
+        },
+        {
+          side: 'narrator',
+          speaker: 'MODO HISTORIA',
+          text: '¡Capítulo 2 completado! Has vencido a Matt Correa y a Davide Apoza. ¡Próximos iconos en camino!',
+        },
+      ],
+    },
+  ];
+
   // === AUDIO ENGINE (Web Audio Procedural Synth — zero external assets!) ===
   class ArcadeAudio {
     constructor() {
@@ -462,6 +598,8 @@
       else if (id === 'jose') { this.tone(520, 1080, 0.12, 'triangle', 0.09); setTimeout(() => this.tone(760, 1480, 0.14, 'sine', 0.08), 55); }
       else if (id === 'andrea') { this.noiseBurst(0.14, 0.1, 2800); this.tone(1850, 920, 0.1, 'square', 0.06); }
       else if (id === 'vanessa') { this.tone(660, 1320, 0.22, 'sine', 0.09); setTimeout(() => this.tone(990, 1760, 0.24, 'triangle', 0.08), 70); }
+      else if (id === 'matt') { this.tone(240, 880, 0.08, 'sawtooth', 0.08); setTimeout(() => this.tone(920, 190, 0.11, 'sawtooth', 0.08), 65); }
+      else if (id === 'davide') { this.tone(980, 1480, 0.08, 'triangle', 0.09); setTimeout(() => this.tone(1320, 1960, 0.12, 'sine', 0.09), 65); }
     }
     sfxSuper() {
       this.tone(220, 880, 0.28, 'sawtooth', 0.12);
@@ -489,6 +627,10 @@
   }
   STAGES.forEach((s) => loadImg('stage_' + s.id, s.img));
   FIGHTERS.forEach((f) => {
+    loadImg('p_' + f.id, f.portrait);
+    loadImg('h_' + f.id, f.head);
+  });
+  CAMPAIGN_ENEMIES.forEach((f) => {
     loadImg('p_' + f.id, f.portrait);
     loadImg('h_' + f.id, f.head);
   });
@@ -583,6 +725,8 @@
     storyLadder: [],
     storyIdx: 0,
     storyStats: { wins: 0, totalHits: 0, totalDmg: 0, maxCombo: 0 },
+    campaignIdx: 0,
+    campaignStats: { wins: 0, totalHits: 0, totalDmg: 0, maxCombo: 0 },
   };
 
   // === FIGHT MATCH STATE ===
@@ -709,21 +853,28 @@
 
   function renderSelectUI() {
     const isStory = state.mode === 'story';
-    const modeLabel = isStory
+    const isCampaign = state.mode === 'campaign';
+    const campEnemy = CAMPAIGN_ENEMIES[state.campaignIdx] || CAMPAIGN_ENEMIES[0];
+    const modeLabel = isCampaign
+      ? `📖 MODO HISTORIA · CAP. ${state.campaignIdx + 1}: ${campEnemy.name}`
+      : isStory
       ? '🏆 TORNEO MARTINI · JEFA: VANESSA'
       : state.mode === 'arcade'
       ? `1P VS CPU (${CPU_LEVELS[state.cpuIdx]})`
       : state.mode === 'versus'
       ? '2P VERSUS LOCAL'
       : 'ENTRENAMIENTO (DOJO)';
-    const p2Label = isStory ? 'JEFA' : state.mode === 'versus' ? 'J2' : state.mode === 'training' ? 'DOJO' : 'CPU';
+    const p2Label = isCampaign ? 'RIVAL' : isStory ? 'JEFA' : state.mode === 'versus' ? 'J2' : state.mode === 'training' ? 'DOJO' : 'CPU';
     els.selModeBadge.textContent = modeLabel;
 
     // Build 14 slots: coworkers fill 0..12, Vanessa Paparelli (Final Boss) always anchors slot 13 (#14)!
+    // NOTE: CAMPAIGN_ENEMIES (Matt Correa, etc.) are EXCLUSIVE and NEVER added to this playable grid!
     const reg = nonBossIndices();
     const bIdx = bossIdx();
     if (isStory && bIdx >= 0) {
       state.p2Idx = bIdx;
+      state.selectTurn = 1;
+    } else if (isCampaign) {
       state.selectTurn = 1;
     }
 
@@ -736,7 +887,7 @@
       if (fighterIdx >= 0) {
         const f = FIGHTERS[fighterIdx];
         const isP1 = fighterIdx === state.p1Idx;
-        const isP2 = fighterIdx === state.p2Idx;
+        const isP2 = !isCampaign && fighterIdx === state.p2Idx;
         html += `
           <div class="r-card ${f.isBoss ? 'is-boss' : ''} ${isP1 ? 'sel-p1' : ''} ${isP2 ? 'sel-p2' : ''}" data-idx="${fighterIdx}">
             ${isP1 ? '<span class="r-tag r-tag-p1">J1</span>' : ''}
@@ -765,7 +916,7 @@
         if (e.target.closest('.r-photo-btn')) return;
         const idx = Number(card.dataset.idx);
         audio.sfxSelect();
-        if (isStory) {
+        if (isStory || isCampaign) {
           state.p1Idx = idx;
           state.selectTurn = 1;
         } else if (state.selectTurn === 1) {
@@ -783,7 +934,7 @@
     els.rosterGrid.querySelectorAll('.r-card[data-idx]').forEach((card) => {
       card.addEventListener('contextmenu', (e) => {
         e.preventDefault();
-        if (isStory) return;
+        if (isStory || isCampaign) return;
         const idx = Number(card.dataset.idx);
         state.p2Idx = idx;
         state.selectTurn = 1;
@@ -803,27 +954,41 @@
     });
 
     const p1 = FIGHTERS[state.p1Idx];
-    const p2 = FIGHTERS[state.p2Idx];
+    const p2 = isCampaign ? campEnemy : FIGHTERS[state.p2Idx];
     renderFighterCardInfo(els.cardP1, p1, 'JUGADOR 1', 1);
     renderFighterCardInfo(
       els.cardP2,
       p2,
-      isStory ? 'JEFA FINAL · TORNEO' : state.mode === 'versus' ? 'JUGADOR 2' : state.mode === 'training' ? 'RIVAL DOJO' : `CPU · ${CPU_LEVELS[state.cpuIdx]}`,
+      isCampaign
+        ? 'NO ELEGIBLE · HISTORIA'
+        : isStory
+        ? 'JEFA FINAL · TORNEO'
+        : state.mode === 'versus'
+        ? 'JUGADOR 2'
+        : state.mode === 'training'
+        ? 'RIVAL DOJO'
+        : `CPU · ${CPU_LEVELS[state.cpuIdx]}`,
       2
     );
+    if (isCampaign) {
+      els.cardP2.querySelectorAll('.fi-arrow').forEach((b) => (b.style.visibility = 'hidden'));
+      els.cardP2.onclick = null;
+    }
 
     // Sync slot toggle pills
     const btnP1 = document.getElementById('btn-pick-p1');
     const btnP2 = document.getElementById('btn-pick-p2');
     if (btnP1 && btnP2) {
       btnP1.classList.toggle('active', state.selectTurn === 1);
-      btnP2.classList.toggle('active', !isStory && state.selectTurn === 2);
+      btnP2.classList.toggle('active', !isStory && !isCampaign && state.selectTurn === 2);
       document.getElementById('lbl-pick-p1').textContent = p1.name;
       document.getElementById('lbl-pick-p2-tag').textContent = p2Label;
-      document.getElementById('lbl-pick-p2').textContent = isStory ? 'VANESSA' : p2.name;
+      document.getElementById('lbl-pick-p2').textContent = isCampaign ? campEnemy.name : isStory ? 'VANESSA' : p2.name;
     }
 
-    els.selPrompt.textContent = isStory
+    els.selPrompt.textContent = isCampaign
+      ? `ELIGE TU LUCHADOR VS ${campEnemy.name}`
+      : isStory
       ? 'ELIGE TU LUCHADOR Y ¡A POR LA TORRE!'
       : state.selectTurn === 1
       ? 'ELIGE J1 (O USA ◀ ▶)'
@@ -1193,13 +1358,54 @@
     showPreFightStory(showVsIntro);
   }
 
+  function showCampaignIntro(onDone) {
+    const hero = FIGHTERS[state.p1Idx];
+    const enemy = CAMPAIGN_ENEMIES[state.campaignIdx] || CAMPAIGN_ENEMIES[0];
+    const st = STAGES[enemy.stageIdx ?? 2];
+    openStoryScene({
+      chapter: `📖 CAP. ${state.campaignIdx + 1} / ${CAMPAIGN_ENEMIES.length} · ${enemy.name}`,
+      stageImg: st.img,
+      leftFighter: hero,
+      rightFighter: enemy,
+      lines: enemy.introLines(hero),
+      isBoss: !!enemy.isBoss,
+      onDone,
+    });
+  }
+
+  function showCampaignOutro(winner, enemy, onDone) {
+    const st = STAGES[enemy.stageIdx ?? 2];
+    openStoryScene({
+      chapter: `📖 CAP. ${state.campaignIdx + 1} SUPERADO · ${enemy.name}`,
+      stageImg: st.img,
+      leftFighter: winner.def,
+      rightFighter: enemy,
+      lines: enemy.winLines(winner.def),
+      isBoss: !!enemy.isBoss,
+      onDone,
+    });
+  }
+
+  function startCampaignRun(resetIdx = true) {
+    if (resetIdx) {
+      state.campaignIdx = 0;
+      state.campaignStats = { wins: 0, totalHits: 0, totalDmg: 0, maxCombo: 0 };
+    }
+    const enemy = CAMPAIGN_ENEMIES[state.campaignIdx] || CAMPAIGN_ENEMIES[0];
+    state.stageIdx = enemy.stageIdx ?? 2;
+    state.cpuIdx = enemy.cpuLevel ?? 1;
+    applyStageBackdrops();
+    showCampaignIntro(showVsIntro);
+  }
+
   function showVsIntro() {
     audio.ensure();
     audio.sfxBoom();
-    const p1 = FIGHTERS[state.p1Idx];
-    const p2 = FIGHTERS[state.p2Idx];
-    const st = currentStage();
     const isStory = state.mode === 'story';
+    const isCampaign = state.mode === 'campaign';
+    const p1 = FIGHTERS[state.p1Idx];
+    const p2 = isCampaign ? (CAMPAIGN_ENEMIES[state.campaignIdx] || CAMPAIGN_ENEMIES[0]) : FIGHTERS[state.p2Idx];
+    const st = currentStage();
     const isBossFight = !!p2.isBoss;
 
     document.getElementById('vs-p1-img').src = assetUrl(p1.portrait);
@@ -1208,7 +1414,9 @@
     document.getElementById('vs-p2-name').textContent = p2.name;
     document.getElementById('vs-p1-role').textContent = p1.role;
     document.getElementById('vs-p2-role').textContent = p2.role;
-    document.getElementById('vs-p2-tag').textContent = isStory
+    document.getElementById('vs-p2-tag').textContent = isCampaign
+      ? `📖 CAP. ${state.campaignIdx + 1} · EXCLUSIVO`
+      : isStory
       ? isBossFight
         ? '👑 JEFA FINAL'
         : `TORNEO ${state.storyIdx + 1}/${state.storyLadder.length}`
@@ -1219,6 +1427,8 @@
       : `CPU · ${CPU_LEVELS[state.cpuIdx]}`;
     document.getElementById('vs-stage-name').textContent = isBossFight && isStory
       ? `👑 ¡COMBATE FINAL! · ${st.name}`
+      : isCampaign
+      ? `📖 MODO HISTORIA · ${st.name}`
       : st.name;
     document.getElementById('vs-load-fill').style.width = '0%';
 
@@ -1238,9 +1448,10 @@
   function startMatch() {
     audio.ensure();
     audio.sfxConfirm();
-    const p1Def = FIGHTERS[state.p1Idx];
-    const p2Def = FIGHTERS[state.p2Idx];
     const isStory = state.mode === 'story';
+    const isCampaign = state.mode === 'campaign';
+    const p1Def = FIGHTERS[state.p1Idx];
+    const p2Def = isCampaign ? (CAMPAIGN_ENEMIES[state.campaignIdx] || CAMPAIGN_ENEMIES[0]) : FIGHTERS[state.p2Idx];
     match = {
       fighters: [createFighter(p1Def, 0), createFighter(p2Def, 1)],
       projectiles: [],
@@ -1256,8 +1467,12 @@
       superFlash: 0,
       superBanner: '',
       superOwner: -1,
-      bannerText: isStory && p2Def.isBoss ? '¡JEFA FINAL!' : 'RONDA 1',
-      bannerSub: isStory ? (p2Def.isBoss ? 'VANESSA PAPARELLI · D&G' : `TORNEO ${state.storyIdx + 1}/${state.storyLadder.length}`) : currentStage().name,
+      bannerText: isStory && p2Def.isBoss ? '¡JEFA FINAL!' : isCampaign ? `CAPÍTULO ${state.campaignIdx + 1}` : 'RONDA 1',
+      bannerSub: isCampaign
+        ? `${p2Def.name} · RIVAL EXCLUSIVO`
+        : isStory
+        ? (p2Def.isBoss ? 'VANESSA PAPARELLI · D&G' : `TORNEO ${state.storyIdx + 1}/${state.storyLadder.length}`)
+        : currentStage().name,
       ambientDust: Array.from({ length: 24 }, () => ({
         x: Math.random() * W,
         y: Math.random() * (FLOOR_Y - 40),
@@ -1272,7 +1487,9 @@
     els.hudP2Img.src = assetUrl(p2Def.portrait);
     els.hudP1Name.textContent = p1Def.name;
     els.hudP2Name.textContent = p2Def.name;
-    els.hudP2Tag.textContent = isStory
+    els.hudP2Tag.textContent = isCampaign
+      ? `📖 HISTORIA · CAP. ${state.campaignIdx + 1}`
+      : isStory
       ? p2Def.isBoss
         ? '👑 JEFA FINAL · D&G'
         : `TORNEO ${state.storyIdx + 1}/${state.storyLadder.length}`
@@ -1448,6 +1665,16 @@
       f.move = { kind: 'vanessa_sp1', dur: 0.4, spawned: false };
       f.stateTimer = 0.4;
       addPopup(f.x, f.y - 200, '¡ARMONIZACIÓN!', '#fde047', 28);
+    } else if (f.def.id === 'matt') {
+      // Classic DJ vinyl record toss!
+      f.move = { kind: 'matt_sp1', dur: 0.4, spawned: false };
+      f.stateTimer = 0.4;
+      addPopup(f.x, f.y - 202, '¡DISYOKEI!', '#38bdf8', 28);
+    } else if (f.def.id === 'davide') {
+      // Expensive Italian invoice €999 ("¡DE TOMAR!")
+      f.move = { kind: 'davide_sp1', dur: 0.4, spawned: false };
+      f.stateTimer = 0.4;
+      addPopup(f.x, f.y - 202, '¡DE TOMAR!', '#fde047', 28);
     }
   }
 
@@ -1540,6 +1767,12 @@
     } else if (f.def.id === 'vanessa') {
       f.move = { kind: 'vanessa_super', dur: 0.95, spawned: false };
       f.stateTimer = 0.95;
+    } else if (f.def.id === 'matt') {
+      f.move = { kind: 'matt_super', dur: 0.94, spawned: false };
+      f.stateTimer = 0.94;
+    } else if (f.def.id === 'davide') {
+      f.move = { kind: 'davide_super', dur: 0.94, spawned: false };
+      f.stateTimer = 0.94;
     }
   }
 
@@ -2367,6 +2600,120 @@
         rot: 0,
         unblockable: true,
       });
+    } else if (m.kind === 'matt_sp1' && !m.spawned && elapsed >= 0.1) {
+      m.spawned = true;
+      spawnBurst(f.x + f.facing * 54, f.y - 135, '#38bdf8', 12, 190, 'spark');
+      match.projectiles.push({
+        type: 'vinyl',
+        owner: f.side,
+        x: f.x + f.facing * 72,
+        y: f.y - 132,
+        vx: f.facing * 720,
+        vy: 0,
+        gravity: 0,
+        r: 32,
+        dmg: 92,
+        knock: 270,
+        pop: -130,
+        life: 1.9,
+        rot: 0,
+      });
+    } else if (m.kind === 'matt_super' && !m.spawned && elapsed >= 0.22) {
+      m.spawned = true;
+      audio.sfxBoom();
+      match.shake = 22;
+      spawnBurst(f.x + f.facing * 70, f.y - 140, '#38bdf8', 28, 360, 'drop');
+      spawnBurst(f.x + f.facing * 70, f.y - 140, '#e0f2fe', 20, 320, 'spark');
+      match.puddles.push({ x: f.x + f.facing * 160, w: 220, life: 5.5, owner: f.side });
+      addPopup(f.x + f.facing * 60, f.y - 242, '¡¡¿ME DAS UNA AGÜINCHI?!!', '#38bdf8', 32);
+      match.projectiles.push({
+        type: 'aguinchi',
+        owner: f.side,
+        x: f.x + f.facing * 105,
+        y: f.y - 132,
+        vx: f.facing * 790,
+        vy: 0,
+        gravity: 0,
+        r: 86,
+        dmg: 300,
+        knock: 640,
+        pop: -520,
+        life: 2.2,
+        rot: 0,
+        unblockable: true,
+      });
+      // Trailing bonus vinyl record!
+      match.projectiles.push({
+        type: 'vinyl',
+        owner: f.side,
+        x: f.x + f.facing * 24,
+        y: f.y - 190,
+        vx: f.facing * 880,
+        vy: 0,
+        gravity: 0,
+        r: 28,
+        dmg: 52,
+        knock: 180,
+        pop: -140,
+        life: 2.2,
+        rot: 0,
+      });
+    } else if (m.kind === 'davide_sp1' && !m.spawned && elapsed >= 0.1) {
+      m.spawned = true;
+      spawnBurst(f.x + f.facing * 54, f.y - 135, '#facc15', 12, 200, 'confetti');
+      match.projectiles.push({
+        type: 'invoice',
+        owner: f.side,
+        x: f.x + f.facing * 72,
+        y: f.y - 136,
+        vx: f.facing * 740,
+        vy: 0,
+        gravity: 0,
+        r: 34,
+        dmg: 96,
+        knock: 280,
+        pop: -140,
+        life: 1.9,
+        rot: 0,
+      });
+    } else if (m.kind === 'davide_super' && !m.spawned && elapsed >= 0.22) {
+      m.spawned = true;
+      audio.sfxBoom();
+      match.shake = 22;
+      spawnBurst(f.x + f.facing * 70, f.y - 130, '#facc15', 26, 360, 'confetti');
+      spawnBurst(f.x + f.facing * 70, f.y - 130, '#dc2626', 18, 300, 'spark');
+      addPopup(f.x + f.facing * 60, f.y - 242, '¡¡GALOPE €999 · DE TOMAR!!', '#fde047', 34);
+      match.projectiles.push({
+        type: 'davide_horse',
+        owner: f.side,
+        x: f.x + f.facing * 120,
+        y: f.y - 118,
+        vx: f.facing * 830,
+        vy: 0,
+        gravity: 0,
+        r: 92,
+        dmg: 310,
+        knock: 660,
+        pop: -540,
+        life: 2.2,
+        rot: 0,
+        unblockable: true,
+      });
+      match.projectiles.push({
+        type: 'invoice',
+        owner: f.side,
+        x: f.x + f.facing * 40,
+        y: f.y - 210,
+        vx: f.facing * 900,
+        vy: 0,
+        gravity: 0,
+        r: 30,
+        dmg: 50,
+        knock: 160,
+        pop: -120,
+        life: 2.2,
+        rot: 0,
+      });
     }
   }
 
@@ -3097,6 +3444,74 @@
         const sx = ((progress * 3800 + i * 260) % (W + 460)) - 230;
         ctx.fillRect(sx, sy, 240, 4);
       }
+    } else if (owner.def.id === 'matt') {
+      // Veteran DJ ("disyokei") neon club booth cut-in with equalizer bars + AGÜINCHI banner!
+      const mg = ctx.createLinearGradient(0, 60, W, 550);
+      mg.addColorStop(0, '#0c1228');
+      mg.addColorStop(0.5, '#1e3a8a');
+      mg.addColorStop(1, '#082f49');
+      ctx.fillStyle = mg;
+      ctx.fillRect(0, 60, W, 500);
+      // Animated retro equalizer bars across the background
+      for (let i = 0; i < 24; i++) {
+        const bh = 70 + Math.abs(Math.sin(progress * 18 + i * 0.7)) * 220;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(250, 204, 21, 0.36)' : 'rgba(56, 189, 248, 0.38)';
+        ctx.fillRect(i * 54 + 6, 495 - bh, 38, bh);
+      }
+      // Subtle giant vinyl silhouette watermark
+      ctx.save();
+      ctx.globalAlpha = 0.24;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(W * 0.5, 315, 195, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(W * 0.5, 315, 58, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      // Catchphrase ticker line
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'italic 900 32px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('«¿QUÉ PASA, TRONCO? · ¿ME DAS UNA AGÜINCHI?»', W * 0.5, 456);
+    } else if (owner.def.id === 'davide') {
+      // Italian tricolor meets golden ranch luxury + Russian love flair!
+      ctx.fillStyle = 'rgba(22, 163, 74, 0.92)';
+      ctx.fillRect(0, 60, W * 0.34, 500);
+      ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
+      ctx.fillRect(W * 0.34, 60, W * 0.32, 500);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.92)';
+      ctx.fillRect(W * 0.66, 60, W * 0.34, 500);
+      // Warm gold wash across center + galloping horse silhouette
+      const dw = ctx.createLinearGradient(0, 120, 0, 500);
+      dw.addColorStop(0, 'rgba(15, 10, 26, 0.48)');
+      dw.addColorStop(0.5, 'rgba(250, 204, 21, 0.25)');
+      dw.addColorStop(1, 'rgba(15, 10, 26, 0.65)');
+      ctx.fillStyle = dw;
+      ctx.fillRect(0, 60, W, 500);
+      const hImg = window.PixelSprites?.caballoImg;
+      if (hImg && hImg.complete && hImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.72;
+        ctx.filter = 'sepia(0.8) brightness(0.45)';
+        const ch = 340;
+        const cw = ch * (hImg.naturalWidth / hImg.naturalHeight);
+        const cx = W * 0.5 - cw * 0.5 + (progress - 0.5) * (owner.side === 0 ? 180 : -180);
+        ctx.drawImage(hImg, cx, 136, cw, ch);
+        ctx.filter = 'none';
+        ctx.restore();
+      }
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#1a0d02';
+      ctx.lineWidth = 6;
+      ctx.font = 'italic 900 32px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeText('«¿QUÉ QUERÉIS DE TOMAR? · ¡€999!»', W * 0.5, 456);
+      ctx.fillText('«¿QUÉ QUERÉIS DE TOMAR? · ¡€999!»', W * 0.5, 456);
     } else {
       const wash = ctx.createLinearGradient(0, 0, W, 0);
       wash.addColorStop(0, owner.side === 0 ? 'rgba(255,140,20,0.22)' : 'rgba(10,6,22,0.1)');
@@ -3778,14 +4193,8 @@
         modeBtns.forEach((b, i) => b.classList.toggle('selected', i === state.menuIdx));
         audio.sfxSelect();
       } else if (e.code === 'Enter' || e.code === 'Space') {
-        const chosen = modeBtns[state.menuIdx].dataset.mode;
+        state.mode = modeBtns[state.menuIdx].dataset.mode;
         audio.ensure();
-        if (chosen === 'campaign') {
-          audio.sfxSelect();
-          alert('📖 MODO HISTORIA (próximamente): aquí elegirás tu compañero y lucharás contra personajes icónicos exclusivos que no se pueden seleccionar.');
-          return;
-        }
-        state.mode = chosen;
         audio.sfxConfirm();
         setScreen('select');
       }
@@ -3802,6 +4211,7 @@
         renderSelectUI();
       } else if (e.code === 'Enter' || e.code === 'Space') {
         if (state.mode === 'story') startStoryRun();
+        else if (state.mode === 'campaign') startCampaignRun(true);
         else showVsIntro();
       }
     } else if (state.screen === 'story') {
@@ -3823,13 +4233,8 @@
   document.querySelectorAll('.mode-btn').forEach((btn, idx) => {
     btn.addEventListener('click', () => {
       state.menuIdx = idx;
-      audio.ensure();
-      if (btn.dataset.mode === 'campaign') {
-        audio.sfxSelect();
-        alert('📖 MODO HISTORIA (próximamente): aquí elegirás tu compañero y lucharás contra personajes icónicos exclusivos que no se pueden seleccionar.');
-        return;
-      }
       state.mode = btn.dataset.mode;
+      audio.ensure();
       audio.sfxConfirm();
       setScreen('select');
     });
@@ -3916,6 +4321,7 @@
   els.stagePicker.addEventListener('click', () => cycleStage(1));
   els.btnFight.addEventListener('click', () => {
     if (state.mode === 'story') startStoryRun();
+    else if (state.mode === 'campaign') startCampaignRun(true);
     else showVsIntro();
   });
   document.getElementById('btn-pick-p1').addEventListener('click', () => {
@@ -3924,13 +4330,13 @@
     renderSelectUI();
   });
   document.getElementById('btn-pick-p2').addEventListener('click', () => {
-    if (state.mode === 'story') return;
+    if (state.mode === 'story' || state.mode === 'campaign') return;
     state.selectTurn = 2;
     audio.sfxSelect();
     renderSelectUI();
   });
   document.getElementById('btn-pick-rand').addEventListener('click', () => {
-    if (state.mode === 'story') {
+    if (state.mode === 'story' || state.mode === 'campaign') {
       const reg = nonBossIndices();
       state.p1Idx = reg[Math.floor(Math.random() * reg.length)];
     } else {
@@ -3971,10 +4377,21 @@
   // Victory modal
   document.getElementById('btn-rematch').addEventListener('click', () => {
     const storyComplete = state.mode === 'story' && state.storyLadder.length > 0 && state.storyIdx + 1 >= state.storyLadder.length && state.storyStats.wins >= state.storyLadder.length;
+    const campComplete = state.mode === 'campaign' && state.campaignIdx + 1 >= CAMPAIGN_ENEMIES.length && state.campaignStats.wins >= CAMPAIGN_ENEMIES.length;
     if (storyComplete) startStoryRun();
+    else if (campComplete) startCampaignRun(true);
     else startMatch();
   });
   document.getElementById('btn-next-rival').addEventListener('click', () => {
+    if (state.mode === 'campaign') {
+      if (state.campaignIdx + 1 < CAMPAIGN_ENEMIES.length) {
+        state.campaignIdx++;
+        startCampaignRun(false);
+      } else {
+        startCampaignRun(true);
+      }
+      return;
+    }
     if (state.mode === 'story') {
       if (state.storyIdx + 1 < state.storyLadder.length) {
         state.storyIdx++;

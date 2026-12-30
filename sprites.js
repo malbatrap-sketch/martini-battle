@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=23';
+  const ASSET_VER = '?v=25';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -14,7 +14,7 @@
   // Cache crisp full-body comic sprites
   const spriteImgs = {};
   const headImgs = {};
-  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose', 'andrea', 'vanessa'].forEach((id) => {
+  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose', 'andrea', 'vanessa', 'matt', 'davide'].forEach((id) => {
     const si = new Image();
     si.src = assetUrl(`assets/s_${id}.png`);
     spriteImgs[id] = si;
@@ -49,7 +49,7 @@
     const im = getBodyImg(f);
 
     // Proportions matched to IMG_4903.jpeg (tall, crisp, unmistakably recognizable!)
-    const baseH = id === 'vanessa' ? 278 : id === 'enrico' ? 276 : id === 'mark' ? 272 : id === 'jose' ? 270 : id === 'andrea' ? 268 : id === 'sergio' || id === 'driss' ? 266 : 262;
+    const baseH = id === 'vanessa' ? 278 : id === 'enrico' || id === 'matt' ? 276 : id === 'davide' ? 274 : id === 'mark' ? 272 : id === 'jose' ? 270 : id === 'andrea' ? 268 : id === 'sergio' || id === 'driss' ? 266 : 262;
     const aspect = im ? im.naturalWidth / im.naturalHeight : 0.66;
     const drawW = baseH * aspect;
     const drawH = baseH;
@@ -965,6 +965,204 @@
         ctx.closePath();
         ctx.fill();
       }
+    } else if (pr.type === 'vinyl') {
+      // Matt Correa: Spinning 12" retro DJ vinyl record ("Vinilo Disyokei")
+      const r = pr.r || 32;
+      // Trailing cyan soundwave rings
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      ctx.lineWidth = 4;
+      for (let i = 1; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.arc(-i * 18, 0, r * (0.72 + i * 0.14), Math.PI * 0.68, Math.PI * 1.32);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.rotate(pr.rot || pr.life * 16);
+      // Black vinyl disc
+      ctx.fillStyle = '#0e0c14';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Subtle groove rings
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.32)';
+      ctx.lineWidth = 1.6;
+      [0.82, 0.68, 0.54].forEach((k) => {
+        ctx.beginPath();
+        ctx.arc(0, 0, r * k, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      // Glossy diagonal light sheen
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r - 2, -0.7, -0.15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r - 2, Math.PI - 0.7, Math.PI - 0.15);
+      ctx.closePath();
+      ctx.fill();
+      // Classic red/gold center label
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Spindle hole
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pr.type === 'aguinchi') {
+      // Matt Correa SUPER: Colossal sparkling "AGÜINCHI" water-bottle wave!
+      const r = pr.r || 88;
+      // Glowing cyan water-aura halo
+      const ag = ctx.createRadialGradient(0, 0, r * 0.18, 0, 0, r * 1.48);
+      ag.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
+      ag.addColorStop(0.45, 'rgba(56, 189, 248, 0.85)');
+      ag.addColorStop(1, 'rgba(2, 132, 199, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dynamic water crest splashes trailing behind
+      ctx.save();
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(-28, 0, r * 1.12, Math.PI * 0.58, Math.PI * 1.42);
+      ctx.stroke();
+      ctx.restore();
+
+      // Tilted giant comic water bottle
+      ctx.save();
+      ctx.rotate(-0.22 + Math.sin(pr.life * 18) * 0.07);
+      const bw = r * 1.45;
+      const bh = r * 0.82;
+      // Crystal bottle body
+      const bg = ctx.createLinearGradient(0, -bh * 0.5, 0, bh * 0.5);
+      bg.addColorStop(0, '#bae6fd');
+      bg.addColorStop(0.45, '#38bdf8');
+      bg.addColorStop(1, '#0369a1');
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = '#0c1220';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(-bw * 0.5, -bh * 0.5, bw * 0.82, bh, 18);
+      ctx.fill();
+      ctx.stroke();
+      // Bottle neck
+      ctx.beginPath();
+      ctx.roundRect(bw * 0.3, -bh * 0.24, bw * 0.22, bh * 0.48, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Royal-blue cap
+      ctx.fillStyle = '#1d4ed8';
+      ctx.beginPath();
+      ctx.roundRect(bw * 0.5, -bh * 0.27, bw * 0.14, bh * 0.54, 5);
+      ctx.fill();
+      ctx.stroke();
+      // Crisp white/gold label reading "AGÜINCHI"
+      ctx.fillStyle = '#fef9c3';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 4;
+      ctx.fillRect(-bw * 0.24, -bh * 0.44, bw * 0.34, bh * 0.88);
+      ctx.strokeRect(-bw * 0.24, -bh * 0.44, bw * 0.34, bh * 0.88);
+      ctx.save();
+      ctx.fillStyle = '#0369a1';
+      ctx.font = 'italic 900 18px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('AGÜINCHI', 0, -bw * 0.07);
+      ctx.restore();
+      // Glossy reflection highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.beginPath();
+      ctx.roundRect(-bw * 0.42, -bh * 0.36, bw * 0.12, bh * 0.72, 6);
+      ctx.fill();
+      ctx.restore();
+    } else if (pr.type === 'invoice') {
+      // Davide Apoza: Expensive Italian invoice ("FACTURA €999 · DE TOMAR")
+      ctx.rotate(Math.sin(pr.life * 18) * 0.18);
+      // Warm golden coin aura
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.38)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 48, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Cream paper bill with serrated red stamp
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-34, -26, 68, 52, 5);
+      ctx.fill();
+      ctx.stroke();
+      // Italian tricolor top strip
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(-32, -24, 21, 8);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-11, -24, 22, 8);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(11, -24, 21, 8);
+      // Crisp €999 price tag
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = 'italic 900 22px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('€999', 0, 2);
+      ctx.fillStyle = '#78350f';
+      ctx.font = '800 9px "Segoe UI", sans-serif';
+      ctx.fillText('DE TOMAR', 0, 18);
+    } else if (pr.type === 'davide_horse') {
+      // Davide Apoza SUPER: Thundering equestrian horse charge with Italian/Russian ribbons!
+      const hSize = 185;
+      // Golden shockwave aura behind the horse
+      const hg = ctx.createRadialGradient(0, 0, 16, 0, 0, 138);
+      hg.addColorStop(0, 'rgba(254, 240, 138, 0.92)');
+      hg.addColorStop(0.55, 'rgba(245, 158, 11, 0.5)');
+      hg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 148, 110, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dynamic Italian tricolor speed ribbons trailing behind
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#16a34a';
+      ctx.beginPath(); ctx.moveTo(-140, -34); ctx.lineTo(-30, -34); ctx.stroke();
+      ctx.strokeStyle = '#f8fafc';
+      ctx.beginPath(); ctx.moveTo(-160, -24); ctx.lineTo(-30, -24); ctx.stroke();
+      ctx.strokeStyle = '#dc2626';
+      ctx.beginPath(); ctx.moveTo(-140, -14); ctx.lineTo(-30, -14); ctx.stroke();
+
+      // Draw galloping horse artwork tinted warmly to chestnut/bronze
+      if (caballoImg && caballoImg.complete && caballoImg.naturalWidth > 0) {
+        const hw = hSize * (caballoImg.naturalWidth / caballoImg.naturalHeight);
+        ctx.save();
+        ctx.translate(0, Math.sin(pr.life * 26) * 8);
+        ctx.filter = 'sepia(0.6) saturate(1.8) brightness(0.95)';
+        ctx.drawImage(caballoImg, -hw * 0.5, -hSize * 0.54, hw, hSize);
+        ctx.filter = 'none';
+        ctx.restore();
+      }
+      // Flying €€€ golden tag above saddle
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#1a0d02';
+      ctx.lineWidth = 5;
+      ctx.font = 'italic 900 32px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeText('€€€ ¡DE TOMAR! €€€', 0, -96);
+      ctx.fillText('€€€ ¡DE TOMAR! €€€', 0, -96);
     }
 
     ctx.restore();
