@@ -14,7 +14,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="styles.css?v=41" />
+  <link rel="stylesheet" href="styles.css?v=42" />
 </head>
 <body>
   <div id="app">
@@ -175,19 +175,28 @@
       <!-- SCREEN 2.3: ANIMATED STORY CUTSCENE (HERO WALKS UP TO MATT CORREA & TANGLED DJ CABLES) -->
       <section id="screen-cutscene" class="screen cutscene-screen" aria-label="Cinemática del Modo Historia">
         <canvas id="cutscene-canvas" width="1280" height="720"></canvas>
+        <div class="cut-letterbox cut-bar-top" aria-hidden="true"></div>
+        <div class="cut-letterbox cut-bar-bot" aria-hidden="true"></div>
         <div class="cutscene-topbar">
           <div id="cut-chapter" class="story-chapter">🎬 CAP. 1 · LA CABINA DE MATT</div>
           <button id="btn-cut-skip" class="story-skip-btn" type="button">SALTAR »</button>
         </div>
+        <div id="cut-title-card" class="cut-title-card is-hidden" aria-hidden="true">
+          <span id="cut-tc-kicker" class="cut-tc-kicker">CAPÍTULO I</span>
+          <strong id="cut-tc-main" class="cut-tc-main">LOS CABLES DEL DISYOKEI</strong>
+        </div>
         <div id="cut-box-wrap" class="cutscene-box-wrap is-hidden">
+          <div id="cut-portrait-wrap" class="cut-portrait-wrap is-hidden">
+            <img id="cut-portrait" src="assets/p_matt.jpg" alt="Personaje" />
+          </div>
           <div class="story-box cutscene-box" id="cut-box" role="button" tabindex="0" aria-label="Avanzar escena">
             <div class="story-speaker-row">
               <span id="cut-speaker" class="story-speaker">MATT CORREA</span>
-              <span id="cut-step" class="story-step">1 / 5</span>
+              <span id="cut-step" class="story-step">1 / 6</span>
             </div>
             <p id="cut-text" class="story-text"></p>
             <div class="story-cta">
-              <span id="cut-hint" class="story-hint">TOCA O PULSA ENTER ▶</span>
+              <span id="cut-hint" class="story-hint">TOCA PARA CONTINUAR <span class="cut-arrow">▶</span></span>
             </div>
           </div>
         </div>
@@ -425,7 +434,7 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=41"></script>
-  <script src="game.js?v=41"></script>
+  <script src="sprites.js?v=42"></script>
+  <script src="game.js?v=42"></script>
 </body>
 </html>

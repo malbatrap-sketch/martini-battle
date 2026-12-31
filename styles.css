@@ -2888,3 +2888,132 @@ html, body {
 #topbar {
   touch-action: pan-x;
 }
+
+
+/* === AAA CINEMATIC STORY PRESENTATION (Letterbox + Title Slam + Anime Speaker Portrait!) === */
+.cut-letterbox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  z-index: 4;
+  background: linear-gradient(180deg, rgba(4, 3, 10, 0.94), rgba(4, 3, 10, 0.86));
+  pointer-events: none;
+  transition: height 0.35s ease;
+}
+.cut-bar-top {
+  top: 0;
+  height: 44px;
+  border-bottom: 1.5px solid rgba(255, 190, 46, 0.45);
+}
+.cut-bar-bot {
+  bottom: 0;
+  height: 18px;
+  background: linear-gradient(0deg, rgba(4, 3, 10, 0.94), rgba(4, 3, 10, 0));
+}
+.cut-title-card {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  z-index: 12;
+  transform: translate(-50%, -50%) skewX(-8deg) scale(1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px 28px;
+  min-width: 260px;
+  max-width: 92%;
+  background: linear-gradient(90deg, rgba(10, 6, 22, 0.15) 0%, rgba(12, 8, 28, 0.94) 16%, rgba(12, 8, 28, 0.94) 84%, rgba(10, 6, 22, 0.15) 100%);
+  border-top: 3px solid #facc15;
+  border-bottom: 3px solid #ef4444;
+  box-shadow: 0 12px 44px rgba(0, 0, 0, 0.85), 0 0 28px rgba(250, 204, 21, 0.38);
+  pointer-events: none;
+  transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.cut-title-card.is-hidden {
+  opacity: 0;
+  transform: translate(-50%, -50%) skewX(-8deg) scale(1.18);
+}
+.cut-tc-kicker {
+  font-family: var(--font-display);
+  font-size: clamp(12px, 3vw, 15px);
+  letter-spacing: 3px;
+  color: #facc15;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+.cut-tc-main {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(22px, 6.2vw, 38px);
+  line-height: 1.04;
+  letter-spacing: 1px;
+  color: #fff;
+  text-shadow: 0 3px 0 #7f1d1d, 0 0 20px rgba(250, 204, 21, 0.55);
+}
+.cutscene-box-wrap {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.cut-portrait-wrap {
+  position: absolute;
+  bottom: calc(100% - 14px);
+  left: 14px;
+  width: clamp(92px, 24vw, 128px);
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 3px solid #facc15;
+  background: #0c0918;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.5), 0 10px 26px rgba(0, 0, 0, 0.9);
+  transform: rotate(-2deg) translateY(0);
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.22s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  z-index: 9;
+  pointer-events: none;
+}
+.cut-portrait-wrap.is-right {
+  left: auto;
+  right: 14px;
+  border-color: #38bdf8;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.52), 0 10px 26px rgba(0, 0, 0, 0.9);
+  transform: rotate(2deg) translateY(0);
+}
+.cut-portrait-wrap.is-hidden {
+  opacity: 0;
+  transform: translateY(18px) scale(0.86);
+}
+.cut-portrait-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+.cutscene-box {
+  position: relative;
+  z-index: 10;
+  background: linear-gradient(165deg, rgba(16, 11, 30, 0.95) 0%, rgba(9, 7, 18, 0.97) 100%);
+  border: 2.5px solid #facc15;
+  box-shadow: 0 0 30px rgba(250, 204, 21, 0.25), 0 14px 36px rgba(0, 0, 0, 0.92);
+  padding: 12px 14px 10px;
+}
+.cutscene-box.is-right {
+  border-color: #38bdf8;
+  box-shadow: 0 0 30px rgba(56, 189, 248, 0.28), 0 14px 36px rgba(0, 0, 0, 0.92);
+}
+.cutscene-box.is-narrator {
+  border-color: #ef4444;
+  box-shadow: 0 0 26px rgba(239, 68, 68, 0.28), 0 14px 36px rgba(0, 0, 0, 0.92);
+}
+.cut-arrow {
+  display: inline-block;
+  animation: cutArrowBounce 0.75s ease-in-out infinite alternate;
+}
+@keyframes cutArrowBounce {
+  from { transform: translateX(0); opacity: 0.75; }
+  to { transform: translateX(4px); opacity: 1; }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .cut-bar-top { height: 42px; }
+  .cut-portrait-wrap { width: 96px; bottom: calc(100% - 12px); }
+  .cutscene-box .story-text { font-size: 14.5px; line-height: 1.38; }
+}

@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=41';
+  const ASSET_VER = '?v=42';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -318,45 +318,53 @@
       introLines: (hero) => [
         {
           side: 'narrator',
-          speaker: 'CAPÍTULO 1 · LOS CABLES',
-          text: 'Viernes noche en Puerto Banús. La cabina del Martini Bar echa chispas: alguien ha hecho un nudo imposible con los cables de la mesa de DJ…',
+          speaker: 'PUERTO BANÚS · 23:45 H',
+          text: 'Viernes noche en el Martini Bar. La terraza brilla bajo la luna… pero en la cabina del DJ solo se oyen chispas y un nudo imposible de cables.',
         },
         {
           side: 'right',
           speaker: 'MATT CORREA',
-          text: '«¡¿Qué pasa, tronco?! ¡¿Quién ha liado todos los cables de la mesa del disyokei?! ¡Llevo media hora desenredando esto!»',
+          fx: 'shake',
+          text: '«¡¿Qué pasa, tronco?! ¡¿Qué narices le han hecho a la mesa del disyokei?! ¡Llevo treinta años pinchando y en mi vida he visto un lío así!»',
         },
         {
           side: 'left',
           speaker: hero.name,
-          text: `«¡Tranquilo, Matt! Solo vine a pedir un temazo… ¡yo no he tocado tus cables!»`,
+          text: '«Ey, Matt, baja un cambio… ¡yo solo venía a pedir un temazo para animar la terraza! Ni he rozado tus cables.»',
         },
         {
           side: 'right',
           speaker: 'MATT CORREA',
-          text: '«¡Ya, ya, eso dicen todos! Hasta que no te gane un combate no me calmo… ¡y luego me das una agüinchi!»',
+          fx: 'flash',
+          text: '«¡Eso dicen todos los que no distinguen un RCA de un jack! ¡Hasta que no te eche un combate de los de antes no me calmo…!»',
+        },
+        {
+          side: 'right',
+          speaker: 'MATT CORREA',
+          text: '«…y cuando acabemos, me vas trayendo una agüinchi bien fresquita, ¿eh, tronco?»',
         },
         {
           side: 'left',
           speaker: hero.name,
-          text: '«¡Pues suelta el vinilo y vamos al lío!»',
+          fx: 'shake',
+          text: '«¡Suelta los platos entonces! ¡Si te gano, te pones el temazo ahora mismo!»',
         },
       ],
       winLines: (hero) => [
         {
           side: 'right',
           speaker: 'MATT CORREA',
-          text: '«¡Perdóname, tronco! Me calenté demasiado con el lío de los cables de la mesa del disyokei…»',
+          text: '«Uf… perdóname, tronco. Me subió la tensión con tanto cable liado en la mesa del disyokei… tienes buena pegada.»',
         },
         {
           side: 'right',
           speaker: 'MATT CORREA',
-          text: '«Uf… creo que necesito una cocacolinchi bien fresquita.»',
+          text: '«Deja que me aparte un segundo… creo que necesito una cocacolinchi bien fría con hielo y limón.»',
         },
         {
           side: 'left',
           speaker: hero.name,
-          text: '«¡Tranquilo, Matt! Ve a por esa cocacolinchi y descansa un rato.»',
+          text: '«Sin problema, Matt. ¡A la barra a por esa cocacolinchi y descansa un rato!»',
         },
       ],
     },
@@ -390,44 +398,47 @@
         {
           side: 'narrator',
           speaker: 'TIMBRE · ¡DING-DONG!',
-          text: '¡Suena el timbre de la terraza! Es Davide Apoza… pero viene con las manos vacías y sin una sola caja del pedido.',
+          text: 'Apenas se cierra la puerta tras Matt, suena el timbre de servicio. Aparece Davide Apoza… completamente con las manos vacías.',
         },
         {
           side: 'right',
           speaker: 'DAVIDE APOZA',
-          text: '«¡Ciao ragazzi! ¿Qué queréis de tomar? Hoy NO traigo el pedido… hay huelga en Italia de camiones.»',
+          text: '«¡Ciao ragazzi! ¿Qué queréis de tomar? Traigo buenas y malas noticias… primero la mala: hoy NO hay pedido.»',
         },
         {
           side: 'left',
           speaker: hero.name,
-          text: '«¡¿Otra vez sin pedido, Davide?! ¡Que la terraza está llena!»',
+          fx: 'shake',
+          text: '«¡¿Cómo que no hay pedido, Davide?! ¡Es viernes noche y tenemos Puerto Banús hasta la bandera!»',
         },
         {
           side: 'right',
           speaker: 'DAVIDE APOZA',
-          text: '«¡Eh, tranquilo! Con mi novia rusa ahora solo monto a caballo… ¡y además todo está carísimo, €999!»',
+          text: '«Calma, amico… hay huelga de camiones en Italia. Además, desde que tengo novia rusa ahora solo monto a caballo. ¡Un lujo!»',
+        },
+        {
+          side: 'right',
+          speaker: 'DAVIDE APOZA',
+          fx: 'flash',
+          text: '«Y si queréis que mueva un dedo ahora mismo… os va a salir caro. ¡€999 de tomar, sin regateo!»',
         },
         {
           side: 'left',
           speaker: hero.name,
-          text: '«¡Ni huelga ni caballos! ¡Esto lo arreglamos ahora mismo en la terraza!»',
-        },
-        {
-          side: 'right',
-          speaker: 'DAVIDE APOZA',
-          text: '«Va bene… ¡pero cada golpe de tomar se paga aparte!»',
+          fx: 'shake',
+          text: '«¡¿Novecientos noventa y nueve euros por NADA?! ¡Súbete al caballo si puedes, que de aquí no sales cobrando eso!»',
         },
       ],
       winLines: (hero) => [
         {
           side: 'right',
           speaker: 'DAVIDE APOZA',
-          text: '«¡Mamma mia! Me voy galopando con mi novia rusa… ¡os dejo la factura de €999 en la barra!»',
+          text: '«¡Mamma mia, qué mano dura! Vuelvo al galope con mi novia rusa… os dejo la factura de €999 en la barra por si acaso.»',
         },
         {
           side: 'left',
           speaker: hero.name,
-          text: '«¡Quédate la factura y disfruta del caballo, Davide!»',
+          text: '«¡Quédate la factura y disfruta del paseo a caballo, Davide!»',
         },
         {
           side: 'narrator',
@@ -465,50 +476,54 @@
       introLines: (hero) => [
         {
           side: 'narrator',
-          speaker: 'CAPÍTULO 3 · LA INSPECCIÓN',
-          text: 'Apenas se marcha Davide galopando, aparece Blas con el jersey anudado a los hombros, carpeta de aluminio y puntero láser listo…',
+          speaker: 'CAPÍTULO 3 · INSPECCIÓN SORPRESA',
+          text: 'El silencio dura tres segundos. A paso firme entra Blas: camisa impecable, jersey anudado a los hombros, sonrisa de diez y el puntero láser en ristre.',
         },
         {
           side: 'right',
           speaker: 'BLAS',
-          text: '«¡Buenas, tío! Qué tal, todo fenomenal… pero oye, vamos a ver la diapo de alérgenos y limpieza un segundito, ¿vale?»',
+          text: '«¡Qué pasa, tío! Oye, fenomenal todo por aquí, de verdad… pero antes de seguir, ¡vamos a ver la diapo de alérgenos y limpieza un segundito!»',
         },
         {
           side: 'right',
           speaker: 'BLAS',
-          text: '«Pregunta facilita: según el Anexo II del Reglamento 1169/2011, ¿desde cuántos mg/kg hay que declarar los sulfitos y a qué temperatura exacta se evita la histamina?»',
+          fx: 'flash',
+          text: '«Venga, pregunta súper facilita de manual: según el Anexo II del Reglamento UE 1169/2011, ¿desde cuántos mg/kg exactos se declaran los sulfitos y a qué temperatura se frena la histamina?»',
         },
         {
           side: 'left',
           speaker: hero.name,
-          text: '«Ehhh… ¿cinco? ¿O veinte grados? ¡Blas, que yo solo pongo cócteles y limpio la barra!»',
+          fx: 'shake',
+          text: '«Ehhh… ¿cinco miligramos? ¿Veinte grados? ¡Blas, tío, que yo pongo cócteles y recojo la terraza, no un laboratorio!»',
         },
         {
           side: 'right',
           speaker: 'BLAS',
-          text: '«¡No, hombre, no! ¡Son 10 mg/kg y frío a ≤ 4 °C! Mira que te tengo cariño, pero… ¡ES IMPERDONABLE que no te lo sepas!»',
+          fx: 'slam',
+          text: '«¡No, hombre, no! ¡Son 10 mg/kg y cadena de frío a ≤ 4 °C! Mira que te tengo un cariño enorme… pero ¡ES IMPERDONABLE que no te lo sepas!»',
         },
         {
           side: 'left',
           speaker: hero.name,
-          text: '«¡¿Imperdonable por diez miligramos?! ¡Pues saca la diapo y vamos al lío!»',
+          fx: 'shake',
+          text: '«¡¿Imperdonable por diez miligramos?! ¡Apunta bien el láser, Blas, que el examen lo hacemos peleando!»',
         },
       ],
       winLines: (hero) => [
         {
           side: 'right',
           speaker: 'BLAS',
-          text: '«¡Oye, qué tío más grande! Venga, te pongo un aprobado raspado en alérgenos… pero la semana que viene repasamos la diapo.»',
+          text: '«¡Oye, qué crack estás hecho, tío! Venga, aprobado raspado en alérgenos y limpieza… aunque la semana que viene repasamos la diapo igual, ¿eh?»',
         },
         {
           side: 'left',
           speaker: hero.name,
-          text: '«¡Prometido, Blas! ¡Invítame a un café y me la estudio!»',
+          text: '«¡Hecho, Blas! ¡Si traes tú el café y no haces preguntas trampa, me la estudio!»',
         },
         {
           side: 'narrator',
           speaker: 'MODO HISTORIA',
-          text: '¡Capítulo 3 completado! Has vencido a Matt Correa, Davide Apoza y Blas. ¡Próximos iconos en camino!',
+          text: '¡Capítulo 3 superado! Has derrotado a Matt Correa, Davide Apoza y Blas. ¡Próximos iconos de Puerto Banús muy pronto!',
         },
       ],
     },
@@ -1491,9 +1506,36 @@
   const cutCtx = cutCanvas ? cutCanvas.getContext('2d') : null;
   let cutState = null;
 
+  let _titleCardTimer = null;
+  function showCutTitleCard(kicker, main) {
+    const tc = document.getElementById('cut-title-card');
+    if (!tc) return;
+    document.getElementById('cut-tc-kicker').textContent = kicker;
+    document.getElementById('cut-tc-main').textContent = main;
+    tc.classList.remove('is-hidden');
+    if (_titleCardTimer) clearTimeout(_titleCardTimer);
+    _titleCardTimer = setTimeout(() => {
+      tc.classList.add('is-hidden');
+      _titleCardTimer = null;
+    }, 1750);
+  }
+
+  function hideCutTitleCard() {
+    if (_titleCardTimer) { clearTimeout(_titleCardTimer); _titleCardTimer = null; }
+    document.getElementById('cut-title-card')?.classList.add('is-hidden');
+  }
+
   function stopCutscene() {
     if (cutState?.typeTimer) clearInterval(cutState.typeTimer);
+    hideCutTitleCard();
     cutState = null;
+  }
+
+  function getActiveCutRival() {
+    if (!cutState) return null;
+    if (cutState.phase === 'davide_talk' || cutState.phase === 'davide_apology' || cutState.phase === 'davide_enter' || cutState.phase === 'davide_exit') return cutState.davide;
+    if (cutState.phase === 'blas_talk' || cutState.phase === 'blas_enter') return cutState.blas;
+    return cutState.enemy || null;
   }
 
   function renderCutLine() {
@@ -1503,9 +1545,50 @@
     if (cutState.typeTimer) clearInterval(cutState.typeTimer);
     cutState.typed = 0;
 
+    // Trigger cinematic camera/screen punch fx right on dramatic dialogue beats!
+    if (line.fx === 'shake') {
+      cutState.camShake = 0.36;
+      cutState.speedFlash = 0.32;
+    } else if (line.fx === 'flash') {
+      cutState.camShake = 0.42;
+      cutState.impactFlash = 0.28;
+      cutState.speedFlash = 0.55;
+    } else if (line.fx === 'slam') {
+      cutState.camShake = 0.65;
+      cutState.impactFlash = 0.42;
+      cutState.speedFlash = 0.85;
+      cutState.stampT = 0;
+    }
+
     const spEl = document.getElementById('cut-speaker');
     spEl.textContent = line.speaker;
     spEl.className = 'story-speaker' + (line.side === 'right' ? ' speaker-right' : line.side === 'narrator' ? ' speaker-narrator' : '');
+    const boxEl = document.getElementById('cut-box');
+    if (boxEl) {
+      boxEl.classList.toggle('is-right', line.side === 'right');
+      boxEl.classList.toggle('is-narrator', line.side === 'narrator');
+    }
+
+    // Live expressive anime speaker portrait rising above the dialogue box!
+    const pWrap = document.getElementById('cut-portrait-wrap');
+    const pImg = document.getElementById('cut-portrait');
+    if (pWrap && pImg) {
+      if (line.side === 'left' && cutState.hero) {
+        pImg.src = assetUrl(cutState.hero.portrait);
+        pWrap.className = 'cut-portrait-wrap';
+      } else if (line.side === 'right') {
+        const rv = getActiveCutRival();
+        if (rv) {
+          pImg.src = assetUrl(rv.portrait);
+          pWrap.className = 'cut-portrait-wrap is-right';
+        } else {
+          pWrap.className = 'cut-portrait-wrap is-hidden';
+        }
+      } else {
+        pWrap.className = 'cut-portrait-wrap is-hidden';
+      }
+    }
+
     document.getElementById('cut-step').textContent = `${cutState.idx + 1} / ${cutState.lines.length}`;
     const textEl = document.getElementById('cut-text');
     textEl.textContent = '';
@@ -1520,10 +1603,13 @@
       } else {
         textEl.textContent = line.text.slice(0, cutState.typed);
       }
-    }, 20);
+    }, 18);
+
     if (cutState.phase === 'blas_talk' && line.side === 'right') {
-      if (cutState.idx === 4) audio.sfxStamp();
+      if (line.fx === 'slam') audio.sfxStamp();
       else audio.sfxLaser();
+    } else if (line.fx === 'flash' || line.fx === 'shake') {
+      audio.sfxBoom();
     } else if (line.side === 'right') audio.sfxSpecial('matt');
     else audio.sfxSelect();
   }
@@ -1623,6 +1709,7 @@
       dust: [],
     };
     setScreen('cutscene');
+    showCutTitleCard('CAPÍTULO I', 'LOS CABLES DEL DISYOKEI');
   }
 
   function startMattToDavideCutscene(hero, matt, davide, onDone) {
@@ -1817,9 +1904,28 @@
     cutState.t += dt;
     const t = cutState.t;
 
-    // Advance phase timers
+    // Advance phase & cinema FX timers
     cutState.bellFlash = Math.max(0, (cutState.bellFlash || 0) - dt);
     cutState.diapoFlash = Math.max(0, (cutState.diapoFlash || 0) - dt);
+    cutState.camShake = Math.max(0, (cutState.camShake || 0) - dt);
+    cutState.impactFlash = Math.max(0, (cutState.impactFlash || 0) - dt);
+    cutState.speedFlash = Math.max(0, (cutState.speedFlash || 0) - dt);
+    cutState.stampT = Math.min(1, (cutState.stampT ?? 1) + dt * 4.5);
+    if (!cutState.motes) {
+      cutState.motes = Array.from({ length: 24 }, () => ({
+        x: Math.random() * 1280,
+        y: Math.random() * 720,
+        r: 1.8 + Math.random() * 3.6,
+        vx: 10 + Math.random() * 22,
+        vy: -8 - Math.random() * 18,
+        a: 0.25 + Math.random() * 0.5,
+      }));
+    }
+    cutState.motes.forEach((m) => {
+      m.x += m.vx * dt; m.y += m.vy * dt;
+      if (m.x > 1300) m.x = -20;
+      if (m.y < -20) m.y = 730;
+    });
     if (cutState.phase === 'walk') {
       cutState.walkT = Math.min(1, cutState.walkT + dt / 2.25);
       if (Math.random() < 0.35) {
@@ -1859,6 +1965,7 @@
         cutState.idx = 0;
         document.getElementById('cut-chapter').textContent = 'CAP. 2 · DAVIDE APOZA';
         document.getElementById('cut-box-wrap').classList.remove('is-hidden');
+        showCutTitleCard('CAPÍTULO II', 'HUELGA EN ITALIA');
         renderCutLine();
       }
     } else if (cutState.phase === 'davide_exit') {
@@ -1889,6 +1996,7 @@
         cutState.idx = 0;
         document.getElementById('cut-chapter').textContent = 'CAP. 3 · BLAS · LA DIAPO';
         document.getElementById('cut-box-wrap').classList.remove('is-hidden');
+        showCutTitleCard('CAPÍTULO III', 'LA DIAPO IMPERDONABLE');
         renderCutLine();
       }
     } else if (cutState.phase === 'ignition') {
@@ -1983,7 +2091,19 @@
       cutCtx.fillStyle = botScrim;
       cutCtx.fillRect(0, cH - 250, cW, 250);
 
-      cutCtx.translate(-camLeft * scale, offsetY);
+      // Dramatic cinema camera shake + subtle speaker zoom focus!
+      const cLine = cutState.lines[cutState.idx];
+      const tgtZoom = (cLine?.side === 'left' || cLine?.side === 'right') && cutState.phase.includes('talk') ? 1.07 : 1.0;
+      cutState.camZoom = (cutState.camZoom || 1) + (tgtZoom - (cutState.camZoom || 1)) * Math.min(1, dt * 4);
+      const tgtBias = cLine?.side === 'left' ? -52 : cLine?.side === 'right' ? 52 : 0;
+      cutState.camBias = (cutState.camBias || 0) + (tgtBias - (cutState.camBias || 0)) * Math.min(1, dt * 4);
+      const shkX = cutState.camShake > 0 ? (Math.random() - 0.5) * 22 * cutState.camShake : 0;
+      const shkY = cutState.camShake > 0 ? (Math.random() - 0.5) * 16 * cutState.camShake : 0;
+      const cz = cutState.camZoom;
+      cutCtx.translate(cW * 0.5 + shkX, floorScreenY + shkY);
+      cutCtx.scale(cz, cz);
+      cutCtx.translate(-cW * 0.5, -floorScreenY);
+      cutCtx.translate(-(camLeft + cutState.camBias) * scale, offsetY);
       cutCtx.scale(scale, scale);
     } else {
       cutCtx.fillStyle = '#070b18';
@@ -2118,6 +2238,19 @@
       if (cutState.phase === 'blas_talk' && cutState.idx >= 1) {
         const stamped = cutState.idx >= 4;
         const showQuiz = cutState.idx >= 2;
+        // Sleek glowing projector beam shooting from Blas's hand right up into LA DIAPO!
+        cutCtx.save();
+        const beam = cutCtx.createLinearGradient(blasX - 38, FLOOR_Y - 178, 540, FLOOR_Y - 355);
+        beam.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+        beam.addColorStop(1, 'rgba(56, 189, 248, 0.08)');
+        cutCtx.fillStyle = beam;
+        cutCtx.beginPath();
+        cutCtx.moveTo(blasX - 38, FLOOR_Y - 178);
+        cutCtx.lineTo(432, FLOOR_Y - 285);
+        cutCtx.lineTo(648, FLOOR_Y - 425);
+        cutCtx.closePath();
+        cutCtx.fill();
+        cutCtx.restore();
         drawDiapoHologram(cutCtx, 540, FLOOR_Y - 355, t, stamped, showQuiz);
       }
 
@@ -2173,6 +2306,13 @@
       cutCtx.save();
       cutCtx.globalAlpha = bf;
       cutCtx.translate(bx, by);
+      // Expanding golden doorbell soundwave rings
+      for (let ri = 0; ri < 3; ri++) {
+        const rr = ((t * 140 + ri * 48) % 145) + 28;
+        cutCtx.strokeStyle = `rgba(253, 224, 71, ${Math.max(0, 0.7 - rr / 180)})`;
+        cutCtx.lineWidth = 4;
+        cutCtx.beginPath(); cutCtx.arc(0, 0, rr, 0, Math.PI * 2); cutCtx.stroke();
+      }
       const rot = Math.sin(t * 36) * 0.14;
       cutCtx.rotate(rot);
       cutCtx.font = 'italic 900 58px Impact, "Arial Black", sans-serif';
@@ -2303,6 +2443,48 @@
     });
 
     cutCtx.restore();
+
+    // Screen-space atmospheric golden embers / sunlit motes
+    if (cutState.motes) {
+      cutCtx.save();
+      cutState.motes.forEach((m) => {
+        const mx = (m.x / 1280) * cW;
+        const my = (m.y / 720) * cH;
+        cutCtx.globalAlpha = m.a * (0.65 + 0.35 * Math.sin(t * 4 + m.x));
+        cutCtx.fillStyle = isBlasScene ? '#fef9c3' : '#fde047';
+        cutCtx.beginPath();
+        cutCtx.arc(mx, my, m.r * (isPort ? 1.15 : 1), 0, Math.PI * 2);
+        cutCtx.fill();
+      });
+      cutCtx.restore();
+    }
+
+    // Dramatic diagonal anime speed lines on heated punchlines!
+    if (cutState.speedFlash > 0 || cutState.phase === 'ignition') {
+      const sa = cutState.phase === 'ignition' ? 0.65 : Math.min(0.62, cutState.speedFlash);
+      cutCtx.save();
+      cutCtx.translate(cW * 0.5, cH * 0.48);
+      cutCtx.strokeStyle = `rgba(255, 248, 220, ${sa})`;
+      for (let i = 0; i < 24; i++) {
+        const ang = (i / 24) * Math.PI * 2 + t * 14;
+        const r0 = Math.min(cW, cH) * 0.24 + (i % 3) * 18;
+        const r1 = Math.max(cW, cH) * 0.85;
+        cutCtx.lineWidth = (i % 2 === 0 ? 4 : 2);
+        cutCtx.beginPath();
+        cutCtx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+        cutCtx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+        cutCtx.stroke();
+      }
+      cutCtx.restore();
+    }
+
+    // Dramatic white-gold camera impact flash on punchlines!
+    if (cutState.impactFlash > 0) {
+      cutCtx.save();
+      cutCtx.fillStyle = `rgba(255, 250, 230, ${cutState.impactFlash * 1.1})`;
+      cutCtx.fillRect(0, 0, cW, cH);
+      cutCtx.restore();
+    }
 
     // Final comic clash flash when argument ignites into battle!
     if (cutState.phase === 'ignition') {
