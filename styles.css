@@ -2596,3 +2596,48 @@ kbd {
   .cutscene-topbar .story-chapter { font-size: 12px; padding: 3px 10px; }
   .cutscene-topbar .story-skip-btn { font-size: 10px; padding: 4px 10px; }
 }
+
+/* === SPECIAL ATTACK COOLDOWN UI (HUD pill + touch button drain fill!) === */
+.sp-cd-pill {
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  background: rgba(8, 145, 178, 0.34);
+  border: 1px solid #38bdf8;
+  color: #e0f2fe;
+}
+.sp-cd-pill.cooling {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(148, 163, 184, 0.55);
+  color: #cbd5e1;
+}
+.t-sp1 {
+  position: relative;
+  overflow: hidden;
+}
+.t-sp1.is-cooldown {
+  filter: saturate(0.28) brightness(0.76);
+  border-color: rgba(148, 163, 184, 0.65) !important;
+  color: #e2e8f0 !important;
+}
+.t-sp1.is-cooldown::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--cd-pct, 0%);
+  background: rgba(15, 23, 42, 0.68);
+  pointer-events: none;
+  z-index: 0;
+}
+.t-sp1 > span, .t-sp1 > small {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .sp-cd-pill { font-size: 7.5px; padding: 1px 4px; }
+}

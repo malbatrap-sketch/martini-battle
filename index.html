@@ -14,7 +14,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="styles.css?v=31" />
 </head>
 <body>
   <div id="app">
@@ -244,6 +244,7 @@
                 <div id="hud-p1-rounds" class="rounds-row">
                   <span class="round-gem"></span><span class="round-gem"></span>
                 </div>
+                <span id="hud-p1-sp" class="sp-cd-pill">⚡ ESP</span>
                 <div id="hud-p1-combo" class="combo-badge hidden"></div>
               </div>
             </div>
@@ -267,6 +268,7 @@
                 <div id="hud-p2-fill" class="hp-fill p2-hp"></div>
               </div>
               <div class="hud-sub-row hud-right-align">
+                <span id="hud-p2-sp" class="sp-cd-pill">⚡ ESP</span>
                 <div id="hud-p2-combo" class="combo-badge hidden"></div>
                 <div id="hud-p2-rounds" class="rounds-row">
                   <span class="round-gem"></span><span class="round-gem"></span>
@@ -401,14 +403,14 @@
       <div class="action-pad">
         <button data-key="KeyF" class="t-btn t-act t-punch" type="button">F<small>PUÑO</small></button>
         <button data-key="KeyG" class="t-btn t-act t-kick" type="button">G<small>PATADA</small></button>
-        <button data-key="KeyH" class="t-btn t-act t-sp1" type="button">H<small>ESP</small></button>
+        <button id="btn-touch-sp1" data-key="KeyH" class="t-btn t-act t-sp1" type="button"><span id="lbl-touch-sp1">H</span><small id="sub-touch-sp1">ESP</small></button>
         <button data-key="KeyE" class="t-btn t-act t-block" type="button" aria-label="Cubrirse">🛡️<small>CUBRIR</small></button>
         <button data-key="KeyR" class="t-btn t-act t-super" type="button">🔥 SÚPER<small>[R]</small></button>
       </div>
     </div>
   </div>
 
-  <script src="sprites.js?v=30"></script>
-  <script src="game.js?v=30"></script>
+  <script src="sprites.js?v=31"></script>
+  <script src="game.js?v=31"></script>
 </body>
 </html>

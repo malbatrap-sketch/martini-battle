@@ -12,7 +12,8 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=30';
+  const ASSET_VER = '?v=31';
+  const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -618,6 +619,14 @@
       this.tone(420, 80, 0.55, 'sawtooth', 0.15);
       this.noiseBurst(0.35, 0.12, 700);
     }
+    sfxClash() {
+      this.tone(1180, 420, 0.14, 'square', 0.11);
+      this.tone(1760, 880, 0.18, 'triangle', 0.09);
+      this.noiseBurst(0.12, 0.1, 3200);
+    }
+    sfxDenied() {
+      this.tone(210, 145, 0.07, 'square', 0.05);
+    }
   }
 
   const audio = new ArcadeAudio();
@@ -703,6 +712,11 @@
     hudP2SuperPct: document.getElementById('hud-p2-super-pct'),
     hudP1SuperLbl: document.getElementById('hud-p1-super-lbl'),
     hudP2SuperLbl: document.getElementById('hud-p2-super-lbl'),
+    hudP1Sp: document.getElementById('hud-p1-sp'),
+    hudP2Sp: document.getElementById('hud-p2-sp'),
+    btnTouchSp1: document.getElementById('btn-touch-sp1'),
+    lblTouchSp1: document.getElementById('lbl-touch-sp1'),
+    subTouchSp1: document.getElementById('sub-touch-sp1'),
     touchLayer: document.getElementById('touch-layer'),
     modalPause: document.getElementById('modal-pause'),
     modalVictory: document.getElementById('modal-victory'),
@@ -1071,6 +1085,8 @@
       aiAction: 'idle',
       puddleSlow: 0,
       bottleGlow: 0,
+      spCooldown: 0,
+      spDenyTimer: 0,
     };
   }
 
@@ -1973,6 +1989,8 @@
       f.comboCount = 0;
       f.comboDmg = 0;
       f.puddleSlow = 0;
+      f.spCooldown = 0;
+      f.spDenyTimer = 0;
     });
     updateHud();
   }
@@ -2044,6 +2062,17 @@
       f.stateTimer = 0.34;
       audio.sfxKick();
     } else if (kind === 'sp1') {
+      if (f.spCooldown > 0) {
+        if (f.spDenyTimer <= 0) {
+          f.spDenyTimer = 0.55;
+          if (f.side === 0 || state.mode === 'versus') {
+            audio.sfxDenied();
+            addPopup(f.x, f.y - 190, `⏳ ${f.spCooldown.toFixed(1)}s`, '#94a3b8', 22);
+          }
+        }
+        return;
+      }
+      f.spCooldown = SP_COOLDOWN;
       triggerSpecial1(f);
     } else if (kind === 'sp2') {
       triggerSpecial2(f);
@@ -2385,18 +2414,18 @@
       } else if ((opp.state === 'attack' || opp.state === 'special') && dist < 175 && r < [0.18, 0.38, 0.58][diff]) {
         f.aiAction = 'block';
       } else if (dist > 280) {
-        if (r < [0.26, 0.42, 0.56][diff]) f.aiAction = 'sp1';
+        if (r < [0.26, 0.42, 0.56][diff] && f.spCooldown <= 0) f.aiAction = 'sp1';
         else f.aiAction = 'approach';
       } else if (dist > 145) {
         if (r < 0.38) f.aiAction = 'approach';
-        else if (r < 0.56) f.aiAction = 'sp1';
+        else if (r < 0.56 && f.spCooldown <= 0) f.aiAction = 'sp1';
         else if (r < 0.72) f.aiAction = 'kick';
         else if (r < 0.85) f.aiAction = 'jump_in';
         else f.aiAction = 'retreat';
       } else {
         if (r < 0.34) f.aiAction = 'punch';
         else if (r < 0.62) f.aiAction = 'kick';
-        else if (r < 0.76) f.aiAction = 'sp1';
+        else if (r < 0.76 && f.spCooldown <= 0) f.aiAction = 'sp1';
         else if (r < 0.88) f.aiAction = 'retreat';
         else f.aiAction = 'block';
       }
@@ -2486,6 +2515,8 @@
       f.animTime += dt;
       f.flashTimer = Math.max(0, f.flashTimer - dt);
       f.bottleGlow = Math.max(0, f.bottleGlow - dt);
+      f.spCooldown = Math.max(0, f.spCooldown - dt);
+      f.spDenyTimer = Math.max(0, f.spDenyTimer - dt);
       f.headScale += (f.targetHeadScale - f.headScale) * Math.min(1, dt * 11);
 
       // Trail HP bar decay
@@ -2651,6 +2682,22 @@
         const dirOk = (opp.x - f.x) * f.facing >= -25;
         if (dirOk && Math.abs(opp.x - f.x) <= reach && Math.abs(opp.y - f.y) <= 125) {
           f.moveHitDone = true;
+          // Special vs Special melee COUNTER / CLASH!
+          if (f.state === 'special' && opp.state === 'special') {
+            const mx = (f.x + opp.x) * 0.5;
+            const my = Math.min(f.y, opp.y) - 125;
+            audio.sfxClash();
+            match.hitstop = 0.12;
+            match.shake = 12;
+            f.vx = -f.facing * 320;
+            opp.vx = f.facing * 320;
+            f.super = Math.min(100, f.super + 10);
+            opp.super = Math.min(100, opp.super + 10);
+            spawnBurst(mx, my, '#fde047', 22, 340, 'spark');
+            spawnBurst(mx, my, '#38bdf8', 14, 280, 'spark');
+            addPopup(mx, my - 46, '⚡ ¡COUNTER! ⚡', '#fde047', 36);
+            return;
+          }
           if (m.kind === 'sergio_sp1') audio.sfxBoom();
           applyHit(f, opp, m.dmg, m.knock, m.pop, m.gain, (f.x + opp.x) / 2, opp.y - 120);
         }
@@ -3160,7 +3207,54 @@
     }
   }
 
+  const isSuperProj = (pr) => !!pr.unblockable || pr.type.includes('super') || pr.type === 'aguinchi' || pr.type === 'davide_horse';
+
   function updateProjectiles(dt) {
+    // 1. Special vs Special Projectile CLASH / COUNTER!
+    const deadSet = new Set();
+    for (let i = 0; i < match.projectiles.length; i++) {
+      const a = match.projectiles[i];
+      if (deadSet.has(i)) continue;
+      for (let j = i + 1; j < match.projectiles.length; j++) {
+        const b = match.projectiles[j];
+        if (deadSet.has(j) || a.owner === b.owner) continue;
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist < (a.r || 28) + (b.r || 28) + 14) {
+          const aSup = isSuperProj(a);
+          const bSup = isSuperProj(b);
+          const mx = (a.x + b.x) * 0.5;
+          const my = (a.y + b.y) * 0.5;
+          if (aSup && !bSup) {
+            deadSet.add(j);
+            spawnBurst(mx, my, '#fde047', 18, 300, 'spark');
+            addPopup(mx, my - 46, '¡ARRASADO!', '#ff9f1c', 30);
+          } else if (bSup && !aSup) {
+            deadSet.add(i);
+            spawnBurst(mx, my, '#fde047', 18, 300, 'spark');
+            addPopup(mx, my - 46, '¡ARRASADO!', '#ff9f1c', 30);
+            break;
+          } else {
+            // Equal clash! Both cancel each other out with a juicy COUNTER explosion!
+            deadSet.add(i);
+            deadSet.add(j);
+            audio.sfxClash();
+            match.hitstop = 0.12;
+            match.shake = 13;
+            match.fighters[0].super = Math.min(100, match.fighters[0].super + 10);
+            match.fighters[1].super = Math.min(100, match.fighters[1].super + 10);
+            spawnBurst(mx, my, '#fde047', 26, 360, 'spark');
+            spawnBurst(mx, my, '#38bdf8', 18, 300, 'spark');
+            spawnBurst(mx, my, '#ffffff', 12, 240, 'confetti');
+            addPopup(mx, my - 56, '⚡ ¡COUNTER! ⚡', '#fde047', 38);
+            break;
+          }
+        }
+      }
+    }
+    if (deadSet.size > 0) {
+      match.projectiles = match.projectiles.filter((_, idx) => !deadSet.has(idx));
+    }
+
     match.projectiles = match.projectiles.filter((pr) => {
       pr.life -= dt;
       pr.x += pr.vx * dt;
@@ -3237,6 +3331,16 @@
         pr.y > opp.y - 210 &&
         pr.y < opp.y + 15
       ) {
+        if (!isSuperProj(pr) && opp.state === 'special') {
+          audio.sfxClash();
+          match.hitstop = 0.1;
+          match.shake = 11;
+          opp.super = Math.min(100, opp.super + 12);
+          spawnBurst(pr.x, pr.y, '#fde047', 22, 320, 'spark');
+          spawnBurst(pr.x, pr.y, '#38bdf8', 14, 260, 'spark');
+          addPopup(pr.x, pr.y - 58, '⚡ ¡COUNTER! ⚡', '#fde047', 34);
+          return false;
+        }
         if (pr.type === 'pineapple_super') {
           audio.sfxBoom();
           spawnBurst(pr.x, pr.y, '#ffe066', 34, 460, 'confetti');
@@ -3447,6 +3551,28 @@
     els.hudP2SuperLbl.textContent = s2 >= 100 ? '🔥 ¡SÚPER LISTO! [I]' : 'ENERGÍA · SÚPER';
     els.hudP1SuperLbl.parentElement.classList.toggle('ready', s1 >= 100);
     els.hudP2SuperLbl.parentElement.classList.toggle('ready', s2 >= 100);
+
+    // Special [H] cooldown indicators on HUD pills (hidden while combo badge is showing!)
+    if (els.hudP1Sp) {
+      const c1 = p1.spCooldown || 0;
+      els.hudP1Sp.classList.toggle('cooling', c1 > 0);
+      els.hudP1Sp.classList.toggle('hidden', p1.comboCount >= 2);
+      els.hudP1Sp.textContent = c1 > 0 ? `⏳ ${c1.toFixed(1)}s` : '⚡ ESP';
+    }
+    if (els.hudP2Sp) {
+      const c2 = p2.spCooldown || 0;
+      els.hudP2Sp.classList.toggle('cooling', c2 > 0);
+      els.hudP2Sp.classList.toggle('hidden', p2.comboCount >= 2);
+      els.hudP2Sp.textContent = c2 > 0 ? `⏳ ${c2.toFixed(1)}s` : '⚡ ESP';
+    }
+    if (els.btnTouchSp1 && els.lblTouchSp1 && els.subTouchSp1) {
+      const c1 = p1.spCooldown || 0;
+      const cooling = c1 > 0;
+      els.btnTouchSp1.classList.toggle('is-cooldown', cooling);
+      els.btnTouchSp1.style.setProperty('--cd-pct', `${Math.min(100, (c1 / SP_COOLDOWN) * 100)}%`);
+      els.lblTouchSp1.textContent = cooling ? `${c1.toFixed(1)}s` : 'H';
+      els.subTouchSp1.textContent = cooling ? 'RECARGA' : 'ESP';
+    }
   }
 
   // === DRAGON BALL Z-STYLE MULTI-LAYER KI AURA & LIGHTNING ===
