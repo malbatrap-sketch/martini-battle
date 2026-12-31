@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=54';
+  const ASSET_VER = '?v=55';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -51,6 +51,16 @@
       bpm: 124,
       track: 'night',
       tint: 'rgba(40, 120, 255, 0.08)',
+    },
+    {
+      id: 'almacen',
+      name: 'EL ALMACÉN',
+      short: 'ALMACÉN',
+      desc: 'COMPACTUS & BOLSAS DE CLIENTES · 118 BPM',
+      img: 'assets/stage_almacen.jpg',
+      bpm: 118,
+      track: 'terrace',
+      tint: 'rgba(180, 220, 255, 0.05)',
     },
   ];
 
@@ -289,6 +299,47 @@
 
   // === EXCLUSIVE NON-PLAYABLE ICONIC ENEMIES (MODO HISTORIA ONLY) ===
   const CAMPAIGN_ENEMIES = [
+    {
+      id: 'jose_almacen',
+      name: 'JOSÉ ALMACÉN',
+      role: 'JEFE DE ALMACÉN · LAS BOLSAS',
+      portrait: 'assets/p_jose_almacen.jpg',
+      head: 'assets/h_jose_almacen.png',
+      accent: '#facc15',
+      accent2: '#ef4444',
+      isCampaignEnemy: true,
+      stageIdx: 3, // El Almacén (escala real!)
+      cpuLevel: 0,
+      stats: { vel: 2, fue: 2, alc: 3, def: 2 },
+      speed: 270,
+      maxHp: 820,
+      dmgScale: 0.65,
+      defScale: 0.85,
+      outfit: 'jose_almacen',
+      sp1Name: 'Bolsa de Cliente',
+      sp1Desc: 'Lanza una bolsa negra de lujo reservada para clientes.',
+      superName: '¡No las cojas más!',
+      superDesc: '¡Lluvia gigante de bolsas de clientes por todo el pasillo del almacén!',
+      quotes: [
+        '«¡Las bolsas son para los clientes, no para el staff!»',
+        '«¡No las cojas más, que luego faltan arriba!»',
+        '«¡Aquí en el almacén no se mueve ni una bolsa!»',
+      ],
+      introLines: (hero) => [
+        { side: 'narrator', speaker: 'PUERTO BANÚS · DOLCE & GABBANA', text: 'Atardece frente a la fachada de Dolce & Gabbana y Martini Bar en Puerto Banús. Arranca otro turno…' },
+        { side: 'narrator', speaker: 'EL ALMACÉN', text: 'Entras al almacén y ves las bolsas negras de los clientes colocadas en el mostrador…' },
+        { side: 'right', speaker: 'JOSÉ ALMACÉN', text: `«¡Ey, ${hero.name}! Espera un momento… ¿por qué has cogido las bolsas que son para los clientes?»` },
+        { side: 'left', speaker: hero.name, text: '«Tranquilo, José, solo cogí una para guardar mis cosas del turno…»' },
+        { side: 'right', speaker: 'JOSÉ ALMACÉN', fx: 'shake', text: '«¡Las bolsas son para los clientes, no para el staff! ¡No las cojas más, que luego faltan arriba!»' },
+        { side: 'left', speaker: hero.name, fx: 'shake', text: '«¡Venga ya, por una bolsa no se hunde el almacén!»' },
+        { side: 'right', speaker: 'JOSÉ ALMACÉN', fx: 'flash', text: '«¡Pues te enteras ahora mismo! ¡Suelta esa bolsa!»' },
+      ],
+      winLines: (hero) => [
+        { side: 'right', speaker: 'JOSÉ ALMACÉN', text: '«Vale, vale… qué carácter tienes, máquina. Pero te lo digo en serio: ¡las bolsas de los clientes no se tocan más!»' },
+        { side: 'left', speaker: hero.name, text: '«Trato hecho, José. Ahí te las dejo todas colocaditas.»' },
+        { side: 'right', speaker: 'JOSÉ ALMACÉN', text: '«¡Y sube ya al Muro Martini! Se oyen chispazos y a Matt gritando con los cables de la mesa del DJ.»' },
+      ],
+    },
     {
       id: 'matt',
       name: 'MATT CORREA',
@@ -764,8 +815,6 @@
   });
   loadImg('stage_fachada', 'assets/stage_fachada.jpg');
   loadImg('stage_fachada_port', 'assets/stage_fachada_port.jpg');
-  loadImg('stage_almacen', 'assets/stage_almacen.jpg');
-  loadImg('stage_almacen_port', 'assets/stage_almacen_port.jpg');
   ['enrico', 'jose', 'jose_almacen', 'matt', 'davide', 'blas'].forEach((id) => loadImg('cine_' + id, `assets/cine_${id}_ecu.jpg`));
   loadImg('p_jose_almacen', 'assets/p_jose_almacen.jpg');
   FIGHTERS.forEach((f) => {
@@ -1577,9 +1626,9 @@
       if (i === 1) return 'wide_establish';
       if (i === 2) return 'ecu_right';
       if (i === 3) return 'ecu_left';
-      if (i === 4) return lt < 1.35 ? 'detail_almacen_sparks' : 'two_shot_tension';
-      if (i === 5) return 'ecu_right';
-      return 'ecu_left';
+      if (i === 4) return 'ecu_right';
+      if (i === 5) return 'two_shot_tension';
+      return 'ecu_right';
     }
 
     if (p === 'talk') {
@@ -1738,8 +1787,8 @@
       cutState.phase = 'davide_talk';
       cutState.lines = cutState.davideLines;
       cutState.idx = 0;
-      document.getElementById('cut-chapter').textContent = 'CAP. 2 · DAVIDE APOZA';
-      showCutTitleCard('CAPÍTULO II', 'HUELGA EN ITALIA');
+      document.getElementById('cut-chapter').textContent = 'CAP. 3 · DAVIDE APOZA';
+      showCutTitleCard('CAPÍTULO III', 'HUELGA EN ITALIA');
       renderCutLine();
       return;
     }
@@ -1747,8 +1796,8 @@
       cutState.phase = 'blas_talk';
       cutState.lines = cutState.blasLines;
       cutState.idx = 0;
-      document.getElementById('cut-chapter').textContent = 'CAP. 3 · BLAS · LA DIAPO';
-      showCutTitleCard('CAPÍTULO III', 'LA DIAPO IMPERDONABLE');
+      document.getElementById('cut-chapter').textContent = 'CAP. 4 · BLAS · LA DIAPO';
+      showCutTitleCard('CAPÍTULO IV', 'LA DIAPO IMPERDONABLE');
       renderCutLine();
       return;
     }
@@ -1775,10 +1824,11 @@
       document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
       audio.sfxSelect();
     } else if (cutState.phase === 'jose_talk') {
-      cutState.phase = 'jose_exit';
-      cutState.exitT = 0;
+      cutState.phase = 'ignition';
+      cutState.ignT = 0;
       document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
-      audio.sfxSelect();
+      showMangaClash();
+      audio.sfxBoom();
     } else if (cutState.phase === 'davide_apology') {
       cutState.phase = 'davide_exit';
       cutState.exitT = 0;
@@ -1851,33 +1901,25 @@
     accent: '#38bdf8',
   };
 
-  function startJoseAlmacenCutscene(hero, onDone) {
+  function startJoseAlmacenCutscene(hero, enemy, onDone) {
     audio.ensure();
     hideMangaClash();
-    document.getElementById('cut-chapter').textContent = 'PRÓLOGO · JOSÉ ALMACÉN';
-    const lines = [
-      { side: 'narrator', speaker: 'PUERTO BANÚS · DOLCE & GABBANA', text: 'Atardece frente a la fachada de Dolce & Gabbana y Martini Bar en Puerto Banús. Arranca otro turno…' },
-      { side: 'narrator', speaker: 'EL ALMACÉN', text: 'Entras por detrás directo al almacén, donde José te espera entre las estanterías.' },
-      { side: 'right', speaker: 'JOSÉ ALMACÉN', text: `«¡Ey, ${hero.name}! Pasa pal almacén, máquina. Ya tenemos las camisas, las cajas y todo listo para abrir.»` },
-      { side: 'left', speaker: hero.name, text: '«Buenas, José. ¿Cómo va todo por aquí? Hoy toca abrir terraza a lo grande.»' },
-      { side: 'right', speaker: 'JOSÉ ALMACÉN', fx: 'shake', text: '«Aquí todo cuadrao… menos arriba en el muro, que se oyen chispazos en la mesa del DJ.»' },
-      { side: 'right', speaker: 'JOSÉ ALMACÉN', fx: 'flash', text: '«¡Sube antes de que Matt se suba por las paredes! Yo me quedo controlando el almacén.»' },
-      { side: 'left', speaker: hero.name, text: '«Voy para el Muro Martini. ¡Luego bajo a verte por el almacén!»' },
-    ];
+    document.getElementById('cut-chapter').textContent = 'CAP. 1 · JOSÉ ALMACÉN';
     cutState = Object.assign(makeCutStateBase('jose_almacen', hero, onDone), {
-      jose: JOSE_ALMACEN,
-      lines,
+      jose: enemy,
+      enemy,
+      lines: enemy.introLines(hero),
       phase: 'jose_talk',
     });
     setScreen('cutscene');
     renderCutLine();
-    showCutTitleCard('PRÓLOGO', 'EL ALMACÉN DE MARTINI');
+    showCutTitleCard('CAPÍTULO I', 'LAS BOLSAS DE CLIENTES');
   }
 
   function startMattCutscene(hero, enemy, onDone) {
     audio.ensure();
     hideMangaClash();
-    document.getElementById('cut-chapter').textContent = `CAP. 1 · ${enemy.name}`;
+    document.getElementById('cut-chapter').textContent = `CAP. 2 · ${enemy.name}`;
     cutState = Object.assign(makeCutStateBase('matt_intro', hero, onDone), {
       enemy,
       lines: enemy.introLines(hero),
@@ -1885,13 +1927,13 @@
     });
     setScreen('cutscene');
     renderCutLine();
-    showCutTitleCard('CAPÍTULO I', 'LOS CABLES DEL DISYOKEI');
+    showCutTitleCard('CAPÍTULO II', 'LOS CABLES DEL DISYOKEI');
   }
 
   function startMattToDavideCutscene(hero, matt, davide, onDone) {
     audio.ensure();
     hideMangaClash();
-    document.getElementById('cut-chapter').textContent = 'CAP. 1 · COCACOLINCHI';
+    document.getElementById('cut-chapter').textContent = 'CAP. 2 · COCACOLINCHI';
     cutState = Object.assign(makeCutStateBase('matt_to_davide', hero, onDone), {
       enemy: matt,
       davide,
@@ -1906,7 +1948,7 @@
   function startDavideToBlasCutscene(hero, davide, blas, onDone) {
     audio.ensure();
     hideMangaClash();
-    document.getElementById('cut-chapter').textContent = 'CAP. 2 · ¡CIAO, €999!';
+    document.getElementById('cut-chapter').textContent = 'CAP. 3 · ¡CIAO, €999!';
     cutState = Object.assign(makeCutStateBase('davide_to_blas', hero, onDone), {
       davide,
       blas,
@@ -2135,7 +2177,10 @@
   }
 
   function drawAnimeAlmacenBackdrop(ctx, cW, cH, isPort, t, dimAmt = 0, sparksOn = false) {
-    drawAnimeBackdrop(ctx, 'stage_almacen', cW, cH, isPort, 1.0, 0, 0, dimAmt);
+    // True cozy human-scale crop so Compactus racks (~2.0m) & shirts match standing adult height!
+    const z = isPort ? 1.18 : 1.08;
+    const py = isPort ? cH * 0.03 : 0;
+    drawAnimeBackdrop(ctx, 'stage_almacen', cW, cH, isPort, z, 0, py, dimAmt);
     if (sparksOn && Math.sin(t * 28) > -0.15) {
       const sx = cW * (isPort ? 0.74 : 0.455);
       const sy = cH * (isPort ? 0.46 : 0.48) + Math.sin(t * 17) * 10;
@@ -2490,11 +2535,15 @@
       const shouting = !!(cutState.speedFlash > 0);
       let drewCine = false;
       if (isAlmacen) {
-        if (speaker) {
-          drewCine = drawFullScreenCinemaCloseup(cutCtx, speaker.id, cW, cH, isPort, cutState.lineT, t, shouting);
-        }
-        if (!drewCine && speaker) {
-          drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0.26, false);
+        if (speaker && speaker.id === 'jose_almacen') {
+          drewCine = drawFullScreenCinemaCloseup(cutCtx, 'jose_almacen', cW, cH, isPort, cutState.lineT, t, shouting);
+        } else if (speaker) {
+          // ALWAYS keep protagonist INSIDE the real human-scale almacén (never jump outside to El Muro!)
+          cutCtx.save();
+          cutCtx.filter = 'blur(4px) brightness(0.84)';
+          drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0.08, false);
+          cutCtx.filter = 'none';
+          cutCtx.restore();
           drewCine = drawFullScreenSpriteCloseup(cutCtx, speaker.id, cW, cH, isPort, cutState.lineT, t, shouting);
         }
       } else {
@@ -2505,8 +2554,8 @@
         const duskDim = rvId === 'matt' ? 0.14 : 0;
         if (isAlmacen) drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0, false);
         else drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
-        const floorY = isPort ? (isAlmacen ? cH * 0.75 : cH * 0.665) : (isAlmacen ? H * 0.78 : H * 0.86);
-        const spH = isPort ? 268 : 288;
+        const floorY = isPort ? (isAlmacen ? cH * 0.77 : cH * 0.665) : (isAlmacen ? H * 0.80 : H * 0.86);
+        const spH = isPort ? (isAlmacen ? 440 : 268) : (isAlmacen ? 385 : 288);
         const heroX = rvId === 'matt' ? (isPort ? cW * 0.20 : W * 0.24) : (isPort ? cW * 0.24 : W * 0.30);
         const rvX = rvId === 'matt' ? (isPort ? cW * 0.50 : W * 0.51) : (isPort ? cW * 0.68 : W * 0.64);
         const breathe = 1 + Math.sin(t * 2.4) * 0.012;
@@ -2525,11 +2574,11 @@
       else drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
 
       // Anchor soles & booth base squarely on the real floor plane!
-      const floorY = isPort ? (isAlmacen ? cH * 0.75 : cH * 0.665) : (isAlmacen ? H * 0.78 : H * 0.86);
-      const spH = isPort ? 268 : (isAlmacen ? 268 : 288);
+      const floorY = isPort ? (isAlmacen ? cH * 0.77 : cH * 0.665) : (isAlmacen ? H * 0.80 : H * 0.86);
+      const spH = isPort ? (isAlmacen ? 440 : 268) : (isAlmacen ? 385 : 288);
       const isSoloJose = false;
       const baseHeroX = isAlmacen
-        ? (isPort ? cW * 0.40 : W * 0.34)
+        ? (isPort ? cW * 0.30 : W * 0.34)
         : rvId === 'matt'
         ? (isPort ? cW * 0.20 : W * 0.24)
         : (isPort ? cW * 0.24 : W * 0.30);
@@ -2539,7 +2588,7 @@
       const rvX = shot === 'wide_exit'
         ? (isPort ? cW * 0.52 + cutState.exitT * cW * 0.6 : W * 0.52 + cutState.exitT * 520)
         : isAlmacen
-        ? (isPort ? cW * 0.68 : W * 0.55)
+        ? (isPort ? cW * 0.69 : W * 0.62)
         : rvId === 'matt'
         ? (isPort ? cW * 0.50 : W * 0.51)
         : (isPort ? cW * 0.68 : W * 0.64);
@@ -2599,14 +2648,11 @@
   function showCampaignIntro(onDone) {
     const hero = FIGHTERS[state.p1Idx];
     const enemy = CAMPAIGN_ENEMIES[state.campaignIdx] || CAMPAIGN_ENEMIES[0];
+    if (enemy.id === 'jose_almacen') {
+      startJoseAlmacenCutscene(hero, enemy, onDone);
+      return;
+    }
     if (enemy.id === 'matt') {
-      if (state.campaignIdx === 0 && !state._almacenDone) {
-        state._almacenDone = true;
-        startJoseAlmacenCutscene(hero, () => {
-          startMattCutscene(hero, enemy, onDone);
-        });
-        return;
-      }
       startMattCutscene(hero, enemy, onDone);
       return;
     }
@@ -2951,6 +2997,10 @@
       f.move = { kind: 'blas_sp1', dur: 0.4, spawned: false };
       f.stateTimer = 0.4;
       addPopup(f.x, f.y - 206, '¡LA DIAPO!', '#38bdf8', 28);
+    } else if (f.def.id === 'jose_almacen') {
+      f.move = { kind: 'ja_sp1', dur: 0.4, spawned: false };
+      f.stateTimer = 0.4;
+      addPopup(f.x, f.y - 206, '¡LAS BOLSAS!', '#facc15', 28);
     }
   }
 
@@ -3051,6 +3101,9 @@
       f.stateTimer = 0.94;
     } else if (f.def.id === 'blas') {
       f.move = { kind: 'blas_super', dur: 0.95, spawned: false };
+      f.stateTimer = 0.95;
+    } else if (f.def.id === 'jose_almacen') {
+      f.move = { kind: 'ja_super', dur: 0.95, spawned: false };
       f.stateTimer = 0.95;
     }
   }
@@ -4091,10 +4144,66 @@
         life: 2.25,
         rot: 0,
       });
+    } else if (m.kind === 'ja_sp1' && !m.spawned && elapsed >= 0.1) {
+      m.spawned = true;
+      audio.sfxThrow();
+      spawnBurst(f.x + f.facing * 56, f.y - 135, '#facc15', 10, 200, 'spark');
+      match.projectiles.push({
+        type: 'bolsa',
+        owner: f.side,
+        x: f.x + f.facing * 68,
+        y: f.y - 135,
+        vx: f.facing * 700,
+        vy: -110,
+        gravity: 260,
+        r: 28,
+        dmg: 86,
+        knock: 260,
+        pop: -130,
+        life: 1.9,
+        rot: 0,
+      });
+    } else if (m.kind === 'ja_super' && !m.spawned && elapsed >= 0.22) {
+      m.spawned = true;
+      audio.sfxBoom();
+      match.shake = 20;
+      spawnBurst(f.x + f.facing * 72, f.y - 135, '#facc15', 22, 340, 'confetti');
+      addPopup(f.x + f.facing * 60, f.y - 246, '¡¡NO LAS COJAS MÁS!!', '#fde047', 34);
+      match.projectiles.push({
+        type: 'bolsa_super',
+        owner: f.side,
+        x: f.x + f.facing * 120,
+        y: f.y - 130,
+        vx: f.facing * 780,
+        vy: 0,
+        gravity: 0,
+        r: 86,
+        dmg: 285,
+        knock: 640,
+        pop: -490,
+        life: 2.2,
+        rot: 0,
+        unblockable: true,
+      });
+      match.projectiles.push({
+        type: 'bolsa',
+        owner: f.side,
+        x: f.x + f.facing * 42,
+        y: f.y - 216,
+        vx: f.facing * 880,
+        vy: -30,
+        gravity: 110,
+        r: 26,
+        dmg: 48,
+        knock: 150,
+        pop: -110,
+        life: 2.1,
+        rot: 0,
+      });
     }
   }
 
-  const isSuperProj = (pr) => !!pr.unblockable || pr.type.includes('super') || pr.type === 'aguinchi' || pr.type === 'davide_horse' || pr.type === 'blas_super_diapo';
+  const isSuperProj = (pr) => !!pr.unblockable || pr.type.includes('super') || pr.type === 'aguinchi' || pr.type === 'davide_horse' || pr.type === 'blas_super_diapo' || pr.type === 'bolsa_super';
 
   function updateProjectiles(dt) {
     // 1. Special vs Special Projectile CLASH / COUNTER!
@@ -4331,6 +4440,18 @@
       state.campaignStats.totalDmg += winner.totalDmg;
       state.campaignStats.maxCombo = Math.max(state.campaignStats.maxCombo, winner.maxCombo);
       const nextIdx = state.campaignIdx + 1;
+      if (loser.def.id === 'jose_almacen' && CAMPAIGN_ENEMIES[nextIdx]?.id === 'matt') {
+        const matt = CAMPAIGN_ENEMIES[nextIdx];
+        showCampaignOutro(winner, loser.def, () => {
+          state.campaignIdx = nextIdx;
+          state.stageIdx = matt.stageIdx ?? 0;
+          state.cpuIdx = matt.cpuLevel ?? 0;
+          if (els.lblCpu) els.lblCpu.textContent = CPU_LEVELS[state.cpuIdx];
+          applyStageBackdrops();
+          startMattCutscene(winner.def, matt, showVsIntro);
+        });
+        return;
+      }
       if (loser.def.id === 'matt' && CAMPAIGN_ENEMIES[nextIdx]?.id === 'davide') {
         const davide = CAMPAIGN_ENEMIES[nextIdx];
         startMattToDavideCutscene(winner.def, loser.def, davide, () => {
@@ -5299,6 +5420,17 @@
       ctx.textAlign = 'center';
       ctx.strokeText('«¿QUÉ QUERÉIS DE TOMAR? · ¡€999!»', W * 0.5, 456);
       ctx.fillText('«¿QUÉ QUERÉIS DE TOMAR? · ¡€999!»', W * 0.5, 456);
+    } else if (owner.def.id === 'jose_almacen') {
+      const ag = ctx.createLinearGradient(0, 60, 0, 550);
+      ag.addColorStop(0, '#18181b');
+      ag.addColorStop(0.55, '#78350f');
+      ag.addColorStop(1, '#facc15');
+      ctx.fillStyle = ag;
+      ctx.fillRect(0, 60, W, 500);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      for (let i = 0; i < 8; i++) {
+        ctx.fillRect(((progress * 3800 + i * 280) % (W + 400)) - 200, 120 + i * 44, 240, 4);
+      }
     } else if (owner.def.id === 'blas') {
       // Crisp blue-gold food-safety projector slide cut-in with allergen shield grid!
       const bg = ctx.createLinearGradient(0, 60, W, 550);
@@ -6361,40 +6493,40 @@
     if ((_esc === 'jose' || _esc === 'almacen') && CAMPAIGN_ENEMIES.length >= 1) {
       state.mode = 'campaign';
       state.campaignIdx = 0;
-      state._almacenDone = true;
-      state.stageIdx = CAMPAIGN_ENEMIES[0].stageIdx ?? 0;
+      state.stageIdx = CAMPAIGN_ENEMIES[0].stageIdx ?? 3;
       state.cpuIdx = CAMPAIGN_ENEMIES[0].cpuLevel ?? 0;
       if (els.lblCpu) els.lblCpu.textContent = CPU_LEVELS[state.cpuIdx];
       applyStageBackdrops();
       setTimeout(() => {
         const hero = FIGHTERS[state.p1Idx];
-        startJoseAlmacenCutscene(hero, () => {
-          startMattCutscene(hero, CAMPAIGN_ENEMIES[0], showVsIntro);
-        });
+        startJoseAlmacenCutscene(hero, CAMPAIGN_ENEMIES[0], showVsIntro);
       }, 120);
-    } else if (_esc === 'davide' && CAMPAIGN_ENEMIES.length >= 2) {
-      state.mode = 'campaign';
-      state.campaignIdx = 0;
-      state.stageIdx = 2;
-      applyStageBackdrops();
-      setTimeout(() => {
-        startMattToDavideCutscene(FIGHTERS[state.p1Idx], CAMPAIGN_ENEMIES[0], CAMPAIGN_ENEMIES[1], () => {
-          state.campaignIdx = 1;
-          state.stageIdx = CAMPAIGN_ENEMIES[1].stageIdx ?? 1;
-          applyStageBackdrops();
-          showVsIntro();
-        });
-      }, 120);
-    } else if (_esc === 'blas' && CAMPAIGN_ENEMIES.length >= 3) {
+    } else if (_esc === 'davide' && CAMPAIGN_ENEMIES.length >= 3) {
       state.mode = 'campaign';
       state.campaignIdx = 1;
       state.stageIdx = 0;
       applyStageBackdrops();
       setTimeout(() => {
-        startDavideToBlasCutscene(FIGHTERS[state.p1Idx], CAMPAIGN_ENEMIES[1], CAMPAIGN_ENEMIES[2], () => {
+        startMattToDavideCutscene(FIGHTERS[state.p1Idx], CAMPAIGN_ENEMIES[1], CAMPAIGN_ENEMIES[2], () => {
           state.campaignIdx = 2;
-          state.stageIdx = CAMPAIGN_ENEMIES[2].stageIdx ?? 0;
-          state.cpuIdx = CAMPAIGN_ENEMIES[2].cpuLevel ?? 2;
+          state.stageIdx = CAMPAIGN_ENEMIES[2].stageIdx ?? 1;
+          state.cpuIdx = CAMPAIGN_ENEMIES[2].cpuLevel ?? 1;
+          if (els.lblCpu) els.lblCpu.textContent = CPU_LEVELS[state.cpuIdx];
+          applyStageBackdrops();
+          showVsIntro();
+        });
+      }, 120);
+    } else if (_esc === 'blas' && CAMPAIGN_ENEMIES.length >= 4) {
+      state.mode = 'campaign';
+      state.campaignIdx = 2;
+      state.stageIdx = 0;
+      applyStageBackdrops();
+      setTimeout(() => {
+        startDavideToBlasCutscene(FIGHTERS[state.p1Idx], CAMPAIGN_ENEMIES[2], CAMPAIGN_ENEMIES[3], () => {
+          state.campaignIdx = 3;
+          state.stageIdx = CAMPAIGN_ENEMIES[3].stageIdx ?? 0;
+          state.cpuIdx = CAMPAIGN_ENEMIES[3].cpuLevel ?? 2;
+          if (els.lblCpu) els.lblCpu.textContent = CPU_LEVELS[state.cpuIdx];
           applyStageBackdrops();
           showVsIntro();
         });

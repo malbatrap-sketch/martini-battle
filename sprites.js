@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=54';
+  const ASSET_VER = '?v=55';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -53,7 +53,7 @@
     const im = getBodyImg(f);
 
     // Proportions matched to IMG_4903.jpeg (tall, crisp, unmistakably recognizable!)
-    const baseH = id === 'vanessa' ? 278 : id === 'enrico' || id === 'matt' ? 276 : id === 'davide' || id === 'blas' ? 274 : id === 'mark' ? 272 : id === 'jose' ? 270 : id === 'andrea' ? 268 : id === 'sergio' || id === 'driss' ? 266 : 262;
+    const baseH = id === 'vanessa' ? 278 : id === 'enrico' || id === 'matt' ? 276 : id === 'davide' || id === 'blas' || id === 'jose_almacen' ? 274 : id === 'mark' ? 272 : id === 'jose' ? 270 : id === 'andrea' ? 268 : id === 'sergio' || id === 'driss' ? 266 : 262;
     const aspect = im ? im.naturalWidth / im.naturalHeight : 0.66;
     const drawW = baseH * aspect;
     const drawH = baseH;
@@ -1279,6 +1279,70 @@
       ctx.font = 'italic 900 28px Impact, "Arial Black", sans-serif';
       ctx.strokeText('¡VAMOS A VER LA DIAPO!', 0, -96);
       ctx.fillText('¡VAMOS A VER LA DIAPO!', 0, -96);
+    } else if (pr.type === 'bolsa') {
+      // Sleek black luxury customer shopping bag spinning through the warehouse!
+      ctx.rotate(pr.rot || 0);
+      // Twisted rope handles
+      ctx.strokeStyle = '#e5e7eb';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(0, -18, 10, Math.PI, 0, false); ctx.stroke();
+      // Bag body
+      ctx.fillStyle = '#111114';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.roundRect(-20, -18, 40, 42, 3); ctx.fill(); ctx.stroke();
+      // Subtle highlight fold
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(-16, -14, 10, 34);
+      // Gold CLIENTES tag
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 8px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('D&G', 0, 2);
+      ctx.fillStyle = '#ef4444';
+      ctx.font = '900 6.5px "Segoe UI", sans-serif';
+      ctx.fillText('CLIENTES', 0, 12);
+    } else if (pr.type === 'bolsa_super') {
+      // José Almacén SUPER: GIANT black luxury customer bag ("¡NO LAS COJAS MÁS!")
+      const pulse = 1 + Math.sin(pr.life * 22) * 0.05;
+      ctx.scale(pulse, pulse);
+      const sg = ctx.createRadialGradient(0, 0, 18, 0, 0, 165);
+      sg.addColorStop(0, 'rgba(250, 204, 21, 0.85)');
+      sg.addColorStop(0.55, 'rgba(239, 68, 68, 0.45)');
+      sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(0, 0, 165, 0, Math.PI * 2); ctx.fill();
+      ctx.rotate(Math.sin(pr.life * 16) * 0.14);
+      // Giant rope handles
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(0, -56, 30, Math.PI, 0, false); ctx.stroke();
+      // Giant luxury black bag
+      ctx.fillStyle = '#09090b';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.roundRect(-64, -56, 128, 126, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fillRect(-52, -48, 28, 108);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'italic 900 32px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('D&G', 0, -10);
+      // Red stamp across bag
+      ctx.save();
+      ctx.rotate(-0.14);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.94)';
+      ctx.strokeStyle = '#09060f'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(-84, 14, 168, 36, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'italic 900 20px Impact, "Arial Black", sans-serif';
+      ctx.fillText('SOLO CLIENTES', 0, 32, 154);
+      ctx.restore();
+      // Floating banner
+      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#09060f'; ctx.lineWidth = 6;
+      ctx.font = 'italic 900 26px Impact, "Arial Black", sans-serif';
+      ctx.strokeText('¡NO LAS COJAS MÁS!', 0, -88);
+      ctx.fillText('¡NO LAS COJAS MÁS!', 0, -88);
     }
 
     ctx.restore();
