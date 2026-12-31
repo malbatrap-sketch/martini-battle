@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=47';
+  const ASSET_VER = '?v=48';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -292,13 +292,13 @@
     {
       id: 'matt',
       name: 'MATT CORREA',
-      role: 'EL DISYOKEI · NOCHE BANÚS',
+      role: 'EL DISYOKEI · MURO MARTINI',
       portrait: 'assets/p_matt.jpg',
       head: 'assets/h_matt.png',
       accent: '#38bdf8',
       accent2: '#facc15',
       isCampaignEnemy: true,
-      stageIdx: 2, // Noche en Banús (DJ booth!)
+      stageIdx: 0, // El Muro Martini (cronológico!)
       cpuLevel: 0,
       stats: { vel: 2, fue: 2, alc: 4, def: 2 },
       speed: 285,
@@ -2145,13 +2145,19 @@
     const im = window.PixelSprites?.getSpriteImg?.(fighterId);
     const w = im && im.naturalWidth > 0 ? h * (im.naturalWidth / im.naturalHeight) : h * 0.56;
     ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.beginPath(); ctx.ellipse(x, floorY + 4, w * 0.42, 14, 0, 0, Math.PI * 2); ctx.fill();
+    // Tight grounded contact shadow hugging the soles directly on floorY (zero floating!)
+    const sh = ctx.createRadialGradient(x, floorY - 3, 4, x, floorY - 3, w * 0.42);
+    sh.addColorStop(0, 'rgba(0,0,0,0.56)');
+    sh.addColorStop(0.65, 'rgba(0,0,0,0.28)');
+    sh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sh;
+    ctx.beginPath(); ctx.ellipse(x, floorY - 3, w * 0.42, 10, 0, 0, Math.PI * 2); ctx.fill();
+    // Subtle anchor so feet ALWAYS stay planted flush on floorY (breath only expands upward!)
     ctx.translate(x, floorY + bob);
     ctx.rotate(tilt);
     ctx.scale(flip ? -1 : 1, breath);
     if (im && im.complete && im.naturalWidth > 0) {
-      ctx.drawImage(im, -w * 0.5, -h, w, h);
+      ctx.drawImage(im, -w * 0.5, -h + 4, w, h);
     }
     ctx.restore();
   }
@@ -2249,7 +2255,7 @@
 
     const rv = getActiveCutRival() || cutState.enemy;
     const rvId = rv?.id || 'matt';
-    const stageKey = rvId === 'blas' ? 'stage_muro' : rvId === 'davide' ? 'stage_mar' : 'stage_night';
+    const stageKey = rvId === 'davide' ? 'stage_mar' : 'stage_muro';
     const shot = getAnimeShotForState();
     if (shot !== cutState.lastShot) {
       cutState.lastShot = shot;
@@ -2263,15 +2269,11 @@
     cutCtx.translate(shkX, shkY);
 
     if (shot === 'detail_booth') {
-      // Dramatic low-angle close-up insert across the white front-facing DG DJ booth!
-      const push = 1.06 + Math.min(0.16, cutState.lineT * 0.14);
-      drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, push, -40, 0, 0.34);
-      cutCtx.save();
-      cutCtx.translate(cW * 0.5, cH * 0.52);
-      cutCtx.rotate(-0.04);
-      drawAnimeBooth(cutCtx, 0, isPort ? 165 : 175, isPort ? 520 : 540, t, true);
-      cutCtx.restore();
-      drawAnimeSpeedLines(cutCtx, cW, cH, t, 0.4, '#fde047');
+      // Firmly grounded flat close-up on the white DG DJ booth sitting STILL on El Muro Martini's floor!
+      drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, 0.22);
+      const bFloorY = isPort ? cH * 0.665 : H * 0.86;
+      drawAnimeBooth(cutCtx, cW * 0.5, bFloorY, isPort ? 440 : 480, t, true);
+      drawAnimeSpeedLines(cutCtx, cW, cH, t, 0.32, '#fde047');
     } else if (shot === 'detail_bell') {
       // Dramatic doorbell shockwave insert!
       drawAnimeBackdrop(cutCtx, 'stage_mar', cW, cH, isPort, 1.08 + Math.sin(t * 2) * 0.03, 0, 0, 0.25);
@@ -2398,23 +2400,30 @@
       }
     } else {
       // WIDE ESTABLISHING / TWO-SHOT TENSION / CALM / TRANSITIONS
-      const push = 1.02 + Math.min(0.08, cutState.lineT * 0.025);
-      drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, push, Math.sin(t * 0.5) * 14, 0, shot === 'two_shot_tension' ? 0.14 : 0);
+      // Stationary locked backdrop so characters & DJ booth stay FIRMLY PLANTED in the exact same spot!
+      const duskDim = rvId === 'matt' ? 0.14 : (shot === 'two_shot_tension' ? 0.12 : 0);
+      drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
 
-      const floorY = isPort ? cH * 0.61 : H * 0.84;
-      const spH = isPort ? 278 : 292;
-      const heroX = isPort ? cW * 0.24 : W * 0.30;
+      // Anchor soles & booth base squarely on the real trencadís floor plane!
+      const floorY = isPort ? cH * 0.665 : H * 0.86;
+      const spH = isPort ? 268 : 288;
+      const heroX = rvId === 'matt'
+        ? (isPort ? cW * 0.20 : W * 0.24)
+        : (isPort ? cW * 0.24 : W * 0.30);
       const rvX = shot === 'wide_exit'
-        ? (isPort ? cW * 0.58 + cutState.exitT * cW * 0.6 : W * 0.58 + cutState.exitT * 520)
+        ? (isPort ? cW * 0.52 + cutState.exitT * cW * 0.6 : W * 0.52 + cutState.exitT * 520)
+        : rvId === 'matt'
+        ? (isPort ? cW * 0.50 : W * 0.51)
         : (isPort ? cW * 0.68 : W * 0.64);
-      const breathe = 1 + Math.sin(t * 2.5) * 0.015;
-      const bob = shot === 'wide_exit' ? Math.abs(Math.sin(t * 12)) * -12 : Math.sin(t * 2.8) * 3;
+      const breathe = 1 + Math.sin(t * 2.4) * 0.012;
+      const walkBob = shot === 'wide_exit' ? Math.abs(Math.sin(t * 12)) * -10 : 0;
 
+      // Draw stationary white DG DJ booth cleanly to the RIGHT of Matt (zero overlap, same floorY!)
       if (rvId === 'matt') {
-        drawAnimeBooth(cutCtx, isPort ? cW * 0.84 : W * 0.80, floorY + 2, isPort ? 210 : 258, t, shot === 'two_shot_tension');
+        drawAnimeBooth(cutCtx, isPort ? cW * 0.82 : W * 0.81, floorY, isPort ? 188 : 246, t, shot === 'two_shot_tension');
       }
-      drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, shot !== 'wide_exit', bob, 0, breathe);
-      drawSpriteFull(cutCtx, cutState.hero.id, heroX, floorY, spH, false, Math.sin(t * 2.6 + 1) * 3, shot === 'two_shot_tension' ? 0.03 : 0, breathe);
+      drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, shot !== 'wide_exit', walkBob, 0, breathe);
+      drawSpriteFull(cutCtx, cutState.hero.id, heroX, floorY, spH, false, 0, shot === 'two_shot_tension' ? 0.025 : 0, breathe);
 
       if (shot === 'two_shot_tension' && rvId === 'matt') {
         drawAnimeAngerVein(cutCtx, rvX - 38, floorY - spH - 12, 1.0, t);
