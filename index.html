@@ -14,7 +14,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="styles.css?v=43" />
+  <link rel="stylesheet" href="styles.css?v=44" />
 </head>
 <body>
   <div id="app">
@@ -369,7 +369,7 @@
 
         <!-- Controls Ticker -->
         <div id="controls-ticker" class="controls-ticker">
-          <span><strong>J1:</strong> WASD Mover · F Puño · G Patada · H Especial · E Cubrir · R SÚPER</span>
+          <span><strong>J1:</strong> WASD Mover (Atrás=Cubrir) · □/F Puño · ✕/G Patada · ○/H Especial · △/R SÚPER</span>
           <span class="sep">|</span>
           <span><strong>J2:</strong> Flechas · J Puño · K Patada · L Especial · U Cubrir · I SÚPER</span>
         </div>
@@ -421,7 +421,7 @@
               <h4>TECLADO · JUGADOR 1</h4>
               <ul>
                 <li><span>Mover / Saltar / Agacharse</span><kbd>W A S D</kbd></li>
-                <li><span>Cubrirse / Bloquear</span><kbd>Mantener E o atrás</kbd></li>
+                <li><span>Cubrirse / Bloquear (Tekken)</span><kbd>Mantener atrás (A/D)</kbd></li>
                 <li><span>Puñetazo</span><kbd>F</kbd></li>
                 <li><span>Patada</span><kbd>G</kbd></li>
                 <li><span>Especial</span><kbd>H</kbd></li>
@@ -432,7 +432,7 @@
               <h4>TECLADO · JUGADOR 2 (LOCAL)</h4>
               <ul>
                 <li><span>Mover / Saltar / Agacharse</span><kbd>↑ ← ↓ →</kbd></li>
-                <li><span>Cubrirse / Bloquear</span><kbd>Mantener U o atrás</kbd></li>
+                <li><span>Cubrirse / Bloquear (Tekken)</span><kbd>Mantener atrás (←/→)</kbd></li>
                 <li><span>Puñetazo</span><kbd>J</kbd></li>
                 <li><span>Patada</span><kbd>K</kbd></li>
                 <li><span>Especial</span><kbd>L</kbd></li>
@@ -450,45 +450,37 @@
       <input id="photo-upload" type="file" accept="image/*" class="hidden" />
     </main>
 
-    <!-- PlayStation Style Touch Controller Deck (D-Pad + Center SÚPER + △ ○ ✕ □ Diamond!) -->
-    <div id="touch-layer" class="touch-layer ps-deck hidden" aria-label="Controles táctiles estilo PlayStation">
+    <!-- PlayStation / Tekken Style Touch Deck (Back = Block · NO center button · △ SÚPER · ○ ESP · ✕ PATADA · □ PUÑO) -->
+    <div id="touch-layer" class="touch-layer ps-deck ps-tekken hidden" aria-label="Controles táctiles estilo PlayStation">
       <div class="dpad ps-dpad">
         <button data-key="KeyW" class="t-btn t-dir t-up" type="button" aria-label="Arriba">▲</button>
-        <button data-key="KeyA" class="t-btn t-dir t-left" type="button" aria-label="Izquierda">◀</button>
+        <button data-key="KeyA" class="t-btn t-dir t-left" type="button" aria-label="Izquierda / Atrás (Cubrir)">◀</button>
         <div class="dpad-center" aria-hidden="true"></div>
-        <button data-key="KeyD" class="t-btn t-dir t-right" type="button" aria-label="Derecha">▶</button>
+        <button data-key="KeyD" class="t-btn t-dir t-right" type="button" aria-label="Derecha / Atrás (Cubrir)">▶</button>
         <button data-key="KeyS" class="t-btn t-dir t-down" type="button" aria-label="Abajo">▼</button>
       </div>
-      <div class="deck-center">
-        <div class="deck-brand">MARTINI<span>PLAY</span></div>
-        <button id="btn-touch-super" data-key="KeyR" class="t-btn t-super-center" type="button" aria-label="Súper ataque">
-          <span class="sup-flame">🔥</span>
-          <span class="sup-lbl">SÚPER</span>
-          <small>[R]</small>
-        </button>
-      </div>
       <div class="action-pad ps-diamond">
-        <button id="btn-touch-sp1" data-key="KeyH" class="t-btn t-act t-ps t-tri t-sp1" type="button" aria-label="Especial">
-          <span id="lbl-touch-sp1" class="ps-sym">△</span>
-          <small id="sub-touch-sp1">ESP</small>
+        <button id="btn-touch-super" data-key="KeyR" class="t-btn t-act t-ps t-tri t-super-btn" type="button" aria-label="Súper ataque">
+          <span class="ps-sym">△</span>
+          <small>SÚPER</small>
         </button>
         <button data-key="KeyF" class="t-btn t-act t-ps t-sq t-punch" type="button" aria-label="Puñetazo">
           <span class="ps-sym">□</span>
           <small>PUÑO</small>
         </button>
-        <button data-key="KeyG" class="t-btn t-act t-ps t-cir t-kick" type="button" aria-label="Patada">
-          <span class="ps-sym">○</span>
-          <small>PATADA</small>
+        <button id="btn-touch-sp1" data-key="KeyH" class="t-btn t-act t-ps t-cir t-sp1" type="button" aria-label="Ataque especial">
+          <span id="lbl-touch-sp1" class="ps-sym">○</span>
+          <small id="sub-touch-sp1">ESP</small>
         </button>
-        <button data-key="KeyE" class="t-btn t-act t-ps t-crs t-block" type="button" aria-label="Cubrirse">
+        <button data-key="KeyG" class="t-btn t-act t-ps t-crs t-kick" type="button" aria-label="Patada">
           <span class="ps-sym">✕</span>
-          <small>CUBRIR</small>
+          <small>PATADA</small>
         </button>
       </div>
     </div>
   </div>
 
-  <script src="sprites.js?v=43"></script>
-  <script src="game.js?v=43"></script>
+  <script src="sprites.js?v=44"></script>
+  <script src="game.js?v=44"></script>
 </body>
 </html>

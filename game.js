@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=43';
+  const ASSET_VER = '?v=44';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -965,7 +965,7 @@
         </div>
         ${renderStatBars(f.stats)}
       </div>
-      <div class="fi-moves">★ <strong>[H] ${f.sp1Name}</strong> · 🛡️ <strong>[E] Cubrirse</strong><br/>${f.sp1Desc} Mantén pulsado para bloquear.</div>
+      <div class="fi-moves">★ <strong>○ [H] ${f.sp1Name}</strong> · 🛡️ <strong>Atrás = Cubrirse</strong><br/>${f.sp1Desc}</div>
       <div class="fi-super">🔥 <strong>SÚPER [R/I]: ${f.superName}</strong> — ${f.superDesc}</div>
     `;
     targetEl.querySelectorAll('.fi-arrow').forEach((btn) => {
@@ -1143,7 +1143,7 @@
         <img src="${assetUrl(f.portrait)}" alt="${f.name}" />
         <div>
           <strong>${f.name} · ${f.role}</strong>
-          <p><strong>[H]</strong> ${f.sp1Name} · 🛡️ <strong>[E]</strong> Cubrirse<br/>🔥 <strong>[R]</strong> ${f.superName}</p>
+          <p><strong>○ [H]</strong> ${f.sp1Name} · 🛡️ <strong>Atrás</strong> Cubrirse<br/><strong>△ [R]</strong> ${f.superName}</p>
         </div>
       </div>`
     ).join('');
@@ -2439,7 +2439,7 @@
     const fy = hitY ?? defender.y - 115;
 
     const isBlocking =
-      defender.state === 'block' || (defender.y >= FLOOR_Y - 1 && isHoldingBack(defender));
+      defender.state === 'block' || (defender.y >= FLOOR_Y - 14 && isHoldingBack(defender));
 
     if (isBlocking && defender.state !== 'knock') {
       // Blocking a Super attack heavily reduces damage (chip 32% = blocks 68%!)
@@ -2803,8 +2803,17 @@
                 f.vx = 0;
                 f.state = 'crouch';
               } else if (moveDir !== 0) {
-                f.vx = moveDir * f.def.speed * slowMult;
-                f.state = 'walk';
+                const holdingBack = moveDir === -f.facing;
+                const oppThreat = (opp && (opp.state === 'attack' || opp.state === 'special' || opp.state === 'super') && Math.abs(opp.x - f.x) < 260) ||
+                  match.projectiles.some((pr) => pr.owner !== f.side && Math.abs(pr.x - f.x) < 340);
+                if (holdingBack && oppThreat) {
+                  f.vx = moveDir * f.def.speed * 0.25 * slowMult;
+                  f.state = 'block';
+                  f.stateTimer = 0.1;
+                } else {
+                  f.vx = moveDir * f.def.speed * slowMult;
+                  f.state = 'walk';
+                }
               } else {
                 f.vx *= Math.pow(0.01, dt);
                 f.state = 'idle';
@@ -3895,7 +3904,7 @@
       const cooling = c1 > 0;
       els.btnTouchSp1.classList.toggle('is-cooldown', cooling);
       els.btnTouchSp1.style.setProperty('--cd-pct', `${Math.min(100, (c1 / SP_COOLDOWN) * 100)}%`);
-      els.lblTouchSp1.textContent = cooling ? `${c1.toFixed(1)}s` : '△';
+      els.lblTouchSp1.textContent = cooling ? `${c1.toFixed(1)}s` : '○';
       els.subTouchSp1.textContent = cooling ? 'RECARGA' : 'ESP';
     }
     if (els.btnTouchSuper) {

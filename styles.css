@@ -3602,3 +3602,75 @@ html, body {
   }
   .mp-speaker-img { height: 68%; top: 5%; }
 }
+
+
+/* === PLAYSTATION / TEKKEN 2-SIDE DECK (No center button · Bigger thumbs · △ SÚPER · ○ ESP · ✕ PATADA · □ PUÑO) === */
+@keyframes psTriSuperPulse {
+  0%, 100% {
+    background: linear-gradient(155deg, #fde047 0%, #f59e0b 55%, #16a34a 100%);
+    border-color: #fffbeb;
+    box-shadow: 0 4px 0 #07080e, 0 0 18px rgba(250, 204, 21, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+  }
+  50% {
+    background: linear-gradient(155deg, #fef08a 0%, #ff7b1a 48%, #dc2626 100%);
+    border-color: #ffffff;
+    box-shadow: 0 4px 0 #07080e, 0 0 32px rgba(255, 214, 70, 1), 0 0 48px rgba(52, 211, 153, 0.72), inset 0 2px 0 rgba(255, 255, 255, 0.85);
+  }
+}
+.ps-tekken {
+  justify-content: space-between !important;
+  align-items: center !important;
+}
+.ps-diamond .t-tri.is-ready {
+  animation: psTriSuperPulse 1.05s ease-in-out infinite;
+}
+.ps-diamond .t-tri.is-ready .ps-sym {
+  color: #140802;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.ps-diamond .t-tri.is-ready small {
+  color: #140802;
+  font-weight: 900;
+}
+.ps-diamond .t-cir.is-cooldown .ps-sym {
+  font-size: 13px;
+  color: #e2e8f0;
+  text-shadow: none;
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .ps-tekken {
+    padding: 16px 20px calc(20px + env(safe-area-inset-bottom)) 20px !important;
+  }
+  .ps-tekken .ps-dpad {
+    grid-template-columns: repeat(3, 50px) !important;
+    grid-template-rows: repeat(3, 50px) !important;
+  }
+  .ps-tekken .ps-diamond {
+    grid-template-columns: repeat(3, 54px) !important;
+    grid-template-rows: repeat(3, 54px) !important;
+  }
+  .ps-tekken .ps-diamond .t-ps {
+    width: 60px !important;
+    height: 60px !important;
+  }
+  .ps-tekken .ps-diamond .ps-sym {
+    font-size: 26px !important;
+  }
+  .ps-tekken .ps-diamond .t-ps small {
+    font-size: 8.5px !important;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .ps-tekken .ps-dpad {
+    grid-template-columns: repeat(3, 40px) !important;
+    grid-template-rows: repeat(3, 40px) !important;
+  }
+  .ps-tekken .ps-diamond {
+    grid-template-columns: repeat(3, 42px) !important;
+    grid-template-rows: repeat(3, 42px) !important;
+  }
+  .ps-tekken .ps-diamond .t-ps {
+    width: 46px !important;
+    height: 46px !important;
+  }
+}
