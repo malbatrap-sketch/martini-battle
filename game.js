@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=28';
+  const ASSET_VER = '?v=29';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -45,7 +45,7 @@
       id: 'night',
       name: 'NOCHE EN BANÚS',
       short: 'NOCHE BANÚS',
-      desc: 'DJ & YATES ILUMINADOS · 124 BPM',
+      desc: 'YATES & TERRAZA NOCTURNA · 124 BPM',
       img: 'assets/stage_night.jpg',
       bpm: 124,
       track: 'night',
