@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=48';
+  const ASSET_VER = '?v=49';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -761,6 +761,7 @@
     loadImg('stage_' + s.id, s.img);
     loadImg('stage_' + s.id + '_port', s.img.replace(/\.jpg$/, '_port.jpg'));
   });
+  ['enrico', 'matt', 'davide', 'blas'].forEach((id) => loadImg('cine_' + id, `assets/cine_${id}_ecu.jpg`));
   FIGHTERS.forEach((f) => {
     loadImg('p_' + f.id, f.portrait);
     loadImg('h_' + f.id, f.head);
@@ -2162,6 +2163,43 @@
     ctx.restore();
   }
 
+  function drawFullScreenCinemaCloseup(ctx, fighterId, cW, cH, isPort, lineT, t, isShouting) {
+    const im = images['cine_' + fighterId];
+    if (!im || !im.complete || im.naturalWidth <= 0) return false;
+    const zoom = 1.0 + Math.min(0.055, lineT * 0.018);
+    const breathY = Math.sin(t * 2.1) * 3;
+    ctx.save();
+    if (isPort) {
+      // Full-bleed edge-to-edge 9:16 movie close-up (NO borders, NO viñetas!)
+      const asp = im.naturalWidth / im.naturalHeight;
+      let dw = cW * zoom;
+      let dh = dw / asp;
+      if (dh < cH * zoom) {
+        dh = cH * zoom;
+        dw = dh * asp;
+      }
+      const dx = (cW - dw) * 0.5;
+      const dy = (cH - dh) * 0.42 + breathY;
+      ctx.drawImage(im, dx, dy, dw, dh);
+    } else {
+      // Wide desktop: softly blurred matching edge-to-edge backdrop + seamless vertical hero frame
+      ctx.save();
+      ctx.filter = 'blur(22px) brightness(0.55) saturate(1.18)';
+      const bgAsp = im.naturalWidth / im.naturalHeight;
+      const bgW = cW * 1.15;
+      const bgH = bgW / bgAsp;
+      ctx.drawImage(im, (cW - bgW) * 0.5, (cH - bgH) * 0.32, bgW, bgH);
+      ctx.filter = 'none';
+      ctx.restore();
+      const fh = cH * zoom;
+      const fw = fh * (im.naturalWidth / im.naturalHeight);
+      ctx.drawImage(im, (cW - fw) * 0.5, (cH - fh) * 0.34 + breathY, fw, fh);
+    }
+    if (isShouting) drawAnimeSpeedLines(ctx, cW, cH, t, 0.35, '#fff7d6');
+    ctx.restore();
+    return true;
+  }
+
   function updateAndRenderCutscene(dt) {
     if (!cutState || !cutCtx || !cutCanvas) return;
     cutState.t += dt;
@@ -2328,75 +2366,27 @@
       cutCtx.fill();
       drawAnimeDiapoPanel(cutCtx, cW * 0.5, cH * 0.41, isPort ? 590 : 660, isPort ? 370 : 390, t, stamped, cutState.stampT, showAns);
       if (stamped) drawAnimeSpeedLines(cutCtx, cW, cH, t, 0.55, '#fca5a5');
-    } else if (shot === 'ecu_left' || shot === 'ecu_right') {
-      // EXTREME FACIAL CLOSE-UP — Dynamic anime camera zoom + live lip-sync + eye-blink!
-      const isLeft = shot === 'ecu_left';
-      const who = isLeft ? cutState.hero : rv;
-      const accent = isLeft ? (cutState.hero?.accent || '#facc15') : (rv?.accent || '#38bdf8');
-      drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.18, isLeft ? 48 : -48, 0, 0.48);
-
-      // Dramatic anime glow behind speaker
-      const rg = cutCtx.createRadialGradient(cW * 0.5, cH * 0.41, 40, cW * 0.5, cH * 0.41, Math.max(cW, cH) * 0.56);
-      rg.addColorStop(0, accent + '66');
-      rg.addColorStop(1, 'rgba(0,0,0,0)');
-      cutCtx.fillStyle = rg;
-      cutCtx.fillRect(0, 0, cW, cH);
-
-      const pSize = (isPort ? 620 : 540) + Math.min(48, cutState.lineT * 20);
-      drawAnimatedAnimePortrait(
-        cutCtx,
-        who,
-        cW * 0.5,
-        cH * (isPort ? 0.42 : 0.47),
-        pSize,
-        t,
-        cutState.lipOpen,
-        blinkAmt,
-        cutState.isTalking,
-        accent,
-        isLeft
-      );
-      if (!isLeft && (cutState.idx === 1 || cutState.idx === 3 || cutState.idx === 4)) {
-        drawAnimeAngerVein(cutCtx, cW * 0.72, cH * 0.24, isPort ? 1.35 : 1.15, t);
-      }
-      if (cutState.speedFlash > 0) drawAnimeSpeedLines(cutCtx, cW, cH, t, cutState.speedFlash * 0.9, '#fff7d6');
-    } else if (shot === 'ots_left' || shot === 'ots_right') {
-      // OVER-THE-SHOULDER SHOT — blurred listener foreground + sharp speaker on rule-of-thirds!
-      const isLeft = shot === 'ots_left';
+    } else if (shot === 'ecu_left' || shot === 'ecu_right' || shot === 'ots_left' || shot === 'ots_right') {
+      // Full-bleed cinematic movie close-up (NO viñetas, NO floating bands!)
+      const isLeft = shot === 'ecu_left' || shot === 'ots_left';
       const speaker = isLeft ? cutState.hero : rv;
-      const listener = isLeft ? rv : cutState.hero;
-      const accent = isLeft ? '#facc15' : (rv?.accent || '#38bdf8');
-      drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.09, isLeft ? 34 : -34, 0, 0.22);
-
-      // Sharp active speaker framed on rule-of-thirds
-      const spSize = isPort ? 480 : 450;
-      const spX = cW * (isLeft ? 0.44 : 0.56);
-      drawAnimatedAnimePortrait(
-        cutCtx,
-        speaker,
-        spX,
-        cH * (isPort ? 0.41 : 0.45),
-        spSize,
-        t,
-        cutState.lipOpen,
-        blinkAmt,
-        cutState.isTalking,
-        accent,
-        isLeft
-      );
-
-      // Softly darkened foreground listener shoulder silhouette on opposite edge
-      const lImg = window.PixelSprites?.getSpriteImg?.(listener.id);
-      if (lImg && lImg.complete && lImg.naturalWidth > 0) {
-        const lh = isPort ? 620 : 560;
-        const lw = lh * (lImg.naturalWidth / lImg.naturalHeight);
-        cutCtx.save();
-        cutCtx.filter = 'brightness(0.18) blur(3px)';
-        cutCtx.translate(cW * (isLeft ? 0.92 : 0.08), cH * (isPort ? 0.96 : 1.06));
-        cutCtx.scale(isLeft ? -1 : 1, 1);
-        cutCtx.drawImage(lImg, -lw * 0.5, -lh, lw, lh);
-        cutCtx.filter = 'none';
-        cutCtx.restore();
+      const shouting = !!(cutState.speedFlash > 0);
+      const drewCine = speaker && drawFullScreenCinemaCloseup(cutCtx, speaker.id, cW, cH, isPort, cutState.lineT, t, shouting);
+      if (!drewCine) {
+        // Fallback for coworkers without a dedicated 9:16 close-up yet: stand cleanly on terrace floor talking!
+        const duskDim = rvId === 'matt' ? 0.14 : 0;
+        drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
+        const floorY = isPort ? cH * 0.665 : H * 0.86;
+        const spH = isPort ? 268 : 288;
+        const heroX = rvId === 'matt' ? (isPort ? cW * 0.20 : W * 0.24) : (isPort ? cW * 0.24 : W * 0.30);
+        const rvX = rvId === 'matt' ? (isPort ? cW * 0.50 : W * 0.51) : (isPort ? cW * 0.68 : W * 0.64);
+        const breathe = 1 + Math.sin(t * 2.4) * 0.012;
+        if (rvId === 'matt') drawAnimeBooth(cutCtx, isPort ? cW * 0.82 : W * 0.81, floorY, isPort ? 188 : 246, t, false);
+        drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, true, 0, 0, breathe);
+        drawSpriteFull(cutCtx, cutState.hero.id, heroX, floorY, spH, false, 0, 0, breathe);
+      }
+      if (!isLeft && rvId === 'matt' && (cutState.idx === 1 || cutState.idx === 3) && drewCine) {
+        drawAnimeAngerVein(cutCtx, cW * 0.72, cH * 0.22, isPort ? 1.25 : 1.1, t);
       }
     } else {
       // WIDE ESTABLISHING / TWO-SHOT TENSION / CALM / TRANSITIONS
