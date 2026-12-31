@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=38';
+  const ASSET_VER = '?v=39';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -299,12 +299,12 @@
       accent2: '#facc15',
       isCampaignEnemy: true,
       stageIdx: 2, // Noche en Banús (DJ booth!)
-      cpuLevel: 1,
-      stats: { vel: 3, fue: 4, alc: 5, def: 4 },
-      speed: 325,
-      maxHp: 1080,
-      dmgScale: 1.02,
-      defScale: 1.02,
+      cpuLevel: 0,
+      stats: { vel: 2, fue: 2, alc: 4, def: 2 },
+      speed: 285,
+      maxHp: 880,
+      dmgScale: 0.72,
+      defScale: 0.86,
       outfit: 'matt',
       sp1Name: 'Vinilo Disyokei',
       sp1Desc: 'Lanza un disco de vinilo clásico con onda sonora.',
@@ -371,11 +371,11 @@
       isCampaignEnemy: true,
       stageIdx: 1, // Terraza del Mar (sunny Mediterranean!)
       cpuLevel: 1,
-      stats: { vel: 4, fue: 4, alc: 4, def: 4 },
-      speed: 350,
-      maxHp: 1120,
-      dmgScale: 1.05,
-      defScale: 1.04,
+      stats: { vel: 3, fue: 3, alc: 4, def: 3 },
+      speed: 332,
+      maxHp: 1020,
+      dmgScale: 0.94,
+      defScale: 0.96,
       outfit: 'davide',
       sp1Name: 'Factura €999',
       sp1Desc: 'Lanza facturas carísimas al grito de «¡De tomar!».',
@@ -449,9 +449,9 @@
       cpuLevel: 2,
       stats: { vel: 4, fue: 4, alc: 5, def: 4 },
       speed: 358,
-      maxHp: 1180,
-      dmgScale: 1.09,
-      defScale: 1.07,
+      maxHp: 1160,
+      dmgScale: 1.08,
+      defScale: 1.06,
       outfit: 'blas',
       sp1Name: 'Vamos a ver la diapo',
       sp1Desc: 'Lanza una diapositiva de alérgenos y limpieza sellada NO CONFORME.',
@@ -2359,7 +2359,8 @@
     }
     const enemy = CAMPAIGN_ENEMIES[state.campaignIdx] || CAMPAIGN_ENEMIES[0];
     state.stageIdx = enemy.stageIdx ?? 2;
-    state.cpuIdx = enemy.cpuLevel ?? 1;
+    state.cpuIdx = enemy.cpuLevel ?? 0;
+    if (els.lblCpu) els.lblCpu.textContent = CPU_LEVELS[state.cpuIdx];
     applyStageBackdrops();
     showCampaignIntro(showVsIntro);
   }
@@ -2777,22 +2778,32 @@
     const fy = hitY ?? defender.y - 115;
 
     const isBlocking =
-      !isUnblockable &&
-      (defender.state === 'block' || (defender.y >= FLOOR_Y - 1 && isHoldingBack(defender)));
+      defender.state === 'block' || (defender.y >= FLOOR_Y - 1 && isHoldingBack(defender));
 
     if (isBlocking && defender.state !== 'knock') {
-      const chip = Math.max(4, Math.round(dmg * 0.16));
+      // Blocking a Super attack heavily reduces damage (chip 32% = blocks 68%!)
+      const rawChip = isUnblockable ? dmg * 0.32 : dmg * 0.16;
+      const chip = Math.max(
+        isUnblockable ? 14 : 4,
+        Math.round((rawChip * attacker.def.dmgScale) / defender.def.defScale)
+      );
       defender.hp = Math.max(1, defender.hp - chip);
-      defender.vx = Math.sign(defender.x - attacker.x || attacker.facing) * knockX * 0.45;
+      defender.vx = Math.sign(defender.x - attacker.x || attacker.facing) * knockX * (isUnblockable ? 0.65 : 0.45);
       defender.state = 'block';
-      defender.stateTimer = 0.16;
+      defender.stateTimer = isUnblockable ? 0.24 : 0.16;
       attacker.super = Math.min(100, attacker.super + superGain * 0.5);
-      defender.super = Math.min(100, defender.super + 5);
-      match.hitstop = 0.04;
-      match.shake = Math.max(match.shake, 4);
+      defender.super = Math.min(100, defender.super + (isUnblockable ? 10 : 5));
+      match.hitstop = isUnblockable ? 0.065 : 0.04;
+      match.shake = Math.max(match.shake, isUnblockable ? 9 : 4);
       audio.sfxBlock();
-      spawnBurst(fx, fy, '#aeefff', 8, 170);
-      addPopup(fx, fy - 42, '¡BLOQUEO!', '#9bf6ff', 18);
+      spawnBurst(fx, fy, isUnblockable ? '#fde047' : '#aeefff', isUnblockable ? 16 : 8, isUnblockable ? 250 : 170);
+      addPopup(
+        fx,
+        fy - 44,
+        isUnblockable ? `🛡️ -${chip} (BLOQ.)` : `🛡️ ¡BLOQUEO!`,
+        isUnblockable ? '#fde047' : '#9bf6ff',
+        isUnblockable ? 21 : 18
+      );
       return;
     }
 
@@ -2929,25 +2940,28 @@
 
     f.aiTimer -= dt;
     if (f.aiTimer <= 0) {
-      f.aiTimer = [0.46, 0.27, 0.16][diff] * (0.75 + Math.random() * 0.6);
+      f.aiTimer = [0.68, 0.30, 0.16][diff] * (0.75 + Math.random() * 0.6);
       const r = Math.random();
-      if (f.super >= 100 && dist < 520 && r < [0.22, 0.45, 0.68][diff]) {
+      if (f.super >= 100 && dist < 520 && r < [0.12, 0.38, 0.64][diff]) {
         f.aiAction = 'super';
-      } else if ((opp.state === 'attack' || opp.state === 'special') && dist < 175 && r < [0.18, 0.38, 0.58][diff]) {
+      } else if ((opp.state === 'attack' || opp.state === 'special') && dist < 175 && r < [0.10, 0.32, 0.56][diff]) {
         f.aiAction = 'block';
       } else if (dist > 280) {
-        if (r < [0.26, 0.42, 0.56][diff] && f.spCooldown <= 0) f.aiAction = 'sp1';
+        if (r < [0.16, 0.36, 0.54][diff] && f.spCooldown <= 0) f.aiAction = 'sp1';
+        else if (diff === 0 && r > 0.76) f.aiAction = 'idle';
         else f.aiAction = 'approach';
       } else if (dist > 145) {
-        if (r < 0.38) f.aiAction = 'approach';
-        else if (r < 0.56 && f.spCooldown <= 0) f.aiAction = 'sp1';
+        if (diff === 0 && r > 0.70) f.aiAction = 'retreat';
+        else if (r < 0.38) f.aiAction = 'approach';
+        else if (r < [0.46, 0.54, 0.60][diff] && f.spCooldown <= 0) f.aiAction = 'sp1';
         else if (r < 0.72) f.aiAction = 'kick';
         else if (r < 0.85) f.aiAction = 'jump_in';
         else f.aiAction = 'retreat';
       } else {
-        if (r < 0.34) f.aiAction = 'punch';
-        else if (r < 0.62) f.aiAction = 'kick';
-        else if (r < 0.76 && f.spCooldown <= 0) f.aiAction = 'sp1';
+        if (diff === 0 && r < 0.30) f.aiAction = 'idle';
+        else if (r < [0.50, 0.36, 0.34][diff]) f.aiAction = 'punch';
+        else if (r < [0.66, 0.62, 0.60][diff]) f.aiAction = 'kick';
+        else if (r < [0.74, 0.76, 0.78][diff] && f.spCooldown <= 0) f.aiAction = 'sp1';
         else if (r < 0.88) f.aiAction = 'retreat';
         else f.aiAction = 'block';
       }
@@ -4030,6 +4044,7 @@
           state.campaignIdx = nextIdx;
           state.stageIdx = davide.stageIdx ?? 1;
           state.cpuIdx = davide.cpuLevel ?? 1;
+          if (els.lblCpu) els.lblCpu.textContent = CPU_LEVELS[state.cpuIdx];
           applyStageBackdrops();
           showVsIntro();
         });
@@ -4041,6 +4056,7 @@
           state.campaignIdx = nextIdx;
           state.stageIdx = blas.stageIdx ?? 0;
           state.cpuIdx = blas.cpuLevel ?? 2;
+          if (els.lblCpu) els.lblCpu.textContent = CPU_LEVELS[state.cpuIdx];
           applyStageBackdrops();
           showVsIntro();
         });
