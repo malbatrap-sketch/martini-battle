@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=27';
+  const ASSET_VER = '?v=28';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -1845,8 +1845,14 @@
     const st = currentStage();
     const isBossFight = !!p2.isBoss;
 
-    document.getElementById('vs-p1-img').src = assetUrl(p1.portrait);
-    document.getElementById('vs-p2-img').src = assetUrl(p2.portrait);
+    const p1Url = assetUrl(p1.portrait);
+    const p2Url = assetUrl(p2.portrait);
+    document.getElementById('vs-p1-img').src = p1Url;
+    document.getElementById('vs-p2-img').src = p2Url;
+    const vsLeftEl = screens.vs.querySelector('.vs-left');
+    const vsRightEl = screens.vs.querySelector('.vs-right');
+    if (vsLeftEl) vsLeftEl.style.setProperty('--vs-bg', `url("${p1Url}")`);
+    if (vsRightEl) vsRightEl.style.setProperty('--vs-bg', `url("${p2Url}")`);
     document.getElementById('vs-p1-name').textContent = p1.name;
     document.getElementById('vs-p2-name').textContent = p2.name;
     document.getElementById('vs-p1-role').textContent = p1.role;

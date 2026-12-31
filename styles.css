@@ -1992,6 +1992,20 @@ kbd {
   bottom: 0;
   overflow: hidden;
   background: #140f24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vs-half::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background-image: var(--vs-bg);
+  background-size: cover;
+  background-position: center;
+  filter: blur(18px) brightness(0.42) saturate(1.25);
+  transform: scale(1.08);
+  z-index: 0;
 }
 
 .vs-left {
@@ -2007,6 +2021,9 @@ kbd {
   clip-path: polygon(21% 0, 100% 0, 100% 100%, 0 100%);
   animation: vsSlideRight 0.36s cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
 }
+.vs-right::before {
+  transform: scaleX(-1) scale(1.08);
+}
 
 @keyframes vsSlideLeft {
   from { transform: translateX(-18%); opacity: 0.3; }
@@ -2018,28 +2035,41 @@ kbd {
 }
 
 .vs-half img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 22%;
-  filter: saturate(1.12) contrast(1.06);
+  position: relative;
+  z-index: 2;
+  width: auto;
+  height: auto;
+  max-width: 66%;
+  max-height: 76%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  object-position: center center;
+  border-radius: 16px;
+  border: 3px solid rgba(255, 224, 125, 0.82);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.8), 0 0 0 2px #140814;
+  filter: saturate(1.1) contrast(1.05);
+}
+.vs-left img {
+  transform: translate(-10%, -5%);
 }
 .vs-right img {
-  transform: scaleX(-1);
+  transform: translate(10%, -5%) scaleX(-1);
+  border-color: rgba(92, 232, 255, 0.82);
 }
 
 .vs-half-tint {
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
 }
 .vs-tint-p1 {
-  background: linear-gradient(180deg, rgba(10, 6, 18, 0.25) 0%, transparent 45%, rgba(16, 6, 10, 0.82) 100%),
-              linear-gradient(90deg, rgba(255, 123, 26, 0.16) 0%, transparent 70%);
+  background: linear-gradient(180deg, rgba(10, 6, 18, 0.18) 0%, transparent 45%, rgba(16, 6, 10, 0.78) 100%),
+              linear-gradient(90deg, rgba(255, 123, 26, 0.22) 0%, transparent 72%);
 }
 .vs-tint-p2 {
-  background: linear-gradient(180deg, rgba(10, 6, 18, 0.25) 0%, transparent 45%, rgba(6, 14, 24, 0.82) 100%),
-              linear-gradient(270deg, rgba(0, 229, 255, 0.18) 0%, transparent 70%);
+  background: linear-gradient(180deg, rgba(10, 6, 18, 0.18) 0%, transparent 45%, rgba(6, 14, 24, 0.78) 100%),
+              linear-gradient(270deg, rgba(0, 229, 255, 0.22) 0%, transparent 72%);
 }
 
 /* Golden diagonal slash divider */
@@ -2080,7 +2110,7 @@ kbd {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: clamp(76px, 12vw, 146px);
+  width: clamp(72px, 10.5vw, 132px);
   aspect-ratio: 1 / 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
@@ -2100,7 +2130,7 @@ kbd {
 .vs-emblem span {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: clamp(32px, 5.4vw, 66px);
+  font-size: clamp(30px, 4.8vw, 60px);
   color: #ff4d5a;
   letter-spacing: -1px;
   line-height: 1;
@@ -2117,14 +2147,15 @@ kbd {
 /* Fighter Names & Roles */
 .vs-name-wrap {
   position: absolute;
-  bottom: 11%;
+  bottom: 9%;
   z-index: 6;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  max-width: 72%;
 }
-.vs-name-left { left: 5%; align-items: flex-start; text-align: left; }
-.vs-name-right { right: 5%; align-items: flex-end; text-align: right; }
+.vs-name-left { left: 6%; align-items: flex-start; text-align: left; }
+.vs-name-right { right: 6%; align-items: flex-end; text-align: right; }
 
 .vs-side-tag {
   padding: 2px 9px;
@@ -2139,9 +2170,9 @@ kbd {
 .vs-name {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: clamp(22px, 4.4vw, 56px);
+  font-size: clamp(22px, 3.8vw, 48px);
   line-height: 0.95;
-  letter-spacing: 1.5px;
+  letter-spacing: 1.2px;
   transform: skewX(-8deg);
   text-shadow:
     -2px -2px 0 #100816,
@@ -2160,6 +2191,92 @@ kbd {
   letter-spacing: 1px;
   color: #f8f5ef;
   text-shadow: 0 2px 6px #000;
+}
+
+/* Portrait iPhone: Top/Bottom diagonal arcade split so FULL photos + hands shine! */
+@media (max-width: 720px) and (orientation: portrait) {
+  .vs-left {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    width: 100%;
+    height: 53.5%;
+    clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%);
+    animation: vsSlideLeft 0.36s cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
+  }
+  .vs-right {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 53.5%;
+    clip-path: polygon(0 12%, 100% 0, 100% 100%, 0 100%);
+    animation: vsSlideRight 0.36s cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
+  }
+  .vs-half img {
+    max-width: 60%;
+    max-height: 62%;
+    border-radius: 14px;
+    border-width: 2.5px;
+  }
+  .vs-left img {
+    transform: translate(-18%, 2%);
+  }
+  .vs-right img {
+    transform: translate(18%, -5%) scaleX(-1);
+  }
+  .vs-slash {
+    top: 50%;
+    bottom: auto;
+    left: -12%;
+    right: -12%;
+    width: auto;
+    height: 9px;
+    transform: translateY(-50%) rotate(-5.2deg);
+  }
+  .vs-emblem {
+    width: 74px;
+    border-width: 4px;
+  }
+  .vs-emblem span { font-size: 32px; }
+  .vs-stage-top {
+    top: 10px;
+    font-size: 10px;
+    padding: 3px 12px;
+    max-width: 92%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vs-name-wrap {
+    max-width: 44%;
+    gap: 2px;
+  }
+  .vs-name-left {
+    left: auto;
+    right: 4%;
+    top: 40%;
+    bottom: auto;
+    transform: translateY(-50%);
+    align-items: flex-end;
+    text-align: right;
+  }
+  .vs-name-right {
+    right: auto;
+    left: 4%;
+    top: 52%;
+    bottom: auto;
+    transform: translateY(-50%);
+    align-items: flex-start;
+    text-align: left;
+  }
+  .vs-name {
+    font-size: clamp(20px, 6.2vw, 29px);
+    line-height: 1.02;
+  }
+  .vs-role { font-size: 8.5px; letter-spacing: 0.5px; }
+  .vs-footer { bottom: 16px; width: 82%; }
 }
 
 /* Loading bar footer */
