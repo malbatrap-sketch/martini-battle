@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=36';
+  const ASSET_VER = '?v=37';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -1760,34 +1760,39 @@
     ctx.translate(x, floorY);
 
     const bImg = window.PixelSprites?.djBoothImg;
-    const drawW = 248;
-    const drawH = bImg && bImg.naturalWidth > 0 ? drawW * (bImg.naturalHeight / bImg.naturalWidth) : 243;
+    const drawW = 264;
+    const drawH = bImg && bImg.naturalWidth > 0 ? drawW * (bImg.naturalHeight / bImg.naturalWidth) : 195;
 
-    // Ground contact shadow under white DG booth
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    // Grounded contact shadow hugging directly along the flat bottom edge (zero floating!)
+    const sh = ctx.createLinearGradient(0, -2, 0, 12);
+    sh.addColorStop(0, 'rgba(0, 0, 0, 0.58)');
+    sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sh;
     ctx.beginPath();
-    ctx.ellipse(-4, 4, drawW * 0.48, 17, 0, 0, Math.PI * 2);
+    ctx.roundRect(-drawW * 0.51, -2, drawW * 1.02, 14, 6);
     ctx.fill();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.fillRect(-drawW * 0.49, -1, drawW * 0.98, 4);
 
-    // Subtle pulsing warm golden LED glow echoing behind the real DG logo
-    const pulse = 0.28 + Math.abs(Math.sin(t * (angryLevel ? 6 : 3))) * 0.18;
-    const halo = ctx.createRadialGradient(26, -drawH * 0.46, 10, 26, -drawH * 0.46, 86);
+    // Subtle pulsing warm golden LED glow echoing behind the centered DG logo
+    const pulse = 0.26 + Math.abs(Math.sin(t * (angryLevel ? 6 : 3))) * 0.18;
+    const halo = ctx.createRadialGradient(0, -drawH * 0.48, 8, 0, -drawH * 0.48, 76);
     halo.addColorStop(0, `rgba(254, 240, 138, ${pulse})`);
     halo.addColorStop(1, 'rgba(250, 204, 21, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(26, -drawH * 0.46, 86, 0, Math.PI * 2);
+    ctx.arc(0, -drawH * 0.48, 76, 0, Math.PI * 2);
     ctx.fill();
 
-    // Draw the real white backlit DG Martini Bar DJ booth with tangled cables!
+    // Draw the front-facing white backlit DG Martini Bar DJ booth flush on the floor!
     if (bImg && bImg.complete && bImg.naturalWidth > 0) {
-      ctx.drawImage(bImg, -drawW * 0.5, -drawH + 8, drawW, drawH);
+      ctx.drawImage(bImg, -drawW * 0.5, -drawH, drawW, drawH);
     }
 
-    // Live animated electric sparks popping right off the tangled cables on the left corner!
+    // Live animated electric sparks popping right off the tangled cables on the top-left corner!
     if (Math.sin(t * 22) > 0.15) {
-      const sx = -drawW * 0.29 + Math.sin(t * 11) * 26;
-      const sy = -drawH * 0.68 + Math.cos(t * 13) * 20;
+      const sx = -drawW * 0.36 + Math.sin(t * 11) * 20;
+      const sy = -drawH * 0.72 + Math.cos(t * 13) * 18;
       ctx.strokeStyle = angryLevel ? '#fef08a' : '#7dd3fc';
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
@@ -1893,8 +1898,8 @@
     // Spawn angry electric sparks from the tangled cables on the left corner of the DG booth
     if (cutState.mode !== 'davide_to_blas' && Math.random() < 0.28) {
       cutState.sparks.push({
-        x: 785 + (Math.random() - 0.5) * 70,
-        y: FLOOR_Y - 165 + (Math.random() - 0.5) * 65,
+        x: 760 + (Math.random() - 0.5) * 60,
+        y: FLOOR_Y - 145 + (Math.random() - 0.5) * 50,
         vx: (Math.random() - 0.5) * 170,
         vy: -100 - Math.random() * 140,
         color: Math.random() < 0.5 ? '#fde047' : '#38bdf8',
