@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=32';
+  const ASSET_VER = '?v=33';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -1688,26 +1688,21 @@
 
     cutCtx.save();
     if (isPort) {
-      const viewW = cutState.phase === 'walk' ? 940 : 860;
-      const midX = cutState.phase === 'walk' ? Math.max(480, Math.min(640, heroWorldX + 260)) : 615;
+      const viewW = cutState.phase === 'walk' ? 1040 : 960;
+      const midX = cutState.phase === 'walk' ? Math.max(520, Math.min(630, heroWorldX + 240)) : 620;
       const scale = cW / viewW;
       const camLeft = midX - viewW * 0.5;
-      const floorScreenY = cH * 0.67;
+      const floorScreenY = cH * 0.62;
       const offsetY = floorScreenY - FLOOR_Y * scale;
-      const stageBottomY = offsetY + H * scale;
 
-      // Seamless night sky gradient
+      // Clean cinema night backdrop top & bottom (NO stretched trencadís floor strip!)
       const sky = cutCtx.createLinearGradient(0, 0, 0, cH);
       sky.addColorStop(0, '#050814');
-      sky.addColorStop(0.55, '#0e1938');
-      sky.addColorStop(1, '#090612');
+      sky.addColorStop(0.42, '#0d1836');
+      sky.addColorStop(0.68, '#160c1f');
+      sky.addColorStop(1, '#07050d');
       cutCtx.fillStyle = sky;
       cutCtx.fillRect(0, 0, cW, cH);
-
-      if (hasBg && stageBottomY < cH) {
-        const iw = bgIm.naturalWidth, ih = bgIm.naturalHeight;
-        cutCtx.drawImage(bgIm, Math.max(0, (camLeft / W) * iw), ih * 0.82, Math.min(iw, (viewW / W) * iw), ih * 0.18, 0, stageBottomY - 12, cW, cH - stageBottomY + 18);
-      }
 
       cutCtx.translate(-camLeft * scale, offsetY);
       cutCtx.scale(scale, scale);
@@ -1730,6 +1725,13 @@
     }
     cutCtx.fillStyle = 'rgba(15, 23, 52, 0.22)';
     cutCtx.fillRect(0, 0, W, H);
+    if (isPort) {
+      const bf = cutCtx.createLinearGradient(0, FLOOR_Y + 26, 0, H + 4);
+      bf.addColorStop(0, 'rgba(10, 7, 20, 0)');
+      bf.addColorStop(1, 'rgba(7, 5, 13, 0.96)');
+      cutCtx.fillStyle = bf;
+      cutCtx.fillRect(-32, FLOOR_Y + 26, W + 64, H - FLOOR_Y - 22);
+    }
 
     // Draw DJ booth + tangled neon cables
     const currentLine = cutState.lines[cutState.idx];
@@ -3977,7 +3979,7 @@
       const dist = p1 && p2 ? Math.abs(p2.x - p1.x) : 480;
       const baseViewW = Math.max(660, Math.min(900, dist + 340));
       const targetViewW = superActor
-        ? baseViewW * (1 - 0.42 * superZoomEnv) // Dramatic DBZ zoom straight onto attacker!
+        ? baseViewW * (1 - 0.16 * superZoomEnv) // Balanced crisp DBZ push-in (never clips!)
         : baseViewW;
       const midX = superActor
         ? ((p1.x + p2.x) * 0.5) * (1 - superZoomEnv) + superActor.x * superZoomEnv
@@ -4062,25 +4064,15 @@
           ctx.fillRect(0, 0, cW, Math.min(200, worldDrawY + 12));
           ctx.restore();
         }
-        // Extend trencadís floor cleanly down to the golden control bar
+        // Smooth dark vignette blending below the crisp stage floor (zero stretched tile artifacts!)
         if (stageBottomY < cH) {
           ctx.save();
-          ctx.drawImage(
-            bgIm,
-            Math.max(0, (camLeft / W) * iw),
-            ih * 0.82,
-            Math.min(iw, (match.camViewW / W) * iw),
-            ih * 0.18,
-            0,
-            stageBottomY - 12,
-            cW,
-            cH - stageBottomY + 18
-          );
-          const botFade = ctx.createLinearGradient(0, stageBottomY - 12, 0, cH);
-          botFade.addColorStop(0, 'rgba(8, 5, 14, 0)');
-          botFade.addColorStop(1, 'rgba(8, 5, 14, 0.56)');
-          ctx.fillStyle = botFade;
-          ctx.fillRect(0, stageBottomY - 12, cW, cH - stageBottomY + 18);
+          const botGrad = ctx.createLinearGradient(0, stageBottomY - 28, 0, cH);
+          botGrad.addColorStop(0, 'rgba(18, 10, 22, 0)');
+          botGrad.addColorStop(0.28, 'rgba(14, 8, 22, 0.88)');
+          botGrad.addColorStop(1, '#090612');
+          ctx.fillStyle = botGrad;
+          ctx.fillRect(0, stageBottomY - 28, cW, cH - stageBottomY + 30);
           ctx.restore();
         }
       }
@@ -4093,9 +4085,9 @@
       ctx.fillRect(0, 0, W, H);
       ctx.save();
       if (superActor && superZoomEnv > 0.01) {
-        const dz = 1 + 0.88 * superZoomEnv;
-        const focusX = Math.max(240, Math.min(W - 240, superActor.x));
-        const focusY = Math.max(240, Math.min(H - 120, superActor.y - 135));
+        const dz = 1 + 0.32 * superZoomEnv;
+        const focusX = Math.max(360, Math.min(W - 360, superActor.x));
+        const focusY = Math.max(280, Math.min(H - 220, superActor.y - 135));
         ctx.translate(W * 0.5 + shakeX, H * 0.5 + shakeY);
         ctx.scale(dz, dz);
         ctx.translate(-focusX, -focusY);

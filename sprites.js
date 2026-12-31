@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=32';
+  const ASSET_VER = '?v=33';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -28,6 +28,8 @@
   caballoImg.src = assetUrl('assets/fx_caballo.png');
   const djBoothImg = new Image();
   djBoothImg.src = assetUrl('assets/fx_dj_booth.png');
+  const poliBottleImg = new Image();
+  poliBottleImg.src = assetUrl('assets/fx_poli_bottle.png');
 
   // Also grab custom uploaded images if the user swapped a photo at runtime
   function getBodyImg(f) {
@@ -256,25 +258,26 @@
       ctx.restore();
     }
 
-    // Enrico glowing Grappa Poli bottle flash on specials/victory
+    // Enrico glowing HD comic Grappa Poli bottle on specials/victory!
     if (id === 'enrico' && (f.bottleGlow > 0 || f.state === 'victory')) {
       ctx.save();
       ctx.filter = 'none';
-      ctx.translate(64, -182);
-      ctx.rotate(-0.28);
-      ctx.fillStyle = '#f59e0b';
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 4;
+      ctx.translate(66, -162);
+      ctx.rotate(0.18);
+      // Warm fiery aura behind bottle neck
+      const fg = ctx.createRadialGradient(0, -48, 4, 0, -48, 30);
+      fg.addColorStop(0, 'rgba(255, 243, 176, 0.92)');
+      fg.addColorStop(0.5, 'rgba(255, 110, 0, 0.55)');
+      fg.addColorStop(1, 'rgba(255, 80, 0, 0)');
+      ctx.fillStyle = fg;
       ctx.beginPath();
-      ctx.roundRect(-10, -40, 20, 48, 5);
+      ctx.arc(0, -48, 30, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fff3b0';
-      ctx.fillRect(-7, -22, 14, 16);
-      ctx.fillStyle = '#ff5400';
-      ctx.beginPath();
-      ctx.arc(0, -44, 10, 0, Math.PI * 2);
-      ctx.fill();
+      if (poliBottleImg.complete && poliBottleImg.naturalWidth > 0) {
+        const bh = 98;
+        const bw = bh * (poliBottleImg.naturalWidth / poliBottleImg.naturalHeight);
+        ctx.drawImage(poliBottleImg, -bw * 0.5, -bh * 0.78, bw, bh);
+      }
       ctx.restore();
     }
 
@@ -424,30 +427,24 @@
     const dir = Math.sign(pr.vx || 1);
 
     if (pr.type === 'grappa' || pr.type === 'grappa_super') {
-      const big = pr.type === 'grappa_super' ? 2.1 : 1;
+      const isSup = pr.type === 'grappa_super';
+      const big = isSup ? 2.05 : 1.05;
       ctx.scale(dir * big, big);
-      ctx.fillStyle = 'rgba(255, 100, 0, 0.85)';
+      // Fiery amber-gold flame bloom trailing the Poli bottle
+      const fg = ctx.createRadialGradient(-4, 0, 4, -8, 0, 42);
+      fg.addColorStop(0, 'rgba(255, 250, 210, 0.95)');
+      fg.addColorStop(0.42, 'rgba(255, 130, 0, 0.85)');
+      fg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = fg;
       ctx.beginPath();
-      ctx.arc(-8, 0, 30, 0, Math.PI * 2);
+      ctx.ellipse(-6, 0, 44, 30, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#ffe066';
-      ctx.beginPath();
-      ctx.arc(0, 0, 19, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.rotate(Math.PI * 0.48);
-      ctx.fillStyle = '#d97706';
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.roundRect(-11, -26, 22, 48, 5);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fff3b0';
-      ctx.fillRect(-8, -12, 16, 18);
-      ctx.fillStyle = OUTLINE;
-      ctx.font = '900 7.5px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('POLI', 0, 0);
+      ctx.rotate(Math.PI * 0.42 + (pr.rot || 0) * (isSup ? 0.16 : 0.25));
+      if (poliBottleImg.complete && poliBottleImg.naturalWidth > 0) {
+        const bh = 88;
+        const bw = bh * (poliBottleImg.naturalWidth / poliBottleImg.naturalHeight);
+        ctx.drawImage(poliBottleImg, -bw * 0.5, -bh * 0.5, bw, bh);
+      }
     } else if (pr.type === 'sweat' || pr.type === 'sweat_super') {
       const big = pr.type === 'sweat_super';
       ctx.scale(dir, 1);
