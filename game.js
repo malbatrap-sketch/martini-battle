@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=31';
+  const ASSET_VER = '?v=32';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -346,17 +346,17 @@
         {
           side: 'right',
           speaker: 'MATT CORREA',
-          text: '«¡Buah, qué paliza, tronco! Tienes buen ritmo… ¡Anda, ponme una agüinchi fresquita con hielo!»',
+          text: '«¡Perdóname, tronco! Me calenté demasiado con el lío de los cables de la mesa del disyokei…»',
+        },
+        {
+          side: 'right',
+          speaker: 'MATT CORREA',
+          text: '«Uf… creo que necesito una cocacolinchi bien fresquita.»',
         },
         {
           side: 'left',
           speaker: hero.name,
-          text: '«¡Marchando esa agüinchi, maestro disyokei! Pero los temazos siguen sonando.»',
-        },
-        {
-          side: 'narrator',
-          speaker: 'MODO HISTORIA',
-          text: '¡Capítulo 1 completado! Matt Correa vuelve a la cabina a hidratarse… pero en la terraza del mar se acerca el galope de un viejo proveedor.',
+          text: '«¡Tranquilo, Matt! Ve a por esa cocacolinchi y descansa un rato.»',
         },
       ],
     },
@@ -389,18 +389,28 @@
       introLines: (hero) => [
         {
           side: 'narrator',
-          speaker: 'CAPÍTULO 2 · LA FACTURA',
-          text: 'Antes venía cada día al Martini Bar con sus botellas y catálogos… pero ahora Davide Apoza se ha echado una novia rusa y solo monta a caballo.',
+          speaker: 'TIMBRE · ¡DING-DONG!',
+          text: '¡Suena el timbre de la terraza! Es Davide Apoza… pero viene con las manos vacías y sin una sola caja del pedido.',
         },
         {
           side: 'right',
           speaker: 'DAVIDE APOZA',
-          text: '«¡Ciao ragazzi! ¿Qué queréis de tomar? Solo paso cinco minutos, que me espera el caballo… y el precio ha subido.»',
+          text: '«¡Ciao ragazzi! ¿Qué queréis de tomar? Hoy NO traigo el pedido… hay huelga en Italia de camiones.»',
         },
         {
           side: 'left',
           speaker: hero.name,
-          text: '«¡Davide, te has vuelto carísimo! Primero aguanta un asalto en la terraza.»',
+          text: '«¡¿Otra vez sin pedido, Davide?! ¡Que la terraza está llena!»',
+        },
+        {
+          side: 'right',
+          speaker: 'DAVIDE APOZA',
+          text: '«¡Eh, tranquilo! Con mi novia rusa ahora solo monto a caballo… ¡y además todo está carísimo, €999!»',
+        },
+        {
+          side: 'left',
+          speaker: hero.name,
+          text: '«¡Ni huelga ni caballos! ¡Esto lo arreglamos ahora mismo en la terraza!»',
         },
         {
           side: 'right',
@@ -626,6 +636,10 @@
     }
     sfxDenied() {
       this.tone(210, 145, 0.07, 'square', 0.05);
+    }
+    sfxDoorbell() {
+      this.tone(880, 880, 0.32, 'sine', 0.14);
+      setTimeout(() => this.tone(659.25, 659.25, 0.52, 'sine', 0.15), 260);
     }
   }
 
@@ -1422,10 +1436,22 @@
 
   function advanceCutscene() {
     if (!cutState) return;
-    // If still walking up, skip straight to the confrontation!
+    // If walking up in intro, jump to talk
     if (cutState.phase === 'walk') {
       cutState.walkT = 1;
       cutState.phase = 'talk';
+      document.getElementById('cut-box-wrap').classList.remove('is-hidden');
+      renderCutLine();
+      return;
+    }
+    // In transition cutscene, tapping during exit/enter skips straight to Davide arguing!
+    if (cutState.phase === 'matt_exit' || cutState.phase === 'davide_enter') {
+      cutState.mattExitT = 1;
+      cutState.davideEnterT = 1;
+      cutState.phase = 'davide_talk';
+      cutState.lines = cutState.davideLines;
+      cutState.idx = 0;
+      document.getElementById('cut-chapter').textContent = 'CAP. 2 · DAVIDE APOZA';
       document.getElementById('cut-box-wrap').classList.remove('is-hidden');
       renderCutLine();
       return;
@@ -1443,6 +1469,13 @@
     if (cutState.idx + 1 < cutState.lines.length) {
       cutState.idx++;
       renderCutLine();
+    } else if (cutState.phase === 'matt_apology') {
+      // Matt leaves for his cocacolinchi -> doorbell rings -> Davide arrives!
+      cutState.phase = 'matt_exit';
+      cutState.mattExitT = 0;
+      cutState.bellPlayed = false;
+      document.getElementById('cut-box-wrap').classList.add('is-hidden');
+      audio.sfxSelect();
     } else {
       // Final spark clash ignition before cutting to VS!
       cutState.phase = 'ignition';
@@ -1478,6 +1511,36 @@
       dust: [],
     };
     setScreen('cutscene');
+  }
+
+  function startMattToDavideCutscene(hero, matt, davide, onDone) {
+    audio.ensure();
+    document.getElementById('cut-chapter').textContent = 'CAP. 1 · COCACOLINCHI';
+    document.getElementById('cut-box-wrap').classList.remove('is-hidden');
+    cutState = {
+      mode: 'matt_to_davide',
+      hero,
+      enemy: matt,
+      davide,
+      lines: matt.winLines(hero),
+      davideLines: davide.introLines(hero),
+      idx: 0,
+      typed: 0,
+      typeTimer: null,
+      phase: 'matt_apology', // matt_apology -> matt_exit -> davide_enter -> davide_talk -> ignition
+      t: 0,
+      walkT: 1,
+      mattExitT: 0,
+      davideEnterT: 0,
+      bellPlayed: false,
+      bellFlash: 0,
+      ignT: 0,
+      onDone,
+      sparks: [],
+      dust: [],
+    };
+    setScreen('cutscene');
+    renderCutLine();
   }
 
   function drawDjBoothWithTangledCables(ctx, x, floorY, t, angryLevel) {
@@ -1534,15 +1597,45 @@
     const t = cutState.t;
 
     // Advance phase timers
+    cutState.bellFlash = Math.max(0, (cutState.bellFlash || 0) - dt);
     if (cutState.phase === 'walk') {
       cutState.walkT = Math.min(1, cutState.walkT + dt / 2.25);
-      // Spawn subtle dust puffs while walking in!
       if (Math.random() < 0.35) {
         const heroX = -90 + cutState.walkT * 430;
         cutState.dust.push({ x: heroX - 18, y: FLOOR_Y - 2, vx: -40 - Math.random() * 50, vy: -18 - Math.random() * 28, r: 5 + Math.random() * 7, life: 0.45, max: 0.45 });
       }
       if (cutState.walkT >= 1) {
         cutState.phase = 'talk';
+        document.getElementById('cut-box-wrap').classList.remove('is-hidden');
+        renderCutLine();
+      }
+    } else if (cutState.phase === 'matt_exit') {
+      cutState.mattExitT = Math.min(1, cutState.mattExitT + dt / 1.7);
+      if (Math.random() < 0.35) {
+        const mx = 620 + cutState.mattExitT * 520;
+        cutState.dust.push({ x: mx - 18, y: FLOOR_Y - 2, vx: -45 - Math.random() * 45, vy: -16 - Math.random() * 24, r: 5 + Math.random() * 6, life: 0.42, max: 0.42 });
+      }
+      if (cutState.mattExitT > 0.6 && !cutState.bellPlayed) {
+        cutState.bellPlayed = true;
+        cutState.bellFlash = 1.65;
+        audio.sfxDoorbell();
+        document.getElementById('cut-chapter').textContent = 'TIMBRE · ¡DING-DONG!';
+      }
+      if (cutState.mattExitT >= 1) {
+        cutState.phase = 'davide_enter';
+        cutState.davideEnterT = 0;
+      }
+    } else if (cutState.phase === 'davide_enter') {
+      cutState.davideEnterT = Math.min(1, cutState.davideEnterT + dt / 1.6);
+      if (Math.random() < 0.35) {
+        const dx = 1140 - cutState.davideEnterT * 460;
+        cutState.dust.push({ x: dx + 18, y: FLOOR_Y - 2, vx: 45 + Math.random() * 45, vy: -16 - Math.random() * 24, r: 5 + Math.random() * 6, life: 0.42, max: 0.42 });
+      }
+      if (cutState.davideEnterT >= 1) {
+        cutState.phase = 'davide_talk';
+        cutState.lines = cutState.davideLines;
+        cutState.idx = 0;
+        document.getElementById('cut-chapter').textContent = 'CAP. 2 · DAVIDE APOZA';
         document.getElementById('cut-box-wrap').classList.remove('is-hidden');
         renderCutLine();
       }
@@ -1640,40 +1733,115 @@
 
     // Draw DJ booth + tangled neon cables
     const currentLine = cutState.lines[cutState.idx];
-    const mattSpeaking = cutState.phase === 'talk' && currentLine?.side === 'right';
-    const heroSpeaking = cutState.phase === 'talk' && currentLine?.side === 'left';
-    const isAngry = cutState.phase === 'walk' || mattSpeaking || cutState.phase === 'ignition';
+    const isTransition = cutState.mode === 'matt_to_davide';
+    const isDavidePhase = cutState.phase === 'davide_enter' || cutState.phase === 'davide_talk' || (isTransition && cutState.phase === 'ignition');
+    const showMatt = !isDavidePhase;
+    const mattSpeaking = (cutState.phase === 'talk' || cutState.phase === 'matt_apology') && currentLine?.side === 'right';
+    const davideSpeaking = cutState.phase === 'davide_talk' && currentLine?.side === 'right';
+    const heroSpeaking = (cutState.phase === 'talk' || cutState.phase === 'matt_apology' || cutState.phase === 'davide_talk') && currentLine?.side === 'left';
+    const isAngry = (!isTransition && (cutState.phase === 'walk' || mattSpeaking || cutState.phase === 'ignition')) || (cutState.phase === 'davide_talk' && cutState.idx === 2);
 
-    drawDjBoothWithTangledCables(cutCtx, boothWorldX, FLOOR_Y + 2, t, isAngry);
+    drawDjBoothWithTangledCables(cutCtx, boothWorldX, FLOOR_Y + 2, t, !isTransition);
 
-    // Draw Matt Correa standing angrily by the DJ booth (flipped facing left!)
-    const mattIm = window.PixelSprites?.getSpriteImg?.('matt');
-    const mattH = 282;
-    const mattW = mattIm && mattIm.naturalWidth > 0 ? mattH * (mattIm.naturalWidth / mattIm.naturalHeight) : 160;
-    const mattBob = isAngry ? Math.abs(Math.sin(t * 11)) * -8 : Math.sin(t * 3.5) * 3;
-    const mattJitter = isAngry ? Math.sin(t * 48) * 3.5 : 0;
+    // Draw Matt Correa (angry in Cap. 1 intro, calm apologizing & exiting right in Cap. 1->2!)
+    if (showMatt) {
+      const mattExiting = cutState.phase === 'matt_exit';
+      const drawMattX = mattExiting ? mattWorldX + cutState.mattExitT * 520 : mattWorldX;
+      const mattIm = window.PixelSprites?.getSpriteImg?.('matt');
+      const mattH = 282;
+      const mattW = mattIm && mattIm.naturalWidth > 0 ? mattH * (mattIm.naturalWidth / mattIm.naturalHeight) : 160;
+      const mattBob = mattExiting ? Math.abs(Math.sin(t * 11)) * -12 : isAngry ? Math.abs(Math.sin(t * 11)) * -8 : Math.sin(t * 3.5) * 3;
+      const mattJitter = (!isTransition && isAngry) ? Math.sin(t * 48) * 3.5 : 0;
 
-    cutCtx.save();
-    cutCtx.fillStyle = 'rgba(0,0,0,0.45)';
-    cutCtx.beginPath();
-    cutCtx.ellipse(mattWorldX, FLOOR_Y + 4, 68, 15, 0, 0, Math.PI * 2);
-    cutCtx.fill();
-    if (mattSpeaking) {
-      cutCtx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
-      cutCtx.lineWidth = 5;
+      cutCtx.save();
+      cutCtx.fillStyle = 'rgba(0,0,0,0.45)';
       cutCtx.beginPath();
-      cutCtx.ellipse(mattWorldX, FLOOR_Y + 4, 80 + Math.sin(t * 8) * 6, 19, 0, 0, Math.PI * 2);
-      cutCtx.stroke();
+      cutCtx.ellipse(drawMattX, FLOOR_Y + 4, 68, 15, 0, 0, Math.PI * 2);
+      cutCtx.fill();
+      if (mattSpeaking) {
+        cutCtx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+        cutCtx.lineWidth = 5;
+        cutCtx.beginPath();
+        cutCtx.ellipse(drawMattX, FLOOR_Y + 4, 80 + Math.sin(t * 8) * 6, 19, 0, 0, Math.PI * 2);
+        cutCtx.stroke();
+      }
+      cutCtx.translate(drawMattX + mattJitter, FLOOR_Y + mattBob);
+      cutCtx.scale(mattExiting ? 1 : -1, 1); // turns right to leave for his cocacolinchi!
+      if (mattIm && mattIm.complete && mattIm.naturalWidth > 0) {
+        cutCtx.drawImage(mattIm, -mattW * 0.5, -mattH, mattW, mattH);
+      }
+      cutCtx.restore();
     }
-    cutCtx.translate(mattWorldX + mattJitter, FLOOR_Y + mattBob);
-    cutCtx.scale(-1, 1);
-    if (mattIm && mattIm.complete && mattIm.naturalWidth > 0) {
-      cutCtx.drawImage(mattIm, -mattW * 0.5, -mattH, mattW, mattH);
-    }
-    cutCtx.restore();
 
-    // Crisp vector comic anger vein (renders identically on iOS, Android & desktop!)
-    if (isAngry) {
+    // Draw Davide Apoza entering from right & arguing about truck strike in Italy + horses!
+    if (isDavidePhase) {
+      const entering = cutState.phase === 'davide_enter';
+      const davX = entering ? 1140 - cutState.davideEnterT * 480 : 660 - (cutState.phase === 'ignition' ? cutState.ignT * 75 : 0);
+      const davIm = window.PixelSprites?.getSpriteImg?.('davide');
+      const davH = 278;
+      const davW = davIm && davIm.naturalWidth > 0 ? davH * (davIm.naturalWidth / davIm.naturalHeight) : 156;
+      const davBob = entering ? Math.abs(Math.sin(t * 11)) * -12 : davideSpeaking ? Math.sin(t * 8) * -5 : Math.sin(t * 3.5) * 3;
+
+      cutCtx.save();
+      cutCtx.fillStyle = 'rgba(0,0,0,0.45)';
+      cutCtx.beginPath();
+      cutCtx.ellipse(davX, FLOOR_Y + 4, 66, 15, 0, 0, Math.PI * 2);
+      cutCtx.fill();
+      if (davideSpeaking) {
+        cutCtx.strokeStyle = 'rgba(250, 204, 21, 0.8)';
+        cutCtx.lineWidth = 5;
+        cutCtx.beginPath();
+        cutCtx.ellipse(davX, FLOOR_Y + 4, 78 + Math.sin(t * 8) * 6, 19, 0, 0, Math.PI * 2);
+        cutCtx.stroke();
+      }
+      cutCtx.translate(davX, FLOOR_Y + davBob);
+      cutCtx.scale(-1, 1);
+      if (davIm && davIm.complete && davIm.naturalWidth > 0) {
+        cutCtx.drawImage(davIm, -davW * 0.5, -davH, davW, davH);
+      }
+      cutCtx.restore();
+
+      // Floating "€999" comic badge over Davide while bragging about prices/horses!
+      if (davideSpeaking && cutState.idx >= 3) {
+        cutCtx.save();
+        cutCtx.font = 'italic 900 34px Impact, "Arial Black", sans-serif';
+        cutCtx.textAlign = 'center';
+        cutCtx.lineWidth = 8;
+        cutCtx.strokeStyle = '#09060f';
+        cutCtx.fillStyle = '#fde047';
+        cutCtx.strokeText('€999!', davX, FLOOR_Y - davH - 22 + Math.sin(t * 10) * 5);
+        cutCtx.fillText('€999!', davX, FLOOR_Y - davH - 22 + Math.sin(t * 10) * 5);
+        cutCtx.restore();
+      }
+    }
+
+    // Ringing comic doorbell alert "DING-DONG!" right when Matt leaves!
+    if (cutState.bellFlash > 0) {
+      const bf = Math.min(1, cutState.bellFlash);
+      const bx = 620;
+      const by = FLOOR_Y - 340;
+      cutCtx.save();
+      cutCtx.globalAlpha = bf;
+      cutCtx.translate(bx, by);
+      const rot = Math.sin(t * 36) * 0.14;
+      cutCtx.rotate(rot);
+      cutCtx.font = 'italic 900 58px Impact, "Arial Black", sans-serif';
+      cutCtx.textAlign = 'center';
+      cutCtx.lineWidth = 11;
+      cutCtx.strokeStyle = '#09060f';
+      cutCtx.fillStyle = '#fde047';
+      cutCtx.strokeText('¡DING-DONG!', 0, 0);
+      cutCtx.fillText('¡DING-DONG!', 0, 0);
+      cutCtx.font = '800 22px "Segoe UI", sans-serif';
+      cutCtx.lineWidth = 6;
+      cutCtx.strokeText('¡SUENA EL TIMBRE!', 0, 38);
+      cutCtx.fillStyle = '#7dd3fc';
+      cutCtx.fillText('¡SUENA EL TIMBRE!', 0, 38);
+      cutCtx.restore();
+    }
+
+    // Crisp vector comic anger vein (on Matt in intro, OR on Hero when Davide says no delivery!)
+    if (!isTransition && isAngry) {
       const ax = mattWorldX - 44;
       const ay = FLOOR_Y - mattH - 18 + Math.sin(t * 14) * 5;
       const s = 1 + Math.sin(t * 16) * 0.16;
@@ -3432,9 +3600,30 @@
 
   function showVictory(winner, loser, skipEpilogue = false) {
     const isStory = state.mode === 'story';
+    const isCampaign = state.mode === 'campaign';
     const p1Won = winner.side === 0;
     if (isStory && p1Won && !skipEpilogue && state.storyIdx + 1 >= state.storyLadder.length) {
       showStoryEpilogue(winner, loser.def, () => showVictory(winner, loser, true));
+      return;
+    }
+    if (isCampaign && p1Won && !skipEpilogue) {
+      state.campaignStats.wins++;
+      state.campaignStats.totalHits += winner.totalHits;
+      state.campaignStats.totalDmg += winner.totalDmg;
+      state.campaignStats.maxCombo = Math.max(state.campaignStats.maxCombo, winner.maxCombo);
+      const nextIdx = state.campaignIdx + 1;
+      if (loser.def.id === 'matt' && CAMPAIGN_ENEMIES[nextIdx]?.id === 'davide') {
+        const davide = CAMPAIGN_ENEMIES[nextIdx];
+        startMattToDavideCutscene(winner.def, loser.def, davide, () => {
+          state.campaignIdx = nextIdx;
+          state.stageIdx = davide.stageIdx ?? 1;
+          state.cpuIdx = davide.cpuLevel ?? 1;
+          applyStageBackdrops();
+          showVsIntro();
+        });
+        return;
+      }
+      showCampaignOutro(winner, loser.def, () => showVictory(winner, loser, true));
       return;
     }
     audio.sfxConfirm();
@@ -3448,7 +3637,43 @@
     document.getElementById('vic-name').textContent = winner.def.name;
     document.getElementById('vic-quote').textContent = q;
 
-    if (isStory) {
+    if (isCampaign) {
+      storyBar.classList.remove('hidden');
+      const total = CAMPAIGN_ENEMIES.length;
+      if (p1Won) {
+        const hasNext = state.campaignIdx + 1 < total;
+        if (hasNext) {
+          const nextEnemy = CAMPAIGN_ENEMIES[state.campaignIdx + 1];
+          badge.textContent = '¡CAPÍTULO SUPERADO!';
+          storyBar.textContent = `MODO HISTORIA · CAP. ${state.campaignIdx + 1}/${total} · SIGUIENTE: ${nextEnemy.name}`;
+          btnNext.classList.remove('hidden');
+          btnNext.textContent = `▶ CAP. ${state.campaignIdx + 2}: ${nextEnemy.name}`;
+          btnRematch.textContent = '↺ REVANCHA';
+        } else {
+          badge.textContent = `📖 ¡CAPÍTULO ${total} COMPLETADO!`;
+          storyBar.textContent = `MODO HISTORIA · ¡${loser.def.name} DERROTADO!`;
+          btnNext.classList.add('hidden');
+          btnRematch.textContent = '↺ REPETIR HISTORIA';
+        }
+        document.getElementById('vic-stats').innerHTML = `
+          <span>Golpes acertados: <strong>${winner.totalHits}</strong></span>
+          <span>Combo máximo: <strong>${winner.maxCombo} golpes</strong></span>
+          <span>Daño total: <strong>${winner.totalDmg} pts</strong></span>
+          <span>Rival vencido: <strong>${loser.def.name}</strong></span>
+        `;
+      } else {
+        badge.textContent = '¡DERROTA!';
+        storyBar.textContent = `MODO HISTORIA · CAÍSTE ANTE ${winner.def.name}`;
+        document.getElementById('vic-stats').innerHTML = `
+          <span>Te derrotó: <strong>${winner.def.name}</strong></span>
+          <span>Combo del rival: <strong>${winner.maxCombo} golpes</strong></span>
+          <span>Daño recibido: <strong>${winner.totalDmg} pts</strong></span>
+          <span>Capítulo: <strong>${state.campaignIdx + 1} / ${total}</strong></span>
+        `;
+        btnNext.classList.add('hidden');
+        btnRematch.textContent = '↺ REINTENTAR';
+      }
+    } else if (isStory) {
       storyBar.classList.remove('hidden');
       const total = state.storyLadder.length;
       if (p1Won) {
@@ -5328,4 +5553,21 @@
   renderMovesDirectory();
   syncTouchDeck();
   requestAnimationFrame(loop);
+  try {
+    const _esc = new URLSearchParams(window.location.search).get('escena');
+    if (_esc === 'davide' && CAMPAIGN_ENEMIES.length >= 2) {
+      state.mode = 'campaign';
+      state.campaignIdx = 0;
+      state.stageIdx = 2;
+      applyStageBackdrops();
+      setTimeout(() => {
+        startMattToDavideCutscene(FIGHTERS[state.p1Idx], CAMPAIGN_ENEMIES[0], CAMPAIGN_ENEMIES[1], () => {
+          state.campaignIdx = 1;
+          state.stageIdx = CAMPAIGN_ENEMIES[1].stageIdx ?? 1;
+          applyStageBackdrops();
+          showVsIntro();
+        });
+      }, 120);
+    }
+  } catch (_) {}
 })();
