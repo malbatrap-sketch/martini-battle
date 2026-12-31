@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=50';
+  const ASSET_VER = '?v=51';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -761,7 +761,9 @@
     loadImg('stage_' + s.id, s.img);
     loadImg('stage_' + s.id + '_port', s.img.replace(/\.jpg$/, '_port.jpg'));
   });
-  ['enrico', 'matt', 'davide', 'blas'].forEach((id) => loadImg('cine_' + id, `assets/cine_${id}_ecu.jpg`));
+  loadImg('stage_almacen', 'assets/stage_almacen.jpg');
+  loadImg('stage_almacen_port', 'assets/stage_almacen_port.jpg');
+  ['enrico', 'jose', 'matt', 'davide', 'blas'].forEach((id) => loadImg('cine_' + id, `assets/cine_${id}_ecu.jpg`));
   FIGHTERS.forEach((f) => {
     loadImg('p_' + f.id, f.portrait);
     loadImg('h_' + f.id, f.head);
@@ -2135,280 +2137,23 @@
   }
 
   function drawAnimeAlmacenBackdrop(ctx, cW, cH, isPort, t, dimAmt = 0, sparksOn = false) {
-    const floorY = isPort ? cH * 0.665 : H * 0.77;
-    const ink = '#140c0a';
-    ctx.save();
-
-    // 1. Warm espresso back-of-house plaster/concrete wall
-    const wallG = ctx.createLinearGradient(0, 0, 0, floorY);
-    wallG.addColorStop(0, '#1c1210');
-    wallG.addColorStop(0.32, '#34211b');
-    wallG.addColorStop(1, '#4a2e23');
-    ctx.fillStyle = wallG;
-    ctx.fillRect(0, 0, cW, floorY);
-
-    // Subtle brickwork accent band along upper-mid wall
-    const brickTop = floorY * 0.14;
-    const brickH = isPort ? 22 : 18;
-    const brickW = isPort ? 56 : 52;
-    ctx.fillStyle = 'rgba(20, 10, 8, 0.24)';
-    for (let row = 0; row < 16; row++) {
-      const y = brickTop + row * brickH;
-      if (y > floorY - 10) break;
-      const off = (row % 2) * (brickW * 0.5);
-      for (let x = -brickW; x < cW + brickW; x += brickW) {
-        if ((row + Math.floor(x / brickW)) % 3 === 0) {
-          ctx.fillRect(x + off, y, brickW - 4, brickH - 3);
-        }
-      }
-    }
-
-    // 2. Ceiling steel beams & pipes
-    ctx.fillStyle = '#1b1416';
-    ctx.fillRect(0, 0, cW, floorY * 0.085);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(0, floorY * 0.085); ctx.lineTo(cW, floorY * 0.085); ctx.stroke();
-    // Copper/steel conduit pipe
-    ctx.fillStyle = '#735340';
-    ctx.fillRect(0, floorY * 0.11, cW, isPort ? 10 : 8);
-    ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
-    ctx.strokeRect(0, floorY * 0.11, cW, isPort ? 10 : 8);
-
-    // 3. Tall industrial liquor shelving racks (left & center)
-    const rackX0 = isPort ? cW * 0.03 : cW * 0.04;
-    const rackW = isPort ? cW * 0.69 : cW * 0.66;
-    const rackTop = floorY * 0.21;
-    const rackH = floorY - rackTop;
-    const shelves = 4;
-    const bayCount = isPort ? 2 : 3;
-    const bayW = rackW / bayCount;
-
-    // Shelf backboard shadow
-    ctx.fillStyle = '#1e1210';
-    ctx.fillRect(rackX0, rackTop, rackW, rackH);
-
-    // Draw inked spirits bottles on every shelf deterministically
-    const botColors = ['#d97706', '#15803d', '#991b1b', '#f59e0b', '#0f766e', '#7c2d12', '#fef08a', '#b91c1c', '#166534'];
-    const botHl = ['rgba(255,247,214,0.6)', 'rgba(187,247,208,0.55)', 'rgba(254,202,202,0.55)', 'rgba(254,240,138,0.6)'];
-    for (let s = 0; s < shelves; s++) {
-      const sy = rackTop + ((s + 1) / shelves) * rackH - (isPort ? 14 : 10);
-      const maxBh = (rackH / shelves) * 0.68;
-      // Row of bottles
-      for (let b = 0; b < (isPort ? 14 : 24); b++) {
-        const bx = rackX0 + 18 + b * ((rackW - 36) / (isPort ? 14 : 24));
-        const seed = (s * 31 + b * 17) % 19;
-        if (seed === 4 || seed === 13) continue; // natural shelf gaps!
-        const bw = isPort ? 18 + (seed % 5) * 2.2 : 17 + (seed % 5) * 2;
-        const bh = maxBh * (0.64 + (seed % 4) * 0.09);
-        const col = botColors[(s * 7 + b * 3) % botColors.length];
-        // Bottle body
-        ctx.fillStyle = col;
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.roundRect(bx - bw * 0.5, sy - bh * 0.72, bw, bh * 0.72, 4);
-        ctx.fill(); ctx.stroke();
-        // Bottle neck & gold foil cap
-        const nw = bw * 0.38;
-        ctx.beginPath();
-        ctx.roundRect(bx - nw * 0.5, sy - bh, nw, bh * 0.34, 2);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = seed % 2 === 0 ? '#facc15' : '#e5e7eb';
-        ctx.fillRect(bx - nw * 0.5, sy - bh, nw, Math.max(6, bh * 0.11));
-        // Cream vintage label
-        ctx.fillStyle = seed % 3 === 0 ? '#fef3c7' : '#f8fafc';
-        ctx.fillRect(bx - bw * 0.38, sy - bh * 0.46, bw * 0.76, bh * 0.22);
-        ctx.fillStyle = '#991b1b';
-        ctx.fillRect(bx - bw * 0.24, sy - bh * 0.39, bw * 0.48, Math.max(3, bh * 0.06));
-        // Glass specular streak
-        ctx.fillStyle = botHl[(s + b) % botHl.length];
-        ctx.fillRect(bx - bw * 0.34, sy - bh * 0.66, 3.2, bh * 0.48);
-      }
-      // Wooden shelf plank
-      ctx.fillStyle = '#8b5a34';
-      ctx.strokeStyle = ink; ctx.lineWidth = 3;
-      ctx.fillRect(rackX0 - 4, sy, rackW + 8, isPort ? 14 : 11);
-      ctx.strokeRect(rackX0 - 4, sy, rackW + 8, isPort ? 14 : 11);
-    }
-    // Dark steel vertical rack uprights
-    for (let i = 0; i <= bayCount; i++) {
-      const ux = rackX0 + i * bayW;
-      ctx.fillStyle = '#2d2629';
-      ctx.strokeStyle = ink; ctx.lineWidth = 3;
-      ctx.fillRect(ux - 6, rackTop - 8, 12, rackH + 8);
-      ctx.strokeRect(ux - 6, rackTop - 8, 12, rackH + 8);
-    }
-    // Top metal beam of rack
-    ctx.fillStyle = '#2d2629';
-    ctx.fillRect(rackX0 - 6, rackTop - 12, rackW + 12, 12);
-    ctx.strokeRect(rackX0 - 6, rackTop - 12, rackW + 12, 12);
-
-    // 4. Right-side ajar terrace doorway letting bright Puerto Banús daylight spill in!
-    const doorX = isPort ? cW * 0.77 : cW * 0.76;
-    const doorW = isPort ? cW * 0.19 : cW * 0.17;
-    const doorTop = floorY * 0.22;
-    const doorH = floorY - doorTop;
-    // Bright Mediterranean daylight slit
-    const sunG = ctx.createLinearGradient(doorX, doorTop, doorX + doorW, floorY);
-    sunG.addColorStop(0, '#7dd3fc');
-    sunG.addColorStop(0.45, '#fef08a');
-    sunG.addColorStop(1, '#fed7aa');
-    ctx.fillStyle = sunG;
-    ctx.fillRect(doorX, doorTop, doorW, doorH);
-    // Steel doorway frame
-    ctx.strokeStyle = ink; ctx.lineWidth = 5;
-    ctx.strokeRect(doorX, doorTop, doorW, doorH);
-    // Slightly swung heavy wooden/metal door leaf
-    ctx.fillStyle = '#3b251c';
-    ctx.beginPath();
-    ctx.moveTo(doorX + doorW, doorTop);
-    ctx.lineTo(doorX + doorW * 0.42, doorTop + 14);
-    ctx.lineTo(doorX + doorW * 0.42, floorY - 6);
-    ctx.lineTo(doorX + doorW, floorY);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    // Little push-handle bar on door
-    ctx.fillStyle = '#facc15';
-    ctx.fillRect(doorX + doorW * 0.48, floorY * 0.62, doorW * 0.44, 7);
-    ctx.strokeStyle = ink; ctx.lineWidth = 2;
-    ctx.strokeRect(doorX + doorW * 0.48, floorY * 0.62, doorW * 0.44, 7);
-
-    // Electric sparks cue peeking from the sunlit doorway (leading to Matt's DJ booth!)
+    drawAnimeBackdrop(ctx, 'stage_almacen', cW, cH, isPort, 1.0, 0, 0, dimAmt);
     if (sparksOn && Math.sin(t * 28) > -0.15) {
-      const sx = doorX + doorW * 0.2;
-      const sy = doorTop + doorH * 0.32 + Math.sin(t * 17) * 14;
+      const sx = cW * (isPort ? 0.895 : 0.905);
+      const sy = cH * (isPort ? 0.445 : 0.365) + Math.sin(t * 17) * 14;
       ctx.save();
       ctx.strokeStyle = Math.sin(t * 45) > 0 ? '#fef08a' : '#38bdf8';
-      ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+      ctx.lineWidth = isPort ? 5 : 4.5;
+      ctx.lineCap = 'round';
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2 + t * 10;
         ctx.beginPath();
         ctx.moveTo(sx + Math.cos(a) * 6, sy + Math.sin(a) * 6);
-        ctx.lineTo(sx + Math.cos(a) * (isPort ? 52 : 66), sy + Math.sin(a) * (isPort ? 52 : 66));
+        ctx.lineTo(sx + Math.cos(a) * (isPort ? 62 : 70), sy + Math.sin(a) * (isPort ? 62 : 70));
         ctx.stroke();
       }
       ctx.restore();
     }
-
-    // 5. Crisp terracotta + subtle cream/red trencadís stone floor plane (flat anchor for sprites!)
-    const flG = ctx.createLinearGradient(0, floorY, 0, cH);
-    flG.addColorStop(0, '#c8b8a6');
-    flG.addColorStop(0.18, '#b8a490');
-    flG.addColorStop(1, '#786255');
-    ctx.fillStyle = flG;
-    ctx.fillRect(0, floorY, cW, cH - floorY);
-    // Perspective grout lines
-    ctx.strokeStyle = 'rgba(30, 18, 14, 0.36)';
-    ctx.lineWidth = 2.2;
-    for (let i = -3; i <= 9; i++) {
-      const tx = (i / 6) * cW;
-      ctx.beginPath();
-      ctx.moveTo(cW * 0.5 + (tx - cW * 0.5) * 0.65, floorY);
-      ctx.lineTo(tx, cH);
-      ctx.stroke();
-    }
-    for (let r = 0; r < 6; r++) {
-      const ry = floorY + Math.pow(r / 5, 1.35) * (cH - floorY);
-      ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(cW, ry); ctx.stroke();
-    }
-    // Subtle dark crimson & charcoal trencadís mosaic chips across the storage floor
-    for (let m = 0; m < 44; m++) {
-      const mx = ((m * 197 + 41) % (cW - 40)) + 20;
-      const my = floorY + 12 + ((m * 131 + 19) % Math.max(40, cH - floorY - 24));
-      const ms = 7 + (m % 5) * 3;
-      ctx.fillStyle = m % 3 === 0 ? 'rgba(136, 19, 55, 0.42)' : m % 3 === 1 ? 'rgba(30, 22, 20, 0.32)' : 'rgba(255, 248, 230, 0.30)';
-      ctx.beginPath();
-      ctx.moveTo(mx, my);
-      ctx.lineTo(mx + ms * 1.4, my - ms * 0.3);
-      ctx.lineTo(mx + ms * 1.1, my + ms * 0.8);
-      ctx.lineTo(mx - ms * 0.3, my + ms * 0.6);
-      ctx.closePath(); ctx.fill();
-    }
-    // Diagonal golden sunlight pool spilled onto floor from ajar terrace door
-    const pool = ctx.createLinearGradient(doorX, floorY, doorX - cW * 0.28, cH);
-    pool.addColorStop(0, 'rgba(254, 240, 138, 0.38)');
-    pool.addColorStop(0.55, 'rgba(254, 215, 170, 0.14)');
-    pool.addColorStop(1, 'rgba(254, 215, 170, 0)');
-    ctx.fillStyle = pool;
-    ctx.beginPath();
-    ctx.moveTo(doorX, floorY);
-    ctx.lineTo(doorX + doorW * 0.42, floorY);
-    ctx.lineTo(doorX + doorW * 0.25, cH);
-    ctx.lineTo(doorX - cW * 0.32, cH);
-    ctx.closePath();
-    ctx.fill();
-
-    // Baseboard shadow trim where wall meets floor
-    ctx.strokeStyle = ink; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(cW, floorY); ctx.stroke();
-
-    // 6. Grounded props flush on floorY: stacked wooden crates & stainless kegs!
-    const drawCrate = (x, y, w, h, label) => {
-      ctx.fillStyle = '#a16236'; ctx.strokeStyle = ink; ctx.lineWidth = 3;
-      ctx.fillRect(x, y - h, w, h); ctx.strokeRect(x, y - h, w, h);
-      ctx.fillStyle = '#854d27';
-      ctx.fillRect(x + 4, y - h * 0.65, w - 8, 5);
-      ctx.fillRect(x + 4, y - h * 0.32, w - 8, 5);
-      if (label) {
-        ctx.fillStyle = '#991b1b';
-        ctx.fillRect(x + w * 0.18, y - h * 0.62, w * 0.64, h * 0.24);
-        ctx.fillStyle = '#fef3c7';
-        ctx.font = `900 ${Math.max(10, Math.round(h * 0.16))}px Impact, sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(label, x + w * 0.5, y - h * 0.50);
-      }
-    };
-    const drawKeg = (x, y, w, h) => {
-      const kg = ctx.createLinearGradient(x, 0, x + w, 0);
-      kg.addColorStop(0, '#64748b'); kg.addColorStop(0.35, '#e2e8f0'); kg.addColorStop(1, '#475569');
-      ctx.fillStyle = kg; ctx.strokeStyle = ink; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.roundRect(x, y - h, w, h, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(x, y - h * 0.72, w, 6);
-      ctx.fillRect(x, y - h * 0.28, w, 6);
-    };
-    drawCrate(isPort ? 6 : 24, floorY + 2, isPort ? 76 : 108, isPort ? 58 : 72, 'MARTINI');
-    drawCrate(isPort ? 14 : 38, floorY - (isPort ? 56 : 70), isPort ? 64 : 88, isPort ? 46 : 56, 'BAR');
-    drawKeg(isPort ? cW * 0.66 : cW * 0.66, floorY + 2, isPort ? 40 : 52, isPort ? 70 : 84);
-    drawKeg(isPort ? cW * 0.715 : cW * 0.705, floorY + 2, isPort ? 38 : 50, isPort ? 64 : 78);
-
-    // 7. Hanging warm industrial pendant lamps & glowing amber cones
-    const lamps = isPort ? [cW * 0.24, cW * 0.58] : [cW * 0.22, cW * 0.48, cW * 0.70];
-    lamps.forEach((lx, idx) => {
-      const sway = Math.sin(t * 1.1 + idx * 1.7) * 3;
-      const ly = floorY * (isPort ? 0.19 : 0.22);
-      // Warm light cone
-      const cone = ctx.createRadialGradient(lx + sway, ly + 12, 8, lx + sway, floorY * 0.75, isPort ? 260 : 320);
-      cone.addColorStop(0, 'rgba(253, 224, 71, 0.32)');
-      cone.addColorStop(0.45, 'rgba(251, 191, 36, 0.10)');
-      cone.addColorStop(1, 'rgba(251, 191, 36, 0)');
-      ctx.fillStyle = cone;
-      ctx.beginPath();
-      ctx.moveTo(lx + sway - 24, ly + 10);
-      ctx.lineTo(lx + sway + 24, ly + 10);
-      ctx.lineTo(lx + sway + (isPort ? 230 : 280), floorY + 110);
-      ctx.lineTo(lx + sway - (isPort ? 230 : 280), floorY + 110);
-      ctx.closePath();
-      ctx.fill();
-      // Cord
-      ctx.strokeStyle = ink; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + sway, ly); ctx.stroke();
-      // Dome shade
-      ctx.fillStyle = '#1f1c20'; ctx.strokeStyle = ink; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(lx + sway, ly + 12, isPort ? 26 : 24, Math.PI, 0, false);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Filament bulb glow
-      ctx.fillStyle = '#fef9c3';
-      ctx.beginPath(); ctx.arc(lx + sway, ly + 14, 7, 0, Math.PI * 2); ctx.fill();
-    });
-
-    if (dimAmt > 0) {
-      ctx.fillStyle = `rgba(6, 4, 14, ${dimAmt})`;
-      ctx.fillRect(0, 0, cW, cH);
-    }
-    ctx.restore();
   }
 
   function drawAnimeBackdrop(ctx, stageKey, cW, cH, isPort, zoom, panX, panY, dimAmt = 0) {
@@ -2744,10 +2489,11 @@
       const shouting = !!(cutState.speedFlash > 0);
       let drewCine = false;
       if (isAlmacen) {
-        drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0.26, false);
-        if (speaker && speaker.id === 'enrico') {
-          drewCine = drawFullScreenCinemaCloseup(cutCtx, 'enrico', cW, cH, isPort, cutState.lineT, t, shouting);
-        } else if (speaker) {
+        if (speaker) {
+          drewCine = drawFullScreenCinemaCloseup(cutCtx, speaker.id, cW, cH, isPort, cutState.lineT, t, shouting);
+        }
+        if (!drewCine && speaker) {
+          drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0.26, false);
           drewCine = drawFullScreenSpriteCloseup(cutCtx, speaker.id, cW, cH, isPort, cutState.lineT, t, shouting);
         }
       } else {
@@ -2758,7 +2504,7 @@
         const duskDim = rvId === 'matt' ? 0.14 : 0;
         if (isAlmacen) drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0, false);
         else drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
-        const floorY = isPort ? cH * 0.665 : (isAlmacen ? H * 0.77 : H * 0.86);
+        const floorY = isPort ? (isAlmacen ? cH * 0.70 : cH * 0.665) : (isAlmacen ? H * 0.77 : H * 0.86);
         const spH = isPort ? 268 : 288;
         const heroX = rvId === 'matt' ? (isPort ? cW * 0.20 : W * 0.24) : (isPort ? cW * 0.24 : W * 0.30);
         const rvX = rvId === 'matt' ? (isPort ? cW * 0.50 : W * 0.51) : (isPort ? cW * 0.68 : W * 0.64);
@@ -2778,13 +2524,13 @@
       else drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
 
       // Anchor soles & booth base squarely on the real floor plane!
-      const floorY = isPort ? cH * 0.665 : (isAlmacen ? H * 0.77 : H * 0.86);
+      const floorY = isPort ? (isAlmacen ? cH * 0.70 : cH * 0.665) : (isAlmacen ? H * 0.77 : H * 0.86);
       const spH = isPort ? 268 : (isAlmacen ? 268 : 288);
       const isSoloJose = isAlmacen && cutState.hero.id === 'jose';
       const baseHeroX = isSoloJose
         ? (isPort ? cW * 0.44 : W * 0.45)
         : isAlmacen
-        ? (isPort ? cW * 0.27 : W * 0.28)
+        ? (isPort ? cW * 0.29 : W * 0.30)
         : rvId === 'matt'
         ? (isPort ? cW * 0.20 : W * 0.24)
         : (isPort ? cW * 0.24 : W * 0.30);
@@ -2794,7 +2540,7 @@
       const rvX = shot === 'wide_exit'
         ? (isPort ? cW * 0.52 + cutState.exitT * cW * 0.6 : W * 0.52 + cutState.exitT * 520)
         : isAlmacen
-        ? (isPort ? cW * 0.56 : W * 0.54)
+        ? (isPort ? cW * 0.64 : W * 0.58)
         : rvId === 'matt'
         ? (isPort ? cW * 0.50 : W * 0.51)
         : (isPort ? cW * 0.68 : W * 0.64);
