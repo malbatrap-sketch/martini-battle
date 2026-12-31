@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=44';
+  const ASSET_VER = '?v=47';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -739,6 +739,11 @@
     sfxStamp() {
       this.tone(180, 52, 0.18, 'sawtooth', 0.16);
       this.noiseBurst(0.11, 0.14, 1100);
+    }
+    sfxVoice(id) {
+      const pitch = id === 'matt' ? 195 : id === 'davide' ? 245 : id === 'blas' ? 310 : id === 'vanessa' ? 370 : 225;
+      const jitter = (Math.random() - 0.5) * 32;
+      this.tone(pitch + jitter, pitch * 0.92 + jitter, 0.032, 'triangle', 0.032);
     }
   }
 
@@ -1538,178 +1543,63 @@
     return cutState.enemy || null;
   }
 
-  function replayAnim(el, cls) {
-    if (!el) return;
-    el.classList.remove(cls);
-    void el.offsetWidth;
-    el.classList.add(cls);
-  }
+  // Exact face geometry (normalized 0..1) for subtle Live2D-style jaw-slice lip-sync & natural blinking
+  // Zero modification to character art, colors, or proportions!
+  const FACE_RIG = {
+    enrico: { eyeY: 0.285, eyeL: 0.455, eyeR: 0.575, eyeW: 0.068, eyeH: 0.024, mouthX: 0.525, mouthY: 0.365, mouthW: 0.115, mouthH: 0.075, skin: '#eabca1' },
+    matt:   { eyeY: 0.375, eyeL: 0.405, eyeR: 0.595, eyeW: 0.095, eyeH: 0.034, mouthX: 0.485, mouthY: 0.565, mouthW: 0.185, mouthH: 0.11, skin: '#d8a688' },
+    davide: { eyeY: 0.42,  eyeL: 0.42,  eyeR: 0.615, eyeW: 0.095, eyeH: 0.03,  mouthX: 0.53,  mouthY: 0.585, mouthW: 0.19,  mouthH: 0.11, skin: '#d29e7e', glasses: true },
+    blas:   { eyeY: 0.255, eyeL: 0.465, eyeR: 0.575, eyeW: 0.074, eyeH: 0.024, mouthX: 0.505, mouthY: 0.352, mouthW: 0.14,  mouthH: 0.09, skin: '#e2ad8c' },
+  };
 
-  function renderMangaPanels() {
-    if (!cutState) return;
-    const line = cutState.lines[cutState.idx];
-    if (!line) return;
-    const hero = cutState.hero;
-    const rv = getActiveCutRival() || cutState.enemy;
-    const rvId = rv?.id || 'matt';
-    const isMatt = rvId === 'matt';
-    const isDavide = rvId === 'davide';
-    const isBlas = rvId === 'blas';
+  function getAnimeShotForState() {
+    if (!cutState) return 'wide';
+    const p = cutState.phase;
+    const i = cutState.idx;
+    const lt = cutState.lineT || 0;
+    if (p === 'matt_exit') return 'wide_exit';
+    if (p === 'davide_enter') return 'detail_bell';
+    if (p === 'davide_exit') return 'wide_exit';
+    if (p === 'blas_enter') return 'wide_enter';
+    if (p === 'ignition') return 'clash';
 
-    // 1. TOP PANEL — Dynamic Scene / Prop Action Panel
-    const topBg = document.getElementById('mp-top-bg');
-    const topProp = document.getElementById('mp-top-prop');
-    const topDiapo = document.getElementById('mp-top-diapo');
-    const diapoStamp = document.getElementById('mp-diapo-stamp');
-    const topTag = document.getElementById('mp-top-tag');
-    const sfxEl = document.getElementById('mp-sfx');
-    const insetBg = document.getElementById('mp-inset-bg');
-
-    const bgPath = isBlas ? 'assets/stage_muro.jpg' : isDavide ? 'assets/stage_terrace.jpg' : 'assets/stage_night.jpg';
-    if (topBg) topBg.src = assetUrl(bgPath);
-    if (insetBg) insetBg.src = assetUrl(bgPath);
-
-    let tagText = 'PUERTO BANÚS · NOCHE';
-    let sfxText = '';
-    let sfxClass = '';
-    if (topProp) { topProp.classList.add('hidden'); topProp.classList.remove('is-horse'); }
-    if (topDiapo) topDiapo.classList.add('hidden');
-    if (diapoStamp) diapoStamp.classList.add('hidden');
-
-    if (cutState.phase === 'matt_apology') {
-      tagText = 'CAP. 1 · FIN DEL COMBATE';
-      if (topProp) { topProp.src = assetUrl('assets/fx_dj_booth.png'); topProp.classList.remove('hidden'); }
-      sfxText = cutState.idx >= 1 ? '¡COCACOLINCHI!' : '¡UF!';
-      sfxClass = 'is-cyan';
-    } else if (isMatt) {
-      tagText = 'CABINA DJ · MARTINI BAR';
-      if (topProp) { topProp.src = assetUrl('assets/fx_dj_booth.png'); topProp.classList.remove('hidden'); }
-      sfxText = cutState.idx === 1 ? '¡ZAP! ¡CHISPAS!' : cutState.idx === 4 ? '¡AGÜINCHI!' : cutState.idx >= 3 ? '¡BOOM!' : '¡CABLES LIADOS!';
-      sfxClass = cutState.idx >= 4 ? 'is-cyan' : '';
-    } else if (cutState.phase === 'davide_apology') {
-      tagText = 'CAP. 2 · ¡CIAO, €999!';
-      if (topProp) { topProp.src = assetUrl('assets/fx_caballo.png'); topProp.classList.remove('hidden'); topProp.classList.add('is-horse'); }
-      sfxText = '¡GALOPE!';
-      sfxClass = '';
-    } else if (isDavide) {
-      tagText = cutState.idx === 0 ? 'TIMBRE DE SERVICIO' : 'HUELGA EN ITALIA';
-      if (topProp) { topProp.src = assetUrl('assets/fx_caballo.png'); topProp.classList.remove('hidden'); topProp.classList.add('is-horse'); }
-      sfxText = cutState.idx === 0 ? '¡DING-DONG!' : cutState.idx >= 4 ? '¡€999!' : cutState.idx === 2 ? '¡NO HAY PEDIDO!' : '¡CIAO!';
-      sfxClass = cutState.idx >= 4 ? 'is-red' : '';
-    } else if (isBlas) {
-      tagText = 'INSPECCIÓN DE ALÉRGENOS';
-      if (topDiapo) topDiapo.classList.remove('hidden');
-      const dq = document.getElementById('mp-diapo-q');
-      if (dq) dq.textContent = cutState.idx >= 4 ? 'SO₂: 10 mg/kg · Frío ≤ 4 °C' : '¿Sulfitos (mg/kg)? · ¿Histamina (°C)?';
-      if (cutState.idx >= 4 && diapoStamp) diapoStamp.classList.remove('hidden');
-      sfxText = cutState.idx === 4 ? '¡ZAS!' : cutState.idx >= 2 ? '¡CLIC!' : '¡LA DIAPO!';
-      sfxClass = cutState.idx === 4 ? 'is-red' : 'is-cyan';
+    if (p === 'talk') {
+      // Cap. 1 — Matt Correa
+      if (i === 0) return 'wide_establish';
+      if (i === 1) return lt < 1.05 ? 'detail_booth' : 'ecu_right';
+      if (i === 2) return 'ots_left';
+      if (i === 3) return 'ecu_right';
+      if (i === 4) return 'two_shot_tension';
+      return 'ecu_left';
     }
-    if (topTag) topTag.textContent = tagText;
-    if (sfxEl) {
-      if (sfxText) {
-        sfxEl.textContent = sfxText;
-        sfxEl.className = 'mp-sfx ' + sfxClass;
-        void sfxEl.offsetWidth;
-      } else {
-        sfxEl.classList.add('hidden');
-      }
+    if (p === 'matt_apology') {
+      if (i === 0) return 'two_shot_calm';
+      if (i === 1) return 'ots_right';
+      return 'ots_left';
     }
-
-    // 2. MAIN PANEL — Dynamic Slanted Speaker Cut-In + Speech Balloon
-    const mpMain = document.getElementById('mp-main');
-    const mpImg = document.getElementById('mp-speaker-img');
-    const mpReact = document.getElementById('mp-reaction-badge');
-    const mpBalloon = document.getElementById('mp-balloon');
-    if (mpMain) {
-      mpMain.className = 'm-panel m-panel-main ' + (line.side === 'left' ? 'is-left' : line.side === 'right' ? `is-right accent-${rvId}` : 'is-narrator');
-      // Force reflow so slide/slam animation plays cleanly on every beat!
-      void mpMain.offsetWidth;
+    if (p === 'davide_talk') {
+      // Cap. 2 — Davide Apoza
+      if (i === 0) return 'detail_bell';
+      if (i === 1) return 'ots_right';
+      if (i === 2) return 'ecu_left';
+      if (i === 3) return lt < 1.45 ? 'detail_horse' : 'ots_right';
+      if (i === 4) return 'ecu_right';
+      return 'two_shot_tension';
     }
-    if (mpImg) {
-      if (line.side === 'left' && hero) mpImg.src = assetUrl(hero.portrait);
-      else if (line.side === 'right' && rv) mpImg.src = assetUrl(rv.portrait);
+    if (p === 'davide_apology') {
+      if (i === 0) return 'two_shot_calm';
+      return 'ecu_left';
     }
-    if (mpReact) {
-      const reactTxt = line.side === 'left' && (cutState.idx === 2 || cutState.idx === 3 || line.fx === 'shake')
-        ? '?!'
-        : (line.side === 'right' && (line.fx === 'shake' || line.fx === 'flash' || line.fx === 'slam'))
-        ? '!'
-        : '';
-      if (reactTxt) {
-        mpReact.textContent = reactTxt;
-        mpReact.classList.remove('hidden');
-      } else {
-        mpReact.classList.add('hidden');
-      }
+    if (p === 'blas_talk') {
+      // Cap. 3 — Blas (La Diapo!)
+      if (i === 0) return 'wide_establish';
+      if (i === 1) return 'ots_right';
+      if (i === 2) return 'detail_diapo';
+      if (i === 3) return 'ecu_left';
+      if (i === 4) return lt < 0.9 ? 'ecu_right' : 'detail_diapo';
+      return 'ecu_left';
     }
-    if (mpBalloon) {
-      mpBalloon.className = 'mp-balloon' + (line.fx === 'shake' || line.fx === 'flash' || line.fx === 'slam' ? ' is-shout' : '');
-    }
-
-    // Shake whole manga page on heated punchlines!
-    const pageEl = document.getElementById('manga-page');
-    if (pageEl && (line.fx === 'shake' || line.fx === 'flash' || line.fx === 'slam')) {
-      replayAnim(pageEl, 'is-shaking');
-    }
-
-    // 3. INSET FACE-OFF STRIP — Hero vs Rival active glow + page dots
-    const miniH = document.getElementById('mp-mini-hero');
-    const miniR = document.getElementById('mp-mini-rival');
-    const miniHImg = document.getElementById('mp-mini-hero-img');
-    const miniRImg = document.getElementById('mp-mini-rival-img');
-    const miniHName = document.getElementById('mp-mini-hero-name');
-    const miniRName = document.getElementById('mp-mini-rival-name');
-    if (miniHImg && hero) miniHImg.src = assetUrl(hero.portrait);
-    if (miniRImg && rv) miniRImg.src = assetUrl(rv.portrait);
-    if (miniHName && hero) miniHName.textContent = hero.name;
-    if (miniRName && rv) miniRName.textContent = rv.name.split(' ')[0];
-    if (miniH) miniH.classList.toggle('is-active', line.side === 'left');
-    if (miniR) miniR.classList.toggle('is-active', line.side === 'right');
-
-    const dotsEl = document.getElementById('mp-dots');
-    if (dotsEl) {
-      dotsEl.innerHTML = cutState.lines.map((_, i) => `<i class="${i <= cutState.idx ? 'on' : ''}"></i>`).join('');
-    }
-  }
-
-  function renderCutLine() {
-    if (!cutState) return;
-    const line = cutState.lines[cutState.idx];
-    if (!line) return finishCutscene();
-    if (cutState.typeTimer) clearInterval(cutState.typeTimer);
-    cutState.typed = 0;
-
-    renderMangaPanels();
-
-    const spEl = document.getElementById('cut-speaker');
-    spEl.textContent = line.speaker;
-    spEl.className = 'story-speaker' + (line.side === 'right' ? ' speaker-right' : line.side === 'narrator' ? ' speaker-narrator' : '');
-    document.getElementById('cut-step').textContent = `${cutState.idx + 1} / ${cutState.lines.length}`;
-    const textEl = document.getElementById('cut-text');
-    textEl.textContent = '';
-
-    cutState.typeTimer = setInterval(() => {
-      if (!cutState) return;
-      cutState.typed += 2;
-      if (cutState.typed >= line.text.length) {
-        textEl.textContent = line.text;
-        clearInterval(cutState.typeTimer);
-        cutState.typeTimer = null;
-      } else {
-        textEl.textContent = line.text.slice(0, cutState.typed);
-      }
-    }, 16);
-
-    if (cutState.phase === 'blas_talk' && line.side === 'right') {
-      if (line.fx === 'slam') audio.sfxStamp();
-      else audio.sfxLaser();
-    } else if (cutState.phase === 'davide_talk' && cutState.idx === 0) {
-      audio.sfxDoorbell();
-    } else if (line.fx === 'flash' || line.fx === 'shake') {
-      audio.sfxBoom();
-    } else if (line.side === 'right') audio.sfxSpecial('matt');
-    else audio.sfxSelect();
+    return 'wide_establish';
   }
 
   function showMangaClash() {
@@ -1725,16 +1615,134 @@
     document.getElementById('manga-clash')?.classList.add('hidden');
   }
 
+  function syncAnimeSubtitleUI() {
+    if (!cutState) return;
+    const wrap = document.getElementById('anime-sub-wrap');
+    const line = cutState.lines[cutState.idx];
+    if (!wrap || !line) {
+      wrap?.classList.add('is-hidden');
+      return;
+    }
+    wrap.classList.remove('is-hidden', 'is-right', 'is-narrator');
+    if (line.side === 'right') wrap.classList.add('is-right');
+    else if (line.side === 'narrator') wrap.classList.add('is-narrator');
+
+    const spEl = document.getElementById('cut-speaker');
+    spEl.textContent = line.speaker;
+    spEl.className = 'story-speaker anime-sp-badge' + (line.side === 'right' ? ' speaker-right' : line.side === 'narrator' ? ' speaker-narrator' : '');
+    document.getElementById('cut-step').textContent = `${cutState.idx + 1} / ${cutState.lines.length}`;
+
+    const dotsEl = document.getElementById('mp-dots');
+    if (dotsEl) {
+      dotsEl.innerHTML = cutState.lines.map((_, i) => `<i class="${i <= cutState.idx ? 'on' : ''}"></i>`).join('');
+    }
+  }
+
+  function renderCutLine() {
+    if (!cutState) return;
+    const line = cutState.lines[cutState.idx];
+    if (!line) return finishCutscene();
+    if (cutState.typeTimer) clearInterval(cutState.typeTimer);
+    cutState.typed = 0;
+    cutState.lineT = 0;
+    cutState.isTalking = true;
+    cutState.transAlpha = 0.62; // Smooth anime camera-cut crossfade!
+
+    // Punch fx for heated lines
+    if (line.fx === 'shake') {
+      cutState.camShake = 0.42;
+      cutState.speedFlash = 0.42;
+    } else if (line.fx === 'flash') {
+      cutState.camShake = 0.48;
+      cutState.impactFlash = 0.34;
+      cutState.speedFlash = 0.65;
+    } else if (line.fx === 'slam') {
+      cutState.camShake = 0.72;
+      cutState.impactFlash = 0.45;
+      cutState.speedFlash = 0.85;
+      cutState.stampT = 0;
+    }
+
+    syncAnimeSubtitleUI();
+    const wave = document.getElementById('anime-lip-wave');
+    wave?.classList.toggle('is-talking', line.side !== 'narrator');
+    const textEl = document.getElementById('cut-text');
+    textEl.textContent = '';
+
+    const speakerId = line.side === 'right' ? (getActiveCutRival()?.id || 'matt') : (cutState.hero?.id || 'enrico');
+    let pipTick = 0;
+
+    cutState.typeTimer = setInterval(() => {
+      if (!cutState) return;
+      cutState.typed += 1;
+      const ch = line.text[cutState.typed - 1] || '';
+      if (cutState.typed >= line.text.length) {
+        textEl.textContent = line.text;
+        cutState.isTalking = false;
+        cutState.lipOpen = 0;
+        document.getElementById('anime-lip-wave')?.classList.remove('is-talking');
+        clearInterval(cutState.typeTimer);
+        cutState.typeTimer = null;
+      } else {
+        textEl.textContent = line.text.slice(0, cutState.typed);
+        // Syllable-driven lip-sync amplitude!
+        if (line.side !== 'narrator') {
+          const isVowel = /[aeiouáéíóúüAEIOUÁÉÍÓÚÜ]/.test(ch);
+          const isPause = /[ ,.;:!?…«»—]/.test(ch);
+          cutState.lipTarget = isPause ? 0.08 : isVowel ? 1.0 : 0.48;
+          pipTick++;
+          if (!isPause && pipTick % 4 === 0 && cutState.typed < line.text.length - 1) {
+            audio.sfxVoice(speakerId);
+          }
+        } else {
+          cutState.lipTarget = 0;
+        }
+      }
+    }, 22);
+
+    if (cutState.phase === 'blas_talk' && line.side === 'right') {
+      if (line.fx === 'slam') audio.sfxStamp();
+      else audio.sfxLaser();
+    } else if (cutState.phase === 'davide_talk' && cutState.idx === 0) {
+      audio.sfxDoorbell();
+    } else if (line.fx === 'flash' || line.fx === 'shake') {
+      audio.sfxBoom();
+    }
+  }
+
   function advanceCutscene() {
     if (!cutState) return;
     if (cutState.phase === 'ignition') return finishCutscene();
     hideCutTitleCard();
+
+    if (cutState.phase === 'matt_exit' || cutState.phase === 'davide_enter') {
+      cutState.phase = 'davide_talk';
+      cutState.lines = cutState.davideLines;
+      cutState.idx = 0;
+      document.getElementById('cut-chapter').textContent = 'CAP. 2 · DAVIDE APOZA';
+      showCutTitleCard('CAPÍTULO II', 'HUELGA EN ITALIA');
+      renderCutLine();
+      return;
+    }
+    if (cutState.phase === 'davide_exit' || cutState.phase === 'blas_enter') {
+      cutState.phase = 'blas_talk';
+      cutState.lines = cutState.blasLines;
+      cutState.idx = 0;
+      document.getElementById('cut-chapter').textContent = 'CAP. 3 · BLAS · LA DIAPO';
+      showCutTitleCard('CAPÍTULO III', 'LA DIAPO IMPERDONABLE');
+      renderCutLine();
+      return;
+    }
 
     const line = cutState.lines[cutState.idx];
     if (!line) return finishCutscene();
     if (cutState.typeTimer) {
       clearInterval(cutState.typeTimer);
       cutState.typeTimer = null;
+      cutState.isTalking = false;
+      cutState.lipOpen = 0;
+      cutState.lipTarget = 0;
+      document.getElementById('anime-lip-wave')?.classList.remove('is-talking');
       document.getElementById('cut-text').textContent = line.text;
       return;
     }
@@ -1742,27 +1750,21 @@
       cutState.idx++;
       renderCutLine();
     } else if (cutState.phase === 'matt_apology') {
-      // Flip page straight into Davide Apoza's doorbell comic panel!
-      cutState.phase = 'davide_talk';
-      cutState.lines = cutState.davideLines;
-      cutState.idx = 0;
-      document.getElementById('cut-chapter').textContent = 'CAP. 2 · DAVIDE APOZA';
-      showCutTitleCard('CAPÍTULO II', 'HUELGA EN ITALIA');
-      audio.sfxDoorbell();
-      renderCutLine();
+      cutState.phase = 'matt_exit';
+      cutState.exitT = 0;
+      cutState.bellPlayed = false;
+      document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
+      audio.sfxSelect();
     } else if (cutState.phase === 'davide_apology') {
-      // Flip page straight into Blas's La Diapo comic inspection panel!
-      cutState.phase = 'blas_talk';
-      cutState.lines = cutState.blasLines;
-      cutState.idx = 0;
-      document.getElementById('cut-chapter').textContent = 'CAP. 3 · BLAS · LA DIAPO';
-      showCutTitleCard('CAPÍTULO III', 'LA DIAPO IMPERDONABLE');
-      audio.sfxLaser();
-      renderCutLine();
+      cutState.phase = 'davide_exit';
+      cutState.exitT = 0;
+      cutState.diapoPlayed = false;
+      document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
+      audio.sfxSelect();
     } else {
-      // Full-page diagonal manga CLASH splash before VS screen!
       cutState.phase = 'ignition';
       cutState.ignT = 0;
+      document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
       showMangaClash();
       audio.sfxBoom();
     }
@@ -1775,23 +1777,56 @@
     if (typeof cb === 'function') cb();
   }
 
-  function startMattCutscene(hero, enemy, onDone) {
-    audio.ensure();
-    hideMangaClash();
-    document.getElementById('cut-chapter').textContent = `CAP. 1 · ${enemy.name}`;
-    cutState = {
-      mode: 'manga_matt',
+  function makeCutStateBase(mode, hero, onDone) {
+    return {
+      mode,
       hero,
-      enemy,
-      lines: enemy.introLines(hero),
+      enemy: null,
+      davide: null,
+      blas: null,
+      lines: [],
       idx: 0,
       typed: 0,
       typeTimer: null,
       phase: 'talk',
       t: 0,
+      lineT: 0,
+      exitT: 0,
+      enterT: 0,
       ignT: 0,
+      lastShot: '',
+      transAlpha: 0,
+      camShake: 0,
+      impactFlash: 0,
+      speedFlash: 0,
+      stampT: 1,
+      isTalking: false,
+      lipOpen: 0,
+      lipTarget: 0,
+      blinkPhase: 2.4,
       onDone,
+      sparks: [],
+      dust: [],
+      motes: Array.from({ length: 28 }, () => ({
+        x: Math.random() * 1280,
+        y: Math.random() * 720,
+        r: 1.8 + Math.random() * 3.8,
+        vx: 10 + Math.random() * 24,
+        vy: -10 - Math.random() * 22,
+        a: 0.22 + Math.random() * 0.55,
+      })),
     };
+  }
+
+  function startMattCutscene(hero, enemy, onDone) {
+    audio.ensure();
+    hideMangaClash();
+    document.getElementById('cut-chapter').textContent = `CAP. 1 · ${enemy.name}`;
+    cutState = Object.assign(makeCutStateBase('matt_intro', hero, onDone), {
+      enemy,
+      lines: enemy.introLines(hero),
+      phase: 'talk',
+    });
     setScreen('cutscene');
     renderCutLine();
     showCutTitleCard('CAPÍTULO I', 'LOS CABLES DEL DISYOKEI');
@@ -1801,21 +1836,13 @@
     audio.ensure();
     hideMangaClash();
     document.getElementById('cut-chapter').textContent = 'CAP. 1 · COCACOLINCHI';
-    cutState = {
-      mode: 'matt_to_davide',
-      hero,
+    cutState = Object.assign(makeCutStateBase('matt_to_davide', hero, onDone), {
       enemy: matt,
       davide,
       lines: matt.winLines(hero),
       davideLines: davide.introLines(hero),
-      idx: 0,
-      typed: 0,
-      typeTimer: null,
       phase: 'matt_apology',
-      t: 0,
-      ignT: 0,
-      onDone,
-    };
+    });
     setScreen('cutscene');
     renderCutLine();
   }
@@ -1824,161 +1851,608 @@
     audio.ensure();
     hideMangaClash();
     document.getElementById('cut-chapter').textContent = 'CAP. 2 · ¡CIAO, €999!';
-    cutState = {
-      mode: 'davide_to_blas',
-      hero,
+    cutState = Object.assign(makeCutStateBase('davide_to_blas', hero, onDone), {
       davide,
       blas,
       lines: davide.winLines(hero).slice(0, 2),
       blasLines: blas.introLines(hero),
-      idx: 0,
-      typed: 0,
-      typeTimer: null,
       phase: 'davide_apology',
-      t: 0,
-      ignT: 0,
-      onDone,
-    };
+    });
     setScreen('cutscene');
     renderCutLine();
   }
 
-  function drawDiapoHologram(ctx, x, y, t, stamped, showQuiz) {
+  // Draw crisp DJ booth flush on floor with sparking tangled cables
+  function drawAnimeBooth(ctx, x, floorY, w, t, angry) {
+    const bImg = window.PixelSprites?.djBoothImg;
+    const h = bImg && bImg.naturalWidth > 0 ? w * (bImg.naturalHeight / bImg.naturalWidth) : w * 0.74;
     ctx.save();
-    ctx.translate(x, y + Math.sin(t * 4) * 5);
-    // Soft glowing projector beam aura
-    const glow = ctx.createRadialGradient(0, 0, 12, 0, 0, 148);
-    glow.addColorStop(0, stamped ? 'rgba(239, 68, 68, 0.45)' : 'rgba(56, 189, 248, 0.45)');
+    ctx.translate(x, floorY);
+    const sh = ctx.createLinearGradient(0, -2, 0, 14);
+    sh.addColorStop(0, 'rgba(0,0,0,0.6)');
+    sh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sh;
+    ctx.fillRect(-w * 0.51, -2, w * 1.02, 16);
+    const pulse = 0.25 + Math.abs(Math.sin(t * (angry ? 7 : 3))) * 0.22;
+    const halo = ctx.createRadialGradient(0, -h * 0.48, 8, 0, -h * 0.48, w * 0.34);
+    halo.addColorStop(0, `rgba(254, 240, 138, ${pulse})`);
+    halo.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(0, -h * 0.48, w * 0.34, 0, Math.PI * 2); ctx.fill();
+    if (bImg && bImg.complete && bImg.naturalWidth > 0) {
+      ctx.drawImage(bImg, -w * 0.5, -h, w, h);
+    }
+    // Electric sparks jumping off the top-left tangled cables!
+    if (Math.sin(t * 24) > 0.05) {
+      const sx = -w * 0.36 + Math.sin(t * 13) * (w * 0.06);
+      const sy = -h * 0.72 + Math.cos(t * 15) * (h * 0.08);
+      ctx.strokeStyle = Math.sin(t * 40) > 0 ? '#fef08a' : '#38bdf8';
+      ctx.lineWidth = Math.max(2.5, w * 0.012);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + t * 8;
+        ctx.beginPath();
+        ctx.moveTo(sx + Math.cos(a) * 4, sy + Math.sin(a) * 4);
+        ctx.lineTo(sx + Math.cos(a) * (w * 0.085), sy + Math.sin(a) * (w * 0.085));
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Pure untouched HD anime portrait framed in a dramatic full-width broadcast cut-in band!
+  // Zero painted mouths or eye-bars — keeps 100% authentic original art, colors, and proportions.
+  function drawAnimatedAnimePortrait(ctx, fighterDef, cx, cy, drawSize, t, lipOpen, blinkAmt, isTalking, accentColor, isLeft) {
+    const pImg = images['p_' + fighterDef.id];
+    if (!pImg || !pImg.complete || pImg.naturalWidth <= 0) return;
+    const cW = ctx.canvas.width;
+    const cH = ctx.canvas.height;
+    const isPort = cH > cW;
+
+    const breathScale = 1 + Math.sin(t * 2.4) * 0.012 + (isTalking ? lipOpen * 0.012 : 0);
+    const talkBob = isTalking ? Math.sin(t * 15) * 4.5 : Math.sin(t * 1.8) * 2;
+    const talkTilt = isTalking ? Math.sin(t * 5.2) * 0.014 * (isLeft ? 1 : -1) : Math.sin(t * 1.2) * 0.005;
+
+    // 1. Sleek full-width cinema cut-in band (eliminates raw floating square edges & harmonizes lighting!)
+    const bandH = isPort ? Math.min(cH * 0.50, drawSize * 0.96) : Math.min(cH * 0.72, drawSize * 0.96);
+    const bandTop = cy - bandH * 0.5;
+    const slant = isLeft ? -18 : 18;
+
+    ctx.save();
+    // Soft outer dark cinema shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+    ctx.beginPath();
+    ctx.moveTo(0, bandTop - 10 + slant);
+    ctx.lineTo(cW, bandTop - 10 - slant);
+    ctx.lineTo(cW, bandTop + bandH + 10 - slant);
+    ctx.lineTo(0, bandTop + bandH + 10 + slant);
+    ctx.closePath();
+    ctx.fill();
+
+    // Clip interior of diagonal cinema band
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, bandTop + slant);
+    ctx.lineTo(cW, bandTop - slant);
+    ctx.lineTo(cW, bandTop + bandH - slant);
+    ctx.lineTo(0, bandTop + bandH + slant);
+    ctx.closePath();
+    ctx.clip();
+
+    // Atmospheric color-matched blurred portrait backdrop filling the whole band cleanly!
+    const bgS = Math.max(cW, bandH) * 1.25;
+    ctx.save();
+    ctx.filter = 'blur(18px) brightness(0.42) saturate(1.25)';
+    ctx.drawImage(pImg, cW * 0.5 - bgS * 0.5, cy - bgS * 0.5, bgS, bgS);
+    ctx.filter = 'none';
+    ctx.restore();
+
+    // Dynamic accent rim tint gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, cW, 0);
+    bgGrad.addColorStop(0, isLeft ? accentColor + '55' : 'rgba(6,4,14,0.65)');
+    bgGrad.addColorStop(0.5, 'rgba(6,4,14,0.18)');
+    bgGrad.addColorStop(1, isLeft ? 'rgba(6,4,14,0.65)' : accentColor + '55');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, bandTop - 30, cW, bandH + 60);
+
+    // Subtle animated anime diagonal sheen rays
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 14; i++) {
+      const rx = ((i * 110 + t * (isLeft ? 95 : -95)) % (cW + 220)) - 110;
+      ctx.beginPath();
+      ctx.moveTo(rx, bandTop - 30);
+      ctx.lineTo(rx + (isLeft ? 90 : -90), bandTop + bandH + 30);
+      ctx.stroke();
+    }
+
+    // Crisp untouched HD artwork centered nicely inside band (softly feathered side edges via gradient!)
+    const artSize = Math.min(bandH * 1.06, isPort ? cW * 0.94 : cW * 0.58);
+    ctx.save();
+    ctx.translate(cx, cy + talkBob);
+    ctx.rotate(talkTilt);
+    ctx.scale(breathScale, breathScale);
+    ctx.drawImage(pImg, -artSize * 0.5, -artSize * 0.5, artSize, artSize);
+    ctx.restore();
+
+    // Soft side fade so portrait melts seamlessly into the cinematic band (no hard square box!)
+    if (!isPort) {
+      const fadeL = ctx.createLinearGradient(cx - artSize * 0.52, 0, cx - artSize * 0.28, 0);
+      fadeL.addColorStop(0, 'rgba(6,4,14,0.72)');
+      fadeL.addColorStop(1, 'rgba(6,4,14,0)');
+      ctx.fillStyle = fadeL;
+      ctx.fillRect(0, bandTop - 30, cx - artSize * 0.28, bandH + 60);
+      const fadeR = ctx.createLinearGradient(cx + artSize * 0.28, 0, cx + artSize * 0.52, 0);
+      fadeR.addColorStop(0, 'rgba(6,4,14,0)');
+      fadeR.addColorStop(1, 'rgba(6,4,14,0.72)');
+      ctx.fillStyle = fadeR;
+      ctx.fillRect(cx + artSize * 0.28, bandTop - 30, cW - (cx + artSize * 0.28), bandH + 60);
+    }
+
+    // Subtle traveling light glint highlight when actively speaking
+    if (isTalking) {
+      const gx = ((t * 420) % (cW + 260)) - 130;
+      const glint = ctx.createLinearGradient(gx - 50, 0, gx + 50, 0);
+      glint.addColorStop(0, 'rgba(255,255,255,0)');
+      glint.addColorStop(0.5, 'rgba(255,255,255,0.16)');
+      glint.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = glint;
+      ctx.fillRect(gx - 50, bandTop - 30, 100, bandH + 60);
+    }
+
+    ctx.restore(); // end band clip
+
+    // Crisp glowing top & bottom cinema edge lines
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(0, bandTop + slant); ctx.lineTo(cW, bandTop - slant); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, bandTop + bandH + slant); ctx.lineTo(cW, bandTop + bandH - slant); ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, bandTop + slant); ctx.lineTo(cW, bandTop - slant); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, bandTop + bandH + slant); ctx.lineTo(cW, bandTop + bandH - slant); ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawAnimeDiapoPanel(ctx, cx, cy, w, h, t, stamped, stampT, showAnswer) {
+    ctx.save();
+    ctx.translate(cx, cy + Math.sin(t * 2.5) * 6);
+    ctx.rotate(-0.025 + Math.sin(t * 1.4) * 0.008);
+
+    // Outer projector glow
+    const glow = ctx.createRadialGradient(0, 0, 20, 0, 0, w * 0.78);
+    glow.addColorStop(0, stamped ? 'rgba(239, 68, 68, 0.42)' : 'rgba(56, 189, 248, 0.42)');
     glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 152, 102, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0, w * 0.8, h * 0.85, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Crisp slide screen card
+    // Crisp slide card
     ctx.fillStyle = '#f8fafc';
     ctx.strokeStyle = stamped ? '#b91c1c' : '#0369a1';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.roundRect(-118, -74, 236, 148, 12);
-    ctx.fill();
-    ctx.stroke();
+    ctx.lineWidth = Math.max(5, w * 0.016);
+    ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 14); ctx.fill(); ctx.stroke();
 
-    // Header bar
+    // Header
     ctx.fillStyle = stamped ? '#991b1b' : '#075985';
-    ctx.fillRect(-115, -71, 230, 30);
+    ctx.fillRect(-w * 0.49, -h * 0.49, w * 0.98, h * 0.22);
     ctx.fillStyle = '#fde047';
-    ctx.font = 'italic 900 16px Impact, "Arial Black", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('DIAPO #47 · ALÉRGENOS UE', 0, -56);
+    ctx.font = `italic 900 ${Math.round(w * 0.068)}px Impact, "Arial Black", sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('DIAPO #47 · ALÉRGENOS UE', 0, -h * 0.38);
 
-    // Slide content
     ctx.fillStyle = '#0f172a';
-    ctx.font = '800 13px "Segoe UI", sans-serif';
-    ctx.fillText('REGLAMENTO 1169/2011', 0, -24);
-    ctx.fillStyle = showQuiz ? '#b91c1c' : '#0369a1';
-    ctx.font = '900 15px "Segoe UI", sans-serif';
-    ctx.fillText(stamped ? 'SO₂: 10 mg/kg · ≤ 4 °C' : '¿Límite de sulfitos (mg/kg)?', 0, 4);
+    ctx.font = `900 ${Math.round(w * 0.06)}px "Segoe UI", sans-serif`;
+    ctx.fillText('REGLAMENTO UE 1169/2011', 0, -h * 0.14);
+    ctx.fillStyle = showAnswer ? '#b91c1c' : '#0369a1';
+    ctx.font = `900 ${Math.round(w * 0.064)}px "Segoe UI", sans-serif`;
+    ctx.fillText(showAnswer ? 'SO₂: 10 mg/kg · ≤ 4 °C' : '¿Límite de sulfitos (mg/kg)?', 0, h * 0.06);
     ctx.fillStyle = '#334155';
-    ctx.font = '800 12px "Segoe UI", sans-serif';
-    ctx.fillText(stamped ? '¡LIMPIEZA & CADENA DE FRÍO!' : '¿Tª histamina en el atún?', 0, 30);
+    ctx.font = `800 ${Math.round(w * 0.05)}px "Segoe UI", sans-serif`;
+    ctx.fillText(showAnswer ? '¡CADENA DE FRÍO OBLIGATORIA!' : '¿Tª exacta contra la histamina?', 0, h * 0.24);
 
-    // Tiny animated pie & bar visual in bottom corners
-    ctx.fillStyle = '#0284c7';
-    ctx.beginPath(); ctx.moveTo(-88, 52); ctx.arc(-88, 52, 13, 0, Math.PI * 1.45); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath(); ctx.moveTo(-88, 52); ctx.arc(-88, 52, 13, Math.PI * 1.45, Math.PI * 2); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#10b981'; ctx.fillRect(68, 48, 8, 16);
-    ctx.fillStyle = '#0284c7'; ctx.fillRect(80, 40, 8, 24);
-    ctx.fillStyle = '#ef4444'; ctx.fillRect(92, 44, 8, 20);
-
-    // Animated red laser pointer dot drifting across slide!
-    const lx = Math.sin(t * 5.2) * 78;
-    const ly = 4 + Math.cos(t * 6.7) * 26;
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
-    ctx.beginPath(); ctx.arc(lx, ly, 11, 0, Math.PI * 2); ctx.fill();
+    // Animated red laser dot tracing across slide text!
+    const lx = Math.sin(t * 4.4) * (w * 0.32);
+    const ly = h * 0.06 + Math.cos(t * 5.6) * (h * 0.14);
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.34)';
+    ctx.beginPath(); ctx.arc(lx, ly, w * 0.036, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ef4444';
-    ctx.beginPath(); ctx.arc(lx, ly, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(lx, ly, w * 0.015, 0, Math.PI * 2); ctx.fill();
 
-    // Dramatic red stamp "¡IMPERDONABLE!" when hero fails the question!
+    // Bouncing red rubber stamp "¡IMPERDONABLE!" positioned cleanly at bottom-right so facts stay legible!
     if (stamped) {
+      const s = stampT < 1 ? 2.0 - 1.0 * Math.pow(stampT, 0.5) : 1;
       ctx.save();
-      ctx.rotate(-0.14);
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.95)';
+      ctx.translate(w * 0.16, h * 0.41);
+      ctx.rotate(-0.11);
+      ctx.scale(s, s);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.96)';
       ctx.strokeStyle = '#09060f';
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.roundRect(-108, -16, 216, 40, 7); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.roundRect(-w * 0.34, -h * 0.11, w * 0.68, h * 0.22, 9); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fff';
-      ctx.font = 'italic 900 23px Impact, "Arial Black", sans-serif';
-      ctx.fillText('¡IMPERDONABLE!', 0, 5, 198);
+      ctx.font = `italic 900 ${Math.round(w * 0.08)}px Impact, "Arial Black", sans-serif`;
+      ctx.fillText('¡IMPERDONABLE!', 0, 1, w * 0.58);
       ctx.restore();
     }
     ctx.restore();
   }
 
-  function drawDjBoothWithTangledCables(ctx, x, floorY, t, angryLevel) {
+  function drawAnimeBackdrop(ctx, stageKey, cW, cH, isPort, zoom, panX, panY, dimAmt = 0) {
+    const pIm = isPort ? images[stageKey + '_port'] : null;
+    const hIm = images[stageKey];
+    const im = (pIm && pIm.complete && pIm.naturalWidth > 0) ? pIm : (hIm && hIm.complete && hIm.naturalWidth > 0) ? hIm : null;
+    if (!im) {
+      const fb = ctx.createLinearGradient(0, 0, 0, cH);
+      fb.addColorStop(0, stageKey === 'stage_muro' ? '#1e4f8a' : stageKey === 'stage_mar' ? '#4a3560' : '#090d22');
+      fb.addColorStop(1, '#120a1c');
+      ctx.fillStyle = fb;
+      ctx.fillRect(0, 0, cW, cH);
+      return;
+    }
+    const asp = im.naturalWidth / im.naturalHeight;
+    let dw = cW * zoom;
+    let dh = dw / asp;
+    if (dh < cH * zoom) {
+      dh = cH * zoom;
+      dw = dh * asp;
+    }
+    const dx = (cW - dw) * 0.5 + panX;
+    const dy = (cH - dh) * 0.5 + panY;
+    ctx.drawImage(im, dx, dy, dw, dh);
+    if (dimAmt > 0) {
+      ctx.fillStyle = `rgba(6, 4, 14, ${dimAmt})`;
+      ctx.fillRect(0, 0, cW, cH);
+    }
+  }
+
+  function drawAnimeAngerVein(ctx, x, y, s, t) {
     ctx.save();
-    ctx.translate(x, floorY);
+    ctx.translate(x, y + Math.sin(t * 14) * 4);
+    ctx.scale(s * (1 + Math.sin(t * 16) * 0.14), s * (1 + Math.sin(t * 16) * 0.14));
+    ctx.lineCap = 'round';
+    [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach((rot) => {
+      ctx.save(); ctx.rotate(rot + 0.35);
+      ctx.strokeStyle = '#09060f'; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(13, 13, 10, Math.PI * 0.9, Math.PI * 1.65); ctx.stroke();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(13, 13, 10, Math.PI * 0.9, Math.PI * 1.65); ctx.stroke();
+      ctx.restore();
+    });
+    ctx.restore();
+  }
 
-    const bImg = window.PixelSprites?.djBoothImg;
-    const drawW = 264;
-    const drawH = bImg && bImg.naturalWidth > 0 ? drawW * (bImg.naturalHeight / bImg.naturalWidth) : 195;
-
-    // Grounded contact shadow hugging directly along the flat bottom edge (zero floating!)
-    const sh = ctx.createLinearGradient(0, -2, 0, 12);
-    sh.addColorStop(0, 'rgba(0, 0, 0, 0.58)');
-    sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = sh;
-    ctx.beginPath();
-    ctx.roundRect(-drawW * 0.51, -2, drawW * 1.02, 14, 6);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-    ctx.fillRect(-drawW * 0.49, -1, drawW * 0.98, 4);
-
-    // Subtle pulsing warm golden LED glow echoing behind the centered DG logo
-    const pulse = 0.26 + Math.abs(Math.sin(t * (angryLevel ? 6 : 3))) * 0.18;
-    const halo = ctx.createRadialGradient(0, -drawH * 0.48, 8, 0, -drawH * 0.48, 76);
-    halo.addColorStop(0, `rgba(254, 240, 138, ${pulse})`);
-    halo.addColorStop(1, 'rgba(250, 204, 21, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(0, -drawH * 0.48, 76, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Draw the front-facing white backlit DG Martini Bar DJ booth flush on the floor!
-    if (bImg && bImg.complete && bImg.naturalWidth > 0) {
-      ctx.drawImage(bImg, -drawW * 0.5, -drawH, drawW, drawH);
+  function drawAnimeSpeedLines(ctx, cW, cH, t, alpha, color = '#fff7d6') {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.translate(cW * 0.5, cH * 0.44);
+    ctx.globalAlpha = Math.min(0.85, alpha);
+    ctx.strokeStyle = color;
+    for (let i = 0; i < 28; i++) {
+      const ang = (i / 28) * Math.PI * 2 + t * 8;
+      const r0 = Math.min(cW, cH) * 0.25 + (i % 3) * 20;
+      const r1 = Math.max(cW, cH) * 0.9;
+      ctx.lineWidth = i % 2 === 0 ? 4.5 : 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+      ctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+      ctx.stroke();
     }
+    ctx.restore();
+  }
 
-    // Live animated electric sparks popping right off the tangled cables on the top-left corner!
-    if (Math.sin(t * 22) > 0.15) {
-      const sx = -drawW * 0.36 + Math.sin(t * 11) * 20;
-      const sy = -drawH * 0.72 + Math.cos(t * 13) * 18;
-      ctx.strokeStyle = angryLevel ? '#fef08a' : '#7dd3fc';
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + t * 6;
-        ctx.beginPath();
-        ctx.moveTo(sx + Math.cos(a) * 4, sy + Math.sin(a) * 4);
-        ctx.lineTo(sx + Math.cos(a) * 19, sy + Math.sin(a) * 19);
-        ctx.stroke();
-      }
+  function drawSpriteFull(ctx, fighterId, x, floorY, h, flip, bob, tilt, breath) {
+    const im = window.PixelSprites?.getSpriteImg?.(fighterId);
+    const w = im && im.naturalWidth > 0 ? h * (im.naturalWidth / im.naturalHeight) : h * 0.56;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(x, floorY + 4, w * 0.42, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(x, floorY + bob);
+    ctx.rotate(tilt);
+    ctx.scale(flip ? -1 : 1, breath);
+    if (im && im.complete && im.naturalWidth > 0) {
+      ctx.drawImage(im, -w * 0.5, -h, w, h);
     }
-
     ctx.restore();
   }
 
   function updateAndRenderCutscene(dt) {
-    if (!cutState) return;
+    if (!cutState || !cutCtx || !cutCanvas) return;
     cutState.t += dt;
-    if (cutState.phase === 'ignition') {
+    cutState.lineT += dt;
+    const t = cutState.t;
+
+    // Smooth timers
+    cutState.camShake = Math.max(0, cutState.camShake - dt);
+    cutState.impactFlash = Math.max(0, cutState.impactFlash - dt);
+    cutState.speedFlash = Math.max(0, cutState.speedFlash - dt);
+    cutState.transAlpha = Math.max(0, cutState.transAlpha - dt * 2.5);
+    cutState.stampT = Math.min(1, cutState.stampT + dt * 3.6);
+    // Smooth lip-sync spring
+    const targetLip = cutState.isTalking ? cutState.lipTarget * (0.65 + 0.35 * Math.sin(t * 28)) : 0;
+    cutState.lipOpen += (targetLip - cutState.lipOpen) * Math.min(1, dt * 24);
+    // Natural anime eye-blink cycle
+    cutState.blinkPhase -= dt;
+    let blinkAmt = 0;
+    if (cutState.blinkPhase <= 0) {
+      const bp = -cutState.blinkPhase;
+      if (bp < 0.14) blinkAmt = Math.sin((bp / 0.14) * Math.PI);
+      else cutState.blinkPhase = 2.6 + Math.random() * 2.4;
+    }
+
+    // Transition exit/enter states
+    if (cutState.phase === 'matt_exit') {
+      cutState.exitT = Math.min(1, cutState.exitT + dt / 1.45);
+      if (cutState.exitT > 0.52 && !cutState.bellPlayed) {
+        cutState.bellPlayed = true;
+        audio.sfxDoorbell();
+        document.getElementById('cut-chapter').textContent = 'TIMBRE · ¡DING-DONG!';
+      }
+      if (cutState.exitT >= 1) {
+        cutState.phase = 'davide_enter';
+        cutState.enterT = 0;
+        cutState.transAlpha = 0.65;
+      }
+    } else if (cutState.phase === 'davide_enter') {
+      cutState.enterT = Math.min(1, cutState.enterT + dt / 1.15);
+      if (cutState.enterT >= 1) {
+        cutState.phase = 'davide_talk';
+        cutState.lines = cutState.davideLines;
+        cutState.idx = 0;
+        document.getElementById('cut-chapter').textContent = 'CAP. 2 · DAVIDE APOZA';
+        showCutTitleCard('CAPÍTULO II', 'HUELGA EN ITALIA');
+        renderCutLine();
+      }
+    } else if (cutState.phase === 'davide_exit') {
+      cutState.exitT = Math.min(1, cutState.exitT + dt / 1.35);
+      if (cutState.exitT > 0.5 && !cutState.diapoPlayed) {
+        cutState.diapoPlayed = true;
+        audio.sfxLaser();
+        document.getElementById('cut-chapter').textContent = '¡INSPECCIÓN SORPRESA!';
+      }
+      if (cutState.exitT >= 1) {
+        cutState.phase = 'blas_enter';
+        cutState.enterT = 0;
+        cutState.transAlpha = 0.65;
+      }
+    } else if (cutState.phase === 'blas_enter') {
+      cutState.enterT = Math.min(1, cutState.enterT + dt / 1.1);
+      if (cutState.enterT >= 1) {
+        cutState.phase = 'blas_talk';
+        cutState.lines = cutState.blasLines;
+        cutState.idx = 0;
+        document.getElementById('cut-chapter').textContent = 'CAP. 3 · BLAS · LA DIAPO';
+        showCutTitleCard('CAPÍTULO III', 'LA DIAPO IMPERDONABLE');
+        renderCutLine();
+      }
+    } else if (cutState.phase === 'ignition') {
       cutState.ignT += dt;
-      if (cutState.ignT >= 0.78) {
-        finishCutscene();
+      if (cutState.ignT >= 0.78) { finishCutscene(); return; }
+    }
+
+    // Update drifting atmospheric particles
+    cutState.motes.forEach((m) => {
+      m.x += m.vx * dt; m.y += m.vy * dt;
+      if (m.x > 1300) m.x = -20;
+      if (m.y < -20) m.y = 740;
+    });
+
+    // Resize canvas cleanly to match portrait or landscape container
+    const rect = cutCanvas.parentElement?.getBoundingClientRect();
+    const isPort = !!(rect && rect.height > rect.width * 0.94 && window.innerWidth <= 720);
+    const cW = isPort ? 720 : W;
+    const cH = isPort ? Math.max(720, Math.min(1600, Math.round(720 * (rect.height / rect.width)))) : H;
+    if (cutCanvas.width !== cW || cutCanvas.height !== cH) {
+      cutCanvas.width = cW;
+      cutCanvas.height = cH;
+    }
+
+    const rv = getActiveCutRival() || cutState.enemy;
+    const rvId = rv?.id || 'matt';
+    const stageKey = rvId === 'blas' ? 'stage_muro' : rvId === 'davide' ? 'stage_mar' : 'stage_night';
+    const shot = getAnimeShotForState();
+    if (shot !== cutState.lastShot) {
+      cutState.lastShot = shot;
+      cutState.transAlpha = Math.max(cutState.transAlpha, 0.55);
+    }
+
+    const shkX = cutState.camShake > 0 ? (Math.random() - 0.5) * 24 * cutState.camShake : 0;
+    const shkY = cutState.camShake > 0 ? (Math.random() - 0.5) * 18 * cutState.camShake : 0;
+
+    cutCtx.save();
+    cutCtx.translate(shkX, shkY);
+
+    if (shot === 'detail_booth') {
+      // Dramatic low-angle close-up insert across the white front-facing DG DJ booth!
+      const push = 1.06 + Math.min(0.16, cutState.lineT * 0.14);
+      drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, push, -40, 0, 0.34);
+      cutCtx.save();
+      cutCtx.translate(cW * 0.5, cH * 0.52);
+      cutCtx.rotate(-0.04);
+      drawAnimeBooth(cutCtx, 0, isPort ? 165 : 175, isPort ? 520 : 540, t, true);
+      cutCtx.restore();
+      drawAnimeSpeedLines(cutCtx, cW, cH, t, 0.4, '#fde047');
+    } else if (shot === 'detail_bell') {
+      // Dramatic doorbell shockwave insert!
+      drawAnimeBackdrop(cutCtx, 'stage_mar', cW, cH, isPort, 1.08 + Math.sin(t * 2) * 0.03, 0, 0, 0.25);
+      const bx = cW * 0.5;
+      const by = cH * 0.41;
+      for (let i = 0; i < 4; i++) {
+        const rr = ((t * 210 + i * 75) % 280) + 40;
+        cutCtx.strokeStyle = `rgba(253, 224, 71, ${Math.max(0, 0.85 - rr / 320)})`;
+        cutCtx.lineWidth = 7;
+        cutCtx.beginPath(); cutCtx.arc(bx, by, rr, 0, Math.PI * 2); cutCtx.stroke();
+      }
+      cutCtx.save();
+      cutCtx.translate(bx, by);
+      cutCtx.rotate(Math.sin(t * 26) * 0.08);
+      cutCtx.font = `italic 900 ${isPort ? 86 : 112}px Impact, "Arial Black", sans-serif`;
+      cutCtx.textAlign = 'center'; cutCtx.textBaseline = 'middle';
+      cutCtx.lineWidth = 14; cutCtx.strokeStyle = '#09060f'; cutCtx.strokeText('¡DING-DONG!', 0, 0);
+      cutCtx.fillStyle = '#fde047'; cutCtx.fillText('¡DING-DONG!', 0, 0);
+      cutCtx.restore();
+    } else if (shot === 'detail_horse') {
+      // Sweeping golden Italian horse insert shot!
+      drawAnimeBackdrop(cutCtx, 'stage_mar', cW, cH, isPort, 1.12, -Math.sin(t * 1.6) * 40, 0, 0.28);
+      cutCtx.fillStyle = 'rgba(22, 163, 74, 0.28)'; cutCtx.fillRect(0, 0, cW * 0.34, cH);
+      cutCtx.fillStyle = 'rgba(255, 255, 255, 0.14)'; cutCtx.fillRect(cW * 0.34, 0, cW * 0.32, cH);
+      cutCtx.fillStyle = 'rgba(220, 38, 38, 0.28)'; cutCtx.fillRect(cW * 0.66, 0, cW * 0.34, cH);
+      const hImg = window.PixelSprites?.caballoImg;
+      if (hImg && hImg.complete && hImg.naturalWidth > 0) {
+        const hh = isPort ? 440 : 420;
+        const hw = hh * (hImg.naturalWidth / hImg.naturalHeight);
+        cutCtx.save();
+        cutCtx.filter = 'sepia(0.45) saturate(1.6)';
+        cutCtx.drawImage(hImg, cW * 0.5 - hw * 0.5 + (cutState.lineT - 0.7) * 90, cH * 0.44 - hh * 0.5, hw, hh);
+        cutCtx.filter = 'none';
+        cutCtx.restore();
+      }
+      drawAnimeSpeedLines(cutCtx, cW, cH, t, 0.32, '#fde047');
+    } else if (shot === 'detail_diapo') {
+      // Sweeping projector slide close-up with laser beam & rubber stamp slam!
+      drawAnimeBackdrop(cutCtx, 'stage_muro', cW, cH, isPort, 1.08, Math.sin(t * 0.8) * 18, 0, 0.42);
+      const stamped = cutState.idx >= 4;
+      const showAns = cutState.idx >= 4;
+      // Diagonal cyan projector light cone cutting across scene
+      const cone = cutCtx.createLinearGradient(cW * 0.88, cH * 0.78, cW * 0.5, cH * 0.4);
+      cone.addColorStop(0, 'rgba(56, 189, 248, 0.48)');
+      cone.addColorStop(1, 'rgba(56, 189, 248, 0.03)');
+      cutCtx.fillStyle = cone;
+      cutCtx.beginPath();
+      cutCtx.moveTo(cW * 0.90, cH * 0.66);
+      cutCtx.lineTo(cW * 0.16, cH * 0.22);
+      cutCtx.lineTo(cW * 0.82, cH * 0.56);
+      cutCtx.closePath();
+      cutCtx.fill();
+      drawAnimeDiapoPanel(cutCtx, cW * 0.5, cH * 0.41, isPort ? 590 : 660, isPort ? 370 : 390, t, stamped, cutState.stampT, showAns);
+      if (stamped) drawAnimeSpeedLines(cutCtx, cW, cH, t, 0.55, '#fca5a5');
+    } else if (shot === 'ecu_left' || shot === 'ecu_right') {
+      // EXTREME FACIAL CLOSE-UP — Dynamic anime camera zoom + live lip-sync + eye-blink!
+      const isLeft = shot === 'ecu_left';
+      const who = isLeft ? cutState.hero : rv;
+      const accent = isLeft ? (cutState.hero?.accent || '#facc15') : (rv?.accent || '#38bdf8');
+      drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.18, isLeft ? 48 : -48, 0, 0.48);
+
+      // Dramatic anime glow behind speaker
+      const rg = cutCtx.createRadialGradient(cW * 0.5, cH * 0.41, 40, cW * 0.5, cH * 0.41, Math.max(cW, cH) * 0.56);
+      rg.addColorStop(0, accent + '66');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      cutCtx.fillStyle = rg;
+      cutCtx.fillRect(0, 0, cW, cH);
+
+      const pSize = (isPort ? 620 : 540) + Math.min(48, cutState.lineT * 20);
+      drawAnimatedAnimePortrait(
+        cutCtx,
+        who,
+        cW * 0.5,
+        cH * (isPort ? 0.42 : 0.47),
+        pSize,
+        t,
+        cutState.lipOpen,
+        blinkAmt,
+        cutState.isTalking,
+        accent,
+        isLeft
+      );
+      if (!isLeft && (cutState.idx === 1 || cutState.idx === 3 || cutState.idx === 4)) {
+        drawAnimeAngerVein(cutCtx, cW * 0.72, cH * 0.24, isPort ? 1.35 : 1.15, t);
+      }
+      if (cutState.speedFlash > 0) drawAnimeSpeedLines(cutCtx, cW, cH, t, cutState.speedFlash * 0.9, '#fff7d6');
+    } else if (shot === 'ots_left' || shot === 'ots_right') {
+      // OVER-THE-SHOULDER SHOT — blurred listener foreground + sharp speaker on rule-of-thirds!
+      const isLeft = shot === 'ots_left';
+      const speaker = isLeft ? cutState.hero : rv;
+      const listener = isLeft ? rv : cutState.hero;
+      const accent = isLeft ? '#facc15' : (rv?.accent || '#38bdf8');
+      drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.09, isLeft ? 34 : -34, 0, 0.22);
+
+      // Sharp active speaker framed on rule-of-thirds
+      const spSize = isPort ? 480 : 450;
+      const spX = cW * (isLeft ? 0.44 : 0.56);
+      drawAnimatedAnimePortrait(
+        cutCtx,
+        speaker,
+        spX,
+        cH * (isPort ? 0.41 : 0.45),
+        spSize,
+        t,
+        cutState.lipOpen,
+        blinkAmt,
+        cutState.isTalking,
+        accent,
+        isLeft
+      );
+
+      // Softly darkened foreground listener shoulder silhouette on opposite edge
+      const lImg = window.PixelSprites?.getSpriteImg?.(listener.id);
+      if (lImg && lImg.complete && lImg.naturalWidth > 0) {
+        const lh = isPort ? 620 : 560;
+        const lw = lh * (lImg.naturalWidth / lImg.naturalHeight);
+        cutCtx.save();
+        cutCtx.filter = 'brightness(0.18) blur(3px)';
+        cutCtx.translate(cW * (isLeft ? 0.92 : 0.08), cH * (isPort ? 0.96 : 1.06));
+        cutCtx.scale(isLeft ? -1 : 1, 1);
+        cutCtx.drawImage(lImg, -lw * 0.5, -lh, lw, lh);
+        cutCtx.filter = 'none';
+        cutCtx.restore();
+      }
+    } else {
+      // WIDE ESTABLISHING / TWO-SHOT TENSION / CALM / TRANSITIONS
+      const push = 1.02 + Math.min(0.08, cutState.lineT * 0.025);
+      drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, push, Math.sin(t * 0.5) * 14, 0, shot === 'two_shot_tension' ? 0.14 : 0);
+
+      const floorY = isPort ? cH * 0.61 : H * 0.84;
+      const spH = isPort ? 278 : 292;
+      const heroX = isPort ? cW * 0.24 : W * 0.30;
+      const rvX = shot === 'wide_exit'
+        ? (isPort ? cW * 0.58 + cutState.exitT * cW * 0.6 : W * 0.58 + cutState.exitT * 520)
+        : (isPort ? cW * 0.68 : W * 0.64);
+      const breathe = 1 + Math.sin(t * 2.5) * 0.015;
+      const bob = shot === 'wide_exit' ? Math.abs(Math.sin(t * 12)) * -12 : Math.sin(t * 2.8) * 3;
+
+      if (rvId === 'matt') {
+        drawAnimeBooth(cutCtx, isPort ? cW * 0.84 : W * 0.80, floorY + 2, isPort ? 210 : 258, t, shot === 'two_shot_tension');
+      }
+      drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, shot !== 'wide_exit', bob, 0, breathe);
+      drawSpriteFull(cutCtx, cutState.hero.id, heroX, floorY, spH, false, Math.sin(t * 2.6 + 1) * 3, shot === 'two_shot_tension' ? 0.03 : 0, breathe);
+
+      if (shot === 'two_shot_tension' && rvId === 'matt') {
+        drawAnimeAngerVein(cutCtx, rvX - 38, floorY - spH - 12, 1.0, t);
+      }
+      if (rvId === 'blas' && cutState.phase === 'blas_talk') {
+        drawAnimeDiapoPanel(cutCtx, cW * 0.5, floorY - spH - (isPort ? 78 : 50), isPort ? 290 : 320, isPort ? 180 : 190, t, false, 1, false);
       }
     }
+
+    // Floating atmospheric particles (golden harbor embers / sunlit motes!)
+    cutCtx.save();
+    cutState.motes.forEach((m) => {
+      const mx = (m.x / 1280) * cW;
+      const my = (m.y / 720) * cH;
+      cutCtx.globalAlpha = m.a * (0.6 + 0.4 * Math.sin(t * 4 + m.x));
+      cutCtx.fillStyle = rvId === 'blas' ? '#fef9c3' : '#fde047';
+      cutCtx.beginPath(); cutCtx.arc(mx, my, m.r, 0, Math.PI * 2); cutCtx.fill();
+    });
+    cutCtx.restore();
+
+    // Subtle cinema color-grade vignette
+    const vig = cutCtx.createRadialGradient(cW * 0.5, cH * 0.46, Math.min(cW, cH) * 0.28, cW * 0.5, cH * 0.48, Math.max(cW, cH) * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(6,4,14,0.46)');
+    cutCtx.fillStyle = vig;
+    cutCtx.fillRect(0, 0, cW, cH);
+
+    // Impact white flash & smooth crossfade dip between shots
+    if (cutState.impactFlash > 0) {
+      cutCtx.fillStyle = `rgba(255, 250, 228, ${cutState.impactFlash * 1.1})`;
+      cutCtx.fillRect(0, 0, cW, cH);
+    }
+    if (cutState.transAlpha > 0.01) {
+      cutCtx.fillStyle = `rgba(6, 4, 14, ${Math.min(0.85, cutState.transAlpha)})`;
+      cutCtx.fillRect(0, 0, cW, cH);
+    }
+
+    cutCtx.restore();
   }
 
   function showCampaignIntro(onDone) {
