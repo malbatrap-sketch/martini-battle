@@ -14,7 +14,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="styles.css?v=37" />
+  <link rel="stylesheet" href="styles.css?v=38" />
 </head>
 <body>
   <div id="app">
@@ -387,30 +387,45 @@
       <input id="photo-upload" type="file" accept="image/*" class="hidden" />
     </main>
 
-    <!-- Game Boy Style Handheld Controls Deck (BELOW the screen, never blocking the arena!) -->
-    <div id="touch-layer" class="touch-layer hidden" aria-label="Controles táctiles estilo Game Boy">
-      <div class="dpad">
+    <!-- PlayStation Style Touch Controller Deck (D-Pad + Center SÚPER + △ ○ ✕ □ Diamond!) -->
+    <div id="touch-layer" class="touch-layer ps-deck hidden" aria-label="Controles táctiles estilo PlayStation">
+      <div class="dpad ps-dpad">
         <button data-key="KeyW" class="t-btn t-dir t-up" type="button" aria-label="Arriba">▲</button>
         <button data-key="KeyA" class="t-btn t-dir t-left" type="button" aria-label="Izquierda">◀</button>
         <div class="dpad-center" aria-hidden="true"></div>
         <button data-key="KeyD" class="t-btn t-dir t-right" type="button" aria-label="Derecha">▶</button>
         <button data-key="KeyS" class="t-btn t-dir t-down" type="button" aria-label="Abajo">▼</button>
       </div>
-      <div class="deck-center" aria-hidden="true">
-        <div class="deck-brand">MARTINI<span>BOY</span></div>
-        <div class="deck-speaker"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="deck-center">
+        <div class="deck-brand">MARTINI<span>PLAY</span></div>
+        <button id="btn-touch-super" data-key="KeyR" class="t-btn t-super-center" type="button" aria-label="Súper ataque">
+          <span class="sup-flame">🔥</span>
+          <span class="sup-lbl">SÚPER</span>
+          <small>[R]</small>
+        </button>
       </div>
-      <div class="action-pad">
-        <button data-key="KeyF" class="t-btn t-act t-punch" type="button">F<small>PUÑO</small></button>
-        <button data-key="KeyG" class="t-btn t-act t-kick" type="button">G<small>PATADA</small></button>
-        <button id="btn-touch-sp1" data-key="KeyH" class="t-btn t-act t-sp1" type="button"><span id="lbl-touch-sp1">H</span><small id="sub-touch-sp1">ESP</small></button>
-        <button data-key="KeyE" class="t-btn t-act t-block" type="button" aria-label="Cubrirse">🛡️<small>CUBRIR</small></button>
-        <button data-key="KeyR" class="t-btn t-act t-super" type="button">🔥 SÚPER<small>[R]</small></button>
+      <div class="action-pad ps-diamond">
+        <button id="btn-touch-sp1" data-key="KeyH" class="t-btn t-act t-ps t-tri t-sp1" type="button" aria-label="Especial">
+          <span id="lbl-touch-sp1" class="ps-sym">△</span>
+          <small id="sub-touch-sp1">ESP</small>
+        </button>
+        <button data-key="KeyF" class="t-btn t-act t-ps t-sq t-punch" type="button" aria-label="Puñetazo">
+          <span class="ps-sym">□</span>
+          <small>PUÑO</small>
+        </button>
+        <button data-key="KeyG" class="t-btn t-act t-ps t-cir t-kick" type="button" aria-label="Patada">
+          <span class="ps-sym">○</span>
+          <small>PATADA</small>
+        </button>
+        <button data-key="KeyE" class="t-btn t-act t-ps t-crs t-block" type="button" aria-label="Cubrirse">
+          <span class="ps-sym">✕</span>
+          <small>CUBRIR</small>
+        </button>
       </div>
     </div>
   </div>
 
-  <script src="sprites.js?v=37"></script>
-  <script src="game.js?v=37"></script>
+  <script src="sprites.js?v=38"></script>
+  <script src="game.js?v=38"></script>
 </body>
 </html>

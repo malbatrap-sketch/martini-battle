@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=37';
+  const ASSET_VER = '?v=38';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -813,6 +813,7 @@
     hudP1Sp: document.getElementById('hud-p1-sp'),
     hudP2Sp: document.getElementById('hud-p2-sp'),
     btnTouchSp1: document.getElementById('btn-touch-sp1'),
+    btnTouchSuper: document.getElementById('btn-touch-super'),
     lblTouchSp1: document.getElementById('lbl-touch-sp1'),
     subTouchSp1: document.getElementById('sub-touch-sp1'),
     touchLayer: document.getElementById('touch-layer'),
@@ -4217,8 +4218,11 @@
       const cooling = c1 > 0;
       els.btnTouchSp1.classList.toggle('is-cooldown', cooling);
       els.btnTouchSp1.style.setProperty('--cd-pct', `${Math.min(100, (c1 / SP_COOLDOWN) * 100)}%`);
-      els.lblTouchSp1.textContent = cooling ? `${c1.toFixed(1)}s` : 'H';
+      els.lblTouchSp1.textContent = cooling ? `${c1.toFixed(1)}s` : '△';
       els.subTouchSp1.textContent = cooling ? 'RECARGA' : 'ESP';
+    }
+    if (els.btnTouchSuper) {
+      els.btnTouchSuper.classList.toggle('is-ready', s1 >= 100);
     }
   }
 
