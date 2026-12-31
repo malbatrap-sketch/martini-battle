@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=52';
+  const ASSET_VER = '?v=53';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -1854,7 +1854,7 @@
     document.getElementById('cut-chapter').textContent = 'PRÓLOGO · JOSÉ ALMACÉN';
     const lines = [
       { side: 'narrator', speaker: 'LLEGADA A MARTINI BAR', text: 'Acabas de llegar a Martini Bar Puerto Banús. Antes de salir a la terraza, pasas por el almacén…' },
-      { side: 'right', speaker: 'JOSÉ ALMACÉN', text: `«¡Ey, ${hero.name}! Pasa pal almacén, máquina. Ya tenemos las cajas y el género listo para abrir.»` },
+      { side: 'right', speaker: 'JOSÉ ALMACÉN', text: `«¡Ey, ${hero.name}! Pasa pal almacén, máquina. Ya tenemos las camisas, las cajas y todo listo para abrir.»` },
       { side: 'left', speaker: hero.name, text: '«Buenas, José. ¿Cómo va todo por aquí? Hoy toca abrir terraza a lo grande.»' },
       { side: 'right', speaker: 'JOSÉ ALMACÉN', fx: 'shake', text: '«Aquí todo cuadrao… menos arriba en el muro, que se oyen chispazos en la mesa del DJ.»' },
       { side: 'right', speaker: 'JOSÉ ALMACÉN', fx: 'flash', text: '«¡Sube antes de que Matt se suba por las paredes! Yo me quedo controlando el almacén.»' },
@@ -2133,8 +2133,8 @@
   function drawAnimeAlmacenBackdrop(ctx, cW, cH, isPort, t, dimAmt = 0, sparksOn = false) {
     drawAnimeBackdrop(ctx, 'stage_almacen', cW, cH, isPort, 1.0, 0, 0, dimAmt);
     if (sparksOn && Math.sin(t * 28) > -0.15) {
-      const sx = cW * (isPort ? 0.895 : 0.905);
-      const sy = cH * (isPort ? 0.445 : 0.365) + Math.sin(t * 17) * 14;
+      const sx = cW * (isPort ? 0.74 : 0.455);
+      const sy = cH * (isPort ? 0.46 : 0.48) + Math.sin(t * 17) * 10;
       ctx.save();
       ctx.strokeStyle = Math.sin(t * 45) > 0 ? '#fef08a' : '#38bdf8';
       ctx.lineWidth = isPort ? 5 : 4.5;
@@ -2409,7 +2409,7 @@
       drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0.12, true);
       drawAnimeSpeedLines(cutCtx, cW, cH, t, 0.34, '#fde047');
       cutCtx.save();
-      cutCtx.translate(cW * (isPort ? 0.66 : 0.72), cH * 0.36);
+      cutCtx.translate(cW * (isPort ? 0.54 : 0.46), cH * 0.36);
       cutCtx.rotate(-0.08 + Math.sin(t * 24) * 0.03);
       cutCtx.font = `italic 900 ${isPort ? 62 : 78}px Impact, "Arial Black", sans-serif`;
       cutCtx.textAlign = 'center'; cutCtx.textBaseline = 'middle';
@@ -2498,7 +2498,7 @@
         const duskDim = rvId === 'matt' ? 0.14 : 0;
         if (isAlmacen) drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0, false);
         else drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
-        const floorY = isPort ? (isAlmacen ? cH * 0.70 : cH * 0.665) : (isAlmacen ? H * 0.77 : H * 0.86);
+        const floorY = isPort ? (isAlmacen ? cH * 0.75 : cH * 0.665) : (isAlmacen ? H * 0.78 : H * 0.86);
         const spH = isPort ? 268 : 288;
         const heroX = rvId === 'matt' ? (isPort ? cW * 0.20 : W * 0.24) : (isPort ? cW * 0.24 : W * 0.30);
         const rvX = rvId === 'matt' ? (isPort ? cW * 0.50 : W * 0.51) : (isPort ? cW * 0.68 : W * 0.64);
@@ -2518,11 +2518,11 @@
       else drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
 
       // Anchor soles & booth base squarely on the real floor plane!
-      const floorY = isPort ? (isAlmacen ? cH * 0.70 : cH * 0.665) : (isAlmacen ? H * 0.77 : H * 0.86);
+      const floorY = isPort ? (isAlmacen ? cH * 0.75 : cH * 0.665) : (isAlmacen ? H * 0.78 : H * 0.86);
       const spH = isPort ? 268 : (isAlmacen ? 268 : 288);
       const isSoloJose = false;
       const baseHeroX = isAlmacen
-        ? (isPort ? cW * 0.29 : W * 0.30)
+        ? (isPort ? cW * 0.40 : W * 0.34)
         : rvId === 'matt'
         ? (isPort ? cW * 0.20 : W * 0.24)
         : (isPort ? cW * 0.24 : W * 0.30);
@@ -2532,7 +2532,7 @@
       const rvX = shot === 'wide_exit'
         ? (isPort ? cW * 0.52 + cutState.exitT * cW * 0.6 : W * 0.52 + cutState.exitT * 520)
         : isAlmacen
-        ? (isPort ? cW * 0.64 : W * 0.58)
+        ? (isPort ? cW * 0.68 : W * 0.55)
         : rvId === 'matt'
         ? (isPort ? cW * 0.50 : W * 0.51)
         : (isPort ? cW * 0.68 : W * 0.64);
