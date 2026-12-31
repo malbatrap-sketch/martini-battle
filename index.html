@@ -14,7 +14,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="styles.css?v=42" />
+  <link rel="stylesheet" href="styles.css?v=43" />
 </head>
 <body>
   <div id="app">
@@ -173,33 +173,87 @@
       </section>
 
       <!-- SCREEN 2.3: ANIMATED STORY CUTSCENE (HERO WALKS UP TO MATT CORREA & TANGLED DJ CABLES) -->
-      <section id="screen-cutscene" class="screen cutscene-screen" aria-label="Cinemática del Modo Historia">
-        <canvas id="cutscene-canvas" width="1280" height="720"></canvas>
-        <div class="cut-letterbox cut-bar-top" aria-hidden="true"></div>
-        <div class="cut-letterbox cut-bar-bot" aria-hidden="true"></div>
-        <div class="cutscene-topbar">
-          <div id="cut-chapter" class="story-chapter">🎬 CAP. 1 · LA CABINA DE MATT</div>
+      <section id="screen-cutscene" class="screen cutscene-screen manga-screen" aria-label="Cinemática Manga del Modo Historia">
+        <canvas id="cutscene-canvas" class="hidden" width="1280" height="720"></canvas>
+        <div class="manga-bg-halftone" aria-hidden="true"></div>
+        <div class="cutscene-topbar manga-topbar">
+          <div id="cut-chapter" class="story-chapter manga-chap-badge">CAP. 1 · MATT CORREA</div>
           <button id="btn-cut-skip" class="story-skip-btn" type="button">SALTAR »</button>
         </div>
         <div id="cut-title-card" class="cut-title-card is-hidden" aria-hidden="true">
           <span id="cut-tc-kicker" class="cut-tc-kicker">CAPÍTULO I</span>
           <strong id="cut-tc-main" class="cut-tc-main">LOS CABLES DEL DISYOKEI</strong>
         </div>
-        <div id="cut-box-wrap" class="cutscene-box-wrap is-hidden">
-          <div id="cut-portrait-wrap" class="cut-portrait-wrap is-hidden">
-            <img id="cut-portrait" src="assets/p_matt.jpg" alt="Personaje" />
-          </div>
-          <div class="story-box cutscene-box" id="cut-box" role="button" tabindex="0" aria-label="Avanzar escena">
-            <div class="story-speaker-row">
-              <span id="cut-speaker" class="story-speaker">MATT CORREA</span>
-              <span id="cut-step" class="story-step">1 / 6</span>
+
+        <!-- Dynamic Multi-Panel Manga Page -->
+        <div id="manga-page" class="manga-page" role="button" tabindex="0" aria-label="Pasar viñeta">
+          <!-- Panel 1: Establishing Scene / Prop Action Panel -->
+          <div id="mp-top" class="m-panel m-panel-top">
+            <img id="mp-top-bg" class="mp-bg" src="assets/stage_night.jpg" alt="" />
+            <div class="mp-speedlines"></div>
+            <img id="mp-top-prop" class="mp-prop hidden" src="assets/fx_dj_booth.png" alt="" />
+            <div id="mp-top-diapo" class="mp-diapo hidden">
+              <div class="mp-diapo-hdr">DIAPO #47 · ALÉRGENOS UE</div>
+              <div class="mp-diapo-body">
+                <strong>REGLAMENTO 1169/2011</strong>
+                <span id="mp-diapo-q">¿Sulfitos (mg/kg)? · ¿Histamina (°C)?</span>
+                <div class="mp-diapo-dot"></div>
+              </div>
+              <div id="mp-diapo-stamp" class="mp-diapo-stamp hidden">¡IMPERDONABLE!</div>
             </div>
-            <p id="cut-text" class="story-text"></p>
-            <div class="story-cta">
-              <span id="cut-hint" class="story-hint">TOCA PARA CONTINUAR <span class="cut-arrow">▶</span></span>
+            <div id="mp-top-tag" class="mp-caption-tag">PUERTO BANÚS · 23:45 H</div>
+            <div id="mp-sfx" class="mp-sfx hidden">¡ZAP!</div>
+          </div>
+
+          <!-- Panel 2: Main Dynamic Speaker Panel + Speech Balloon -->
+          <div id="mp-main" class="m-panel m-panel-main">
+            <div class="mp-radial-burst"></div>
+            <img id="mp-speaker-img" class="mp-speaker-img" src="assets/p_matt.jpg" alt="" />
+            <div id="mp-reaction-badge" class="mp-reaction hidden">?!</div>
+            <div id="mp-balloon" class="mp-balloon">
+              <div class="mp-balloon-head">
+                <span id="cut-speaker" class="story-speaker">MATT CORREA</span>
+                <span id="cut-step" class="story-step">1 / 6</span>
+              </div>
+              <p id="cut-text" class="mp-balloon-text"></p>
+            </div>
+          </div>
+
+          <!-- Panel 3: Counter-Fighter Reaction Inset Strip -->
+          <div id="mp-inset" class="m-panel m-panel-inset">
+            <img id="mp-inset-bg" class="mp-inset-bg" src="assets/stage_night.jpg" alt="" />
+            <div class="mp-inset-chars">
+              <div id="mp-mini-hero" class="mp-mini-char">
+                <img id="mp-mini-hero-img" src="assets/p_enrico.jpg" alt="Héroe" />
+                <span id="mp-mini-hero-name">ENRICO</span>
+              </div>
+              <div class="mp-vs-bolt">⚡</div>
+              <div id="mp-mini-rival" class="mp-mini-char is-rival">
+                <img id="mp-mini-rival-img" src="assets/p_matt.jpg" alt="Rival" />
+                <span id="mp-mini-rival-name">MATT</span>
+              </div>
+            </div>
+            <div class="mp-page-cta">
+              <div id="mp-dots" class="mp-dots"></div>
+              <span id="cut-hint" class="story-hint">TOCA VIÑETA <span class="cut-arrow">▶</span></span>
             </div>
           </div>
         </div>
+
+        <!-- Full-Page Diagonal Manga Clash Overlay (plays before VS!) -->
+        <div id="manga-clash" class="manga-clash hidden" aria-hidden="true">
+          <div class="mc-half mc-left">
+            <img id="mc-hero-img" src="assets/p_enrico.jpg" alt="" />
+          </div>
+          <div class="mc-half mc-right">
+            <img id="mc-rival-img" src="assets/p_matt.jpg" alt="" />
+          </div>
+          <div class="mc-bolt"></div>
+          <div class="mc-banner">¡A LUCHAR!</div>
+        </div>
+
+        <!-- Legacy hidden fallback ids so any helper querying them stays null-safe -->
+        <div id="cut-box-wrap" class="hidden"></div>
       </section>
 
       <!-- SCREEN 2.5: VS LOADING SCREEN -->
@@ -434,7 +488,7 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=42"></script>
-  <script src="game.js?v=42"></script>
+  <script src="sprites.js?v=43"></script>
+  <script src="game.js?v=43"></script>
 </body>
 </html>

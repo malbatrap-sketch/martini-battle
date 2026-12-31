@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=42';
+  const ASSET_VER = '?v=43';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -1538,6 +1538,141 @@
     return cutState.enemy || null;
   }
 
+  function replayAnim(el, cls) {
+    if (!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  function renderMangaPanels() {
+    if (!cutState) return;
+    const line = cutState.lines[cutState.idx];
+    if (!line) return;
+    const hero = cutState.hero;
+    const rv = getActiveCutRival() || cutState.enemy;
+    const rvId = rv?.id || 'matt';
+    const isMatt = rvId === 'matt';
+    const isDavide = rvId === 'davide';
+    const isBlas = rvId === 'blas';
+
+    // 1. TOP PANEL — Dynamic Scene / Prop Action Panel
+    const topBg = document.getElementById('mp-top-bg');
+    const topProp = document.getElementById('mp-top-prop');
+    const topDiapo = document.getElementById('mp-top-diapo');
+    const diapoStamp = document.getElementById('mp-diapo-stamp');
+    const topTag = document.getElementById('mp-top-tag');
+    const sfxEl = document.getElementById('mp-sfx');
+    const insetBg = document.getElementById('mp-inset-bg');
+
+    const bgPath = isBlas ? 'assets/stage_muro.jpg' : isDavide ? 'assets/stage_terrace.jpg' : 'assets/stage_night.jpg';
+    if (topBg) topBg.src = assetUrl(bgPath);
+    if (insetBg) insetBg.src = assetUrl(bgPath);
+
+    let tagText = 'PUERTO BANÚS · NOCHE';
+    let sfxText = '';
+    let sfxClass = '';
+    if (topProp) { topProp.classList.add('hidden'); topProp.classList.remove('is-horse'); }
+    if (topDiapo) topDiapo.classList.add('hidden');
+    if (diapoStamp) diapoStamp.classList.add('hidden');
+
+    if (cutState.phase === 'matt_apology') {
+      tagText = 'CAP. 1 · FIN DEL COMBATE';
+      if (topProp) { topProp.src = assetUrl('assets/fx_dj_booth.png'); topProp.classList.remove('hidden'); }
+      sfxText = cutState.idx >= 1 ? '¡COCACOLINCHI!' : '¡UF!';
+      sfxClass = 'is-cyan';
+    } else if (isMatt) {
+      tagText = 'CABINA DJ · MARTINI BAR';
+      if (topProp) { topProp.src = assetUrl('assets/fx_dj_booth.png'); topProp.classList.remove('hidden'); }
+      sfxText = cutState.idx === 1 ? '¡ZAP! ¡CHISPAS!' : cutState.idx === 4 ? '¡AGÜINCHI!' : cutState.idx >= 3 ? '¡BOOM!' : '¡CABLES LIADOS!';
+      sfxClass = cutState.idx >= 4 ? 'is-cyan' : '';
+    } else if (cutState.phase === 'davide_apology') {
+      tagText = 'CAP. 2 · ¡CIAO, €999!';
+      if (topProp) { topProp.src = assetUrl('assets/fx_caballo.png'); topProp.classList.remove('hidden'); topProp.classList.add('is-horse'); }
+      sfxText = '¡GALOPE!';
+      sfxClass = '';
+    } else if (isDavide) {
+      tagText = cutState.idx === 0 ? 'TIMBRE DE SERVICIO' : 'HUELGA EN ITALIA';
+      if (topProp) { topProp.src = assetUrl('assets/fx_caballo.png'); topProp.classList.remove('hidden'); topProp.classList.add('is-horse'); }
+      sfxText = cutState.idx === 0 ? '¡DING-DONG!' : cutState.idx >= 4 ? '¡€999!' : cutState.idx === 2 ? '¡NO HAY PEDIDO!' : '¡CIAO!';
+      sfxClass = cutState.idx >= 4 ? 'is-red' : '';
+    } else if (isBlas) {
+      tagText = 'INSPECCIÓN DE ALÉRGENOS';
+      if (topDiapo) topDiapo.classList.remove('hidden');
+      const dq = document.getElementById('mp-diapo-q');
+      if (dq) dq.textContent = cutState.idx >= 4 ? 'SO₂: 10 mg/kg · Frío ≤ 4 °C' : '¿Sulfitos (mg/kg)? · ¿Histamina (°C)?';
+      if (cutState.idx >= 4 && diapoStamp) diapoStamp.classList.remove('hidden');
+      sfxText = cutState.idx === 4 ? '¡ZAS!' : cutState.idx >= 2 ? '¡CLIC!' : '¡LA DIAPO!';
+      sfxClass = cutState.idx === 4 ? 'is-red' : 'is-cyan';
+    }
+    if (topTag) topTag.textContent = tagText;
+    if (sfxEl) {
+      if (sfxText) {
+        sfxEl.textContent = sfxText;
+        sfxEl.className = 'mp-sfx ' + sfxClass;
+        void sfxEl.offsetWidth;
+      } else {
+        sfxEl.classList.add('hidden');
+      }
+    }
+
+    // 2. MAIN PANEL — Dynamic Slanted Speaker Cut-In + Speech Balloon
+    const mpMain = document.getElementById('mp-main');
+    const mpImg = document.getElementById('mp-speaker-img');
+    const mpReact = document.getElementById('mp-reaction-badge');
+    const mpBalloon = document.getElementById('mp-balloon');
+    if (mpMain) {
+      mpMain.className = 'm-panel m-panel-main ' + (line.side === 'left' ? 'is-left' : line.side === 'right' ? `is-right accent-${rvId}` : 'is-narrator');
+      // Force reflow so slide/slam animation plays cleanly on every beat!
+      void mpMain.offsetWidth;
+    }
+    if (mpImg) {
+      if (line.side === 'left' && hero) mpImg.src = assetUrl(hero.portrait);
+      else if (line.side === 'right' && rv) mpImg.src = assetUrl(rv.portrait);
+    }
+    if (mpReact) {
+      const reactTxt = line.side === 'left' && (cutState.idx === 2 || cutState.idx === 3 || line.fx === 'shake')
+        ? '?!'
+        : (line.side === 'right' && (line.fx === 'shake' || line.fx === 'flash' || line.fx === 'slam'))
+        ? '!'
+        : '';
+      if (reactTxt) {
+        mpReact.textContent = reactTxt;
+        mpReact.classList.remove('hidden');
+      } else {
+        mpReact.classList.add('hidden');
+      }
+    }
+    if (mpBalloon) {
+      mpBalloon.className = 'mp-balloon' + (line.fx === 'shake' || line.fx === 'flash' || line.fx === 'slam' ? ' is-shout' : '');
+    }
+
+    // Shake whole manga page on heated punchlines!
+    const pageEl = document.getElementById('manga-page');
+    if (pageEl && (line.fx === 'shake' || line.fx === 'flash' || line.fx === 'slam')) {
+      replayAnim(pageEl, 'is-shaking');
+    }
+
+    // 3. INSET FACE-OFF STRIP — Hero vs Rival active glow + page dots
+    const miniH = document.getElementById('mp-mini-hero');
+    const miniR = document.getElementById('mp-mini-rival');
+    const miniHImg = document.getElementById('mp-mini-hero-img');
+    const miniRImg = document.getElementById('mp-mini-rival-img');
+    const miniHName = document.getElementById('mp-mini-hero-name');
+    const miniRName = document.getElementById('mp-mini-rival-name');
+    if (miniHImg && hero) miniHImg.src = assetUrl(hero.portrait);
+    if (miniRImg && rv) miniRImg.src = assetUrl(rv.portrait);
+    if (miniHName && hero) miniHName.textContent = hero.name;
+    if (miniRName && rv) miniRName.textContent = rv.name.split(' ')[0];
+    if (miniH) miniH.classList.toggle('is-active', line.side === 'left');
+    if (miniR) miniR.classList.toggle('is-active', line.side === 'right');
+
+    const dotsEl = document.getElementById('mp-dots');
+    if (dotsEl) {
+      dotsEl.innerHTML = cutState.lines.map((_, i) => `<i class="${i <= cutState.idx ? 'on' : ''}"></i>`).join('');
+    }
+  }
+
   function renderCutLine() {
     if (!cutState) return;
     const line = cutState.lines[cutState.idx];
@@ -1545,50 +1680,11 @@
     if (cutState.typeTimer) clearInterval(cutState.typeTimer);
     cutState.typed = 0;
 
-    // Trigger cinematic camera/screen punch fx right on dramatic dialogue beats!
-    if (line.fx === 'shake') {
-      cutState.camShake = 0.36;
-      cutState.speedFlash = 0.32;
-    } else if (line.fx === 'flash') {
-      cutState.camShake = 0.42;
-      cutState.impactFlash = 0.28;
-      cutState.speedFlash = 0.55;
-    } else if (line.fx === 'slam') {
-      cutState.camShake = 0.65;
-      cutState.impactFlash = 0.42;
-      cutState.speedFlash = 0.85;
-      cutState.stampT = 0;
-    }
+    renderMangaPanels();
 
     const spEl = document.getElementById('cut-speaker');
     spEl.textContent = line.speaker;
     spEl.className = 'story-speaker' + (line.side === 'right' ? ' speaker-right' : line.side === 'narrator' ? ' speaker-narrator' : '');
-    const boxEl = document.getElementById('cut-box');
-    if (boxEl) {
-      boxEl.classList.toggle('is-right', line.side === 'right');
-      boxEl.classList.toggle('is-narrator', line.side === 'narrator');
-    }
-
-    // Live expressive anime speaker portrait rising above the dialogue box!
-    const pWrap = document.getElementById('cut-portrait-wrap');
-    const pImg = document.getElementById('cut-portrait');
-    if (pWrap && pImg) {
-      if (line.side === 'left' && cutState.hero) {
-        pImg.src = assetUrl(cutState.hero.portrait);
-        pWrap.className = 'cut-portrait-wrap';
-      } else if (line.side === 'right') {
-        const rv = getActiveCutRival();
-        if (rv) {
-          pImg.src = assetUrl(rv.portrait);
-          pWrap.className = 'cut-portrait-wrap is-right';
-        } else {
-          pWrap.className = 'cut-portrait-wrap is-hidden';
-        }
-      } else {
-        pWrap.className = 'cut-portrait-wrap is-hidden';
-      }
-    }
-
     document.getElementById('cut-step').textContent = `${cutState.idx + 1} / ${cutState.lines.length}`;
     const textEl = document.getElementById('cut-text');
     textEl.textContent = '';
@@ -1603,51 +1699,36 @@
       } else {
         textEl.textContent = line.text.slice(0, cutState.typed);
       }
-    }, 18);
+    }, 16);
 
     if (cutState.phase === 'blas_talk' && line.side === 'right') {
       if (line.fx === 'slam') audio.sfxStamp();
       else audio.sfxLaser();
+    } else if (cutState.phase === 'davide_talk' && cutState.idx === 0) {
+      audio.sfxDoorbell();
     } else if (line.fx === 'flash' || line.fx === 'shake') {
       audio.sfxBoom();
     } else if (line.side === 'right') audio.sfxSpecial('matt');
     else audio.sfxSelect();
   }
 
+  function showMangaClash() {
+    const clash = document.getElementById('manga-clash');
+    if (!clash || !cutState) return;
+    const rv = getActiveCutRival() || cutState.enemy;
+    document.getElementById('mc-hero-img').src = assetUrl(cutState.hero.portrait);
+    document.getElementById('mc-rival-img').src = assetUrl((rv || cutState.hero).portrait);
+    clash.classList.remove('hidden');
+  }
+
+  function hideMangaClash() {
+    document.getElementById('manga-clash')?.classList.add('hidden');
+  }
+
   function advanceCutscene() {
     if (!cutState) return;
-    // If walking up in intro, jump to talk
-    if (cutState.phase === 'walk') {
-      cutState.walkT = 1;
-      cutState.phase = 'talk';
-      document.getElementById('cut-box-wrap').classList.remove('is-hidden');
-      renderCutLine();
-      return;
-    }
-    // In transition cutscene, tapping during exit/enter skips straight to Davide arguing!
-    if (cutState.phase === 'matt_exit' || cutState.phase === 'davide_enter') {
-      cutState.mattExitT = 1;
-      cutState.davideEnterT = 1;
-      cutState.phase = 'davide_talk';
-      cutState.lines = cutState.davideLines;
-      cutState.idx = 0;
-      document.getElementById('cut-chapter').textContent = 'CAP. 2 · DAVIDE APOZA';
-      document.getElementById('cut-box-wrap').classList.remove('is-hidden');
-      renderCutLine();
-      return;
-    }
-    if (cutState.phase === 'davide_exit' || cutState.phase === 'blas_enter') {
-      cutState.davideExitT = 1;
-      cutState.blasEnterT = 1;
-      cutState.phase = 'blas_talk';
-      cutState.lines = cutState.blasLines;
-      cutState.idx = 0;
-      document.getElementById('cut-chapter').textContent = 'CAP. 3 · BLAS · LA DIAPO';
-      document.getElementById('cut-box-wrap').classList.remove('is-hidden');
-      renderCutLine();
-      return;
-    }
     if (cutState.phase === 'ignition') return finishCutscene();
+    hideCutTitleCard();
 
     const line = cutState.lines[cutState.idx];
     if (!line) return finishCutscene();
@@ -1661,29 +1742,34 @@
       cutState.idx++;
       renderCutLine();
     } else if (cutState.phase === 'matt_apology') {
-      // Matt leaves for his cocacolinchi -> doorbell rings -> Davide arrives!
-      cutState.phase = 'matt_exit';
-      cutState.mattExitT = 0;
-      cutState.bellPlayed = false;
-      document.getElementById('cut-box-wrap').classList.add('is-hidden');
-      audio.sfxSelect();
+      // Flip page straight into Davide Apoza's doorbell comic panel!
+      cutState.phase = 'davide_talk';
+      cutState.lines = cutState.davideLines;
+      cutState.idx = 0;
+      document.getElementById('cut-chapter').textContent = 'CAP. 2 · DAVIDE APOZA';
+      showCutTitleCard('CAPÍTULO II', 'HUELGA EN ITALIA');
+      audio.sfxDoorbell();
+      renderCutLine();
     } else if (cutState.phase === 'davide_apology') {
-      // Davide rides off -> Blas arrives with his slide deck ("la diapo")!
-      cutState.phase = 'davide_exit';
-      cutState.davideExitT = 0;
-      cutState.diapoPlayed = false;
-      document.getElementById('cut-box-wrap').classList.add('is-hidden');
-      audio.sfxSelect();
+      // Flip page straight into Blas's La Diapo comic inspection panel!
+      cutState.phase = 'blas_talk';
+      cutState.lines = cutState.blasLines;
+      cutState.idx = 0;
+      document.getElementById('cut-chapter').textContent = 'CAP. 3 · BLAS · LA DIAPO';
+      showCutTitleCard('CAPÍTULO III', 'LA DIAPO IMPERDONABLE');
+      audio.sfxLaser();
+      renderCutLine();
     } else {
-      // Final spark clash ignition before cutting to VS!
+      // Full-page diagonal manga CLASH splash before VS screen!
       cutState.phase = 'ignition';
       cutState.ignT = 0;
-      document.getElementById('cut-box-wrap').classList.add('is-hidden');
+      showMangaClash();
       audio.sfxBoom();
     }
   }
 
   function finishCutscene() {
+    hideMangaClash();
     const cb = cutState?.onDone;
     stopCutscene();
     if (typeof cb === 'function') cb();
@@ -1691,31 +1777,30 @@
 
   function startMattCutscene(hero, enemy, onDone) {
     audio.ensure();
+    hideMangaClash();
     document.getElementById('cut-chapter').textContent = `CAP. 1 · ${enemy.name}`;
-    document.getElementById('cut-box-wrap').classList.add('is-hidden');
     cutState = {
+      mode: 'manga_matt',
       hero,
       enemy,
       lines: enemy.introLines(hero),
       idx: 0,
       typed: 0,
       typeTimer: null,
-      phase: 'walk', // walk -> talk -> ignition
+      phase: 'talk',
       t: 0,
-      walkT: 0,
       ignT: 0,
       onDone,
-      sparks: [],
-      dust: [],
     };
     setScreen('cutscene');
+    renderCutLine();
     showCutTitleCard('CAPÍTULO I', 'LOS CABLES DEL DISYOKEI');
   }
 
   function startMattToDavideCutscene(hero, matt, davide, onDone) {
     audio.ensure();
+    hideMangaClash();
     document.getElementById('cut-chapter').textContent = 'CAP. 1 · COCACOLINCHI';
-    document.getElementById('cut-box-wrap').classList.remove('is-hidden');
     cutState = {
       mode: 'matt_to_davide',
       hero,
@@ -1726,17 +1811,10 @@
       idx: 0,
       typed: 0,
       typeTimer: null,
-      phase: 'matt_apology', // matt_apology -> matt_exit -> davide_enter -> davide_talk -> ignition
+      phase: 'matt_apology',
       t: 0,
-      walkT: 1,
-      mattExitT: 0,
-      davideEnterT: 0,
-      bellPlayed: false,
-      bellFlash: 0,
       ignT: 0,
       onDone,
-      sparks: [],
-      dust: [],
     };
     setScreen('cutscene');
     renderCutLine();
@@ -1744,8 +1822,8 @@
 
   function startDavideToBlasCutscene(hero, davide, blas, onDone) {
     audio.ensure();
+    hideMangaClash();
     document.getElementById('cut-chapter').textContent = 'CAP. 2 · ¡CIAO, €999!';
-    document.getElementById('cut-box-wrap').classList.remove('is-hidden');
     cutState = {
       mode: 'davide_to_blas',
       hero,
@@ -1756,17 +1834,10 @@
       idx: 0,
       typed: 0,
       typeTimer: null,
-      phase: 'davide_apology', // davide_apology -> davide_exit -> blas_enter -> blas_talk -> ignition
+      phase: 'davide_apology',
       t: 0,
-      walkT: 1,
-      davideExitT: 0,
-      blasEnterT: 0,
-      diapoPlayed: false,
-      diapoFlash: 0,
       ignT: 0,
       onDone,
-      sparks: [],
-      dust: [],
     };
     setScreen('cutscene');
     renderCutLine();
@@ -1900,610 +1971,13 @@
   }
 
   function updateAndRenderCutscene(dt) {
-    if (!cutState || !cutCtx || !cutCanvas) return;
+    if (!cutState) return;
     cutState.t += dt;
-    const t = cutState.t;
-
-    // Advance phase & cinema FX timers
-    cutState.bellFlash = Math.max(0, (cutState.bellFlash || 0) - dt);
-    cutState.diapoFlash = Math.max(0, (cutState.diapoFlash || 0) - dt);
-    cutState.camShake = Math.max(0, (cutState.camShake || 0) - dt);
-    cutState.impactFlash = Math.max(0, (cutState.impactFlash || 0) - dt);
-    cutState.speedFlash = Math.max(0, (cutState.speedFlash || 0) - dt);
-    cutState.stampT = Math.min(1, (cutState.stampT ?? 1) + dt * 4.5);
-    if (!cutState.motes) {
-      cutState.motes = Array.from({ length: 24 }, () => ({
-        x: Math.random() * 1280,
-        y: Math.random() * 720,
-        r: 1.8 + Math.random() * 3.6,
-        vx: 10 + Math.random() * 22,
-        vy: -8 - Math.random() * 18,
-        a: 0.25 + Math.random() * 0.5,
-      }));
-    }
-    cutState.motes.forEach((m) => {
-      m.x += m.vx * dt; m.y += m.vy * dt;
-      if (m.x > 1300) m.x = -20;
-      if (m.y < -20) m.y = 730;
-    });
-    if (cutState.phase === 'walk') {
-      cutState.walkT = Math.min(1, cutState.walkT + dt / 2.25);
-      if (Math.random() < 0.35) {
-        const heroX = -90 + cutState.walkT * 430;
-        cutState.dust.push({ x: heroX - 18, y: FLOOR_Y - 2, vx: -40 - Math.random() * 50, vy: -18 - Math.random() * 28, r: 5 + Math.random() * 7, life: 0.45, max: 0.45 });
-      }
-      if (cutState.walkT >= 1) {
-        cutState.phase = 'talk';
-        document.getElementById('cut-box-wrap').classList.remove('is-hidden');
-        renderCutLine();
-      }
-    } else if (cutState.phase === 'matt_exit') {
-      cutState.mattExitT = Math.min(1, cutState.mattExitT + dt / 1.7);
-      if (Math.random() < 0.35) {
-        const mx = 620 + cutState.mattExitT * 520;
-        cutState.dust.push({ x: mx - 18, y: FLOOR_Y - 2, vx: -45 - Math.random() * 45, vy: -16 - Math.random() * 24, r: 5 + Math.random() * 6, life: 0.42, max: 0.42 });
-      }
-      if (cutState.mattExitT > 0.6 && !cutState.bellPlayed) {
-        cutState.bellPlayed = true;
-        cutState.bellFlash = 1.65;
-        audio.sfxDoorbell();
-        document.getElementById('cut-chapter').textContent = 'TIMBRE · ¡DING-DONG!';
-      }
-      if (cutState.mattExitT >= 1) {
-        cutState.phase = 'davide_enter';
-        cutState.davideEnterT = 0;
-      }
-    } else if (cutState.phase === 'davide_enter') {
-      cutState.davideEnterT = Math.min(1, cutState.davideEnterT + dt / 1.6);
-      if (Math.random() < 0.35) {
-        const dx = 1140 - cutState.davideEnterT * 460;
-        cutState.dust.push({ x: dx + 18, y: FLOOR_Y - 2, vx: 45 + Math.random() * 45, vy: -16 - Math.random() * 24, r: 5 + Math.random() * 6, life: 0.42, max: 0.42 });
-      }
-      if (cutState.davideEnterT >= 1) {
-        cutState.phase = 'davide_talk';
-        cutState.lines = cutState.davideLines;
-        cutState.idx = 0;
-        document.getElementById('cut-chapter').textContent = 'CAP. 2 · DAVIDE APOZA';
-        document.getElementById('cut-box-wrap').classList.remove('is-hidden');
-        showCutTitleCard('CAPÍTULO II', 'HUELGA EN ITALIA');
-        renderCutLine();
-      }
-    } else if (cutState.phase === 'davide_exit') {
-      cutState.davideExitT = Math.min(1, cutState.davideExitT + dt / 1.55);
-      if (Math.random() < 0.35) {
-        const dx = 640 + cutState.davideExitT * 520;
-        cutState.dust.push({ x: dx - 18, y: FLOOR_Y - 2, vx: -45 - Math.random() * 45, vy: -16 - Math.random() * 24, r: 5 + Math.random() * 6, life: 0.42, max: 0.42 });
-      }
-      if (cutState.davideExitT > 0.55 && !cutState.diapoPlayed) {
-        cutState.diapoPlayed = true;
-        cutState.diapoFlash = 1.5;
-        audio.sfxLaser();
-        document.getElementById('cut-chapter').textContent = '¡INSPECCIÓN SORPRESA!';
-      }
-      if (cutState.davideExitT >= 1) {
-        cutState.phase = 'blas_enter';
-        cutState.blasEnterT = 0;
-      }
-    } else if (cutState.phase === 'blas_enter') {
-      cutState.blasEnterT = Math.min(1, cutState.blasEnterT + dt / 1.5);
-      if (Math.random() < 0.35) {
-        const bx = 1140 - cutState.blasEnterT * 470;
-        cutState.dust.push({ x: bx + 18, y: FLOOR_Y - 2, vx: 45 + Math.random() * 45, vy: -16 - Math.random() * 24, r: 5 + Math.random() * 6, life: 0.42, max: 0.42 });
-      }
-      if (cutState.blasEnterT >= 1) {
-        cutState.phase = 'blas_talk';
-        cutState.lines = cutState.blasLines;
-        cutState.idx = 0;
-        document.getElementById('cut-chapter').textContent = 'CAP. 3 · BLAS · LA DIAPO';
-        document.getElementById('cut-box-wrap').classList.remove('is-hidden');
-        showCutTitleCard('CAPÍTULO III', 'LA DIAPO IMPERDONABLE');
-        renderCutLine();
-      }
-    } else if (cutState.phase === 'ignition') {
-      cutState.ignT += dt;
-      if (cutState.ignT >= 0.72) {
-        finishCutscene();
-        return;
-      }
-    }
-
-    // Spawn angry electric sparks from the tangled cables on the left corner of the DG booth
-    if (cutState.mode !== 'davide_to_blas' && Math.random() < 0.28) {
-      cutState.sparks.push({
-        x: 760 + (Math.random() - 0.5) * 60,
-        y: FLOOR_Y - 145 + (Math.random() - 0.5) * 50,
-        vx: (Math.random() - 0.5) * 170,
-        vy: -100 - Math.random() * 140,
-        color: Math.random() < 0.5 ? '#fde047' : '#38bdf8',
-        life: 0.42,
-        max: 0.42,
-      });
-    }
-    cutState.sparks = cutState.sparks.filter((p) => {
-      p.life -= dt; p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.life > 0;
-    });
-    cutState.dust = cutState.dust.filter((p) => {
-      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.life > 0;
-    });
-
-    // Resize canvas cleanly to match portrait or landscape container
-    const rect = cutCanvas.parentElement?.getBoundingClientRect();
-    const isPort = !!(rect && rect.height > rect.width * 0.94 && window.innerWidth <= 720);
-    const cW = isPort ? 720 : W;
-    const cH = isPort ? Math.max(720, Math.min(1600, Math.round(720 * (rect.height / rect.width)))) : H;
-    if (cutCanvas.width !== cW || cutCanvas.height !== cH) {
-      cutCanvas.width = cW;
-      cutCanvas.height = cH;
-    }
-
-    const isBlasScene = cutState.mode === 'davide_to_blas';
-    const stageKey = isBlasScene ? 'stage_muro' : 'stage_night';
-    const bgIm = images[stageKey];
-    const bgPortIm = images[stageKey + '_port'];
-    const hasBg = bgIm && bgIm.complete && bgIm.naturalWidth > 0;
-    const hasPortBg = bgPortIm && bgPortIm.complete && bgPortIm.naturalWidth > 0;
-
-    // Camera framing: hero walks from left toward Matt & DJ booth (right)!
-    const heroWorldX = cutState.phase === 'walk'
-      ? -60 + cutState.walkT * 400
-      : 340 + (cutState.phase === 'ignition' ? cutState.ignT * 95 : 0);
-    const mattWorldX = 620 - (cutState.phase === 'ignition' ? cutState.ignT * 75 : 0);
-    const boothWorldX = 855;
-
-    cutCtx.save();
-    if (isPort) {
-      const viewW = cutState.phase === 'walk' ? 1040 : 960;
-      const midX = cutState.phase === 'walk' ? Math.max(520, Math.min(630, heroWorldX + 240)) : 620;
-      const scale = cW / viewW;
-      const camLeft = midX - viewW * 0.5;
-      const floorScreenY = cH * 0.60;
-      const offsetY = floorScreenY - FLOOR_Y * scale;
-
-      // Draw FULL-BLEED vertical 9:16 outpainted backdrop edge-to-edge (ZERO black bars or cuts!)
-      if (hasPortBg) {
-        const pAsp = bgPortIm.naturalWidth / bgPortIm.naturalHeight;
-        let dw = cW;
-        let dh = dw / pAsp;
-        if (dh < cH) {
-          dh = cH;
-          dw = dh * pAsp;
-        }
-        const dx = (cW - dw) * 0.5;
-        // Align vertical ground seam (0.59 * dh) close to floorScreenY while covering 0..cH
-        let dy = floorScreenY - dh * 0.59;
-        dy = Math.min(0, Math.max(cH - dh, dy));
-        cutCtx.drawImage(bgPortIm, dx, dy, dw, dh);
-      } else {
-        cutCtx.fillStyle = isBlasScene ? '#1f4f88' : '#070b18';
-        cutCtx.fillRect(0, 0, cW, cH);
-      }
-
-      // Subtle atmospheric scrim only at extreme edges so top pill & dialogue stay crisp
-      const topScrim = cutCtx.createLinearGradient(0, 0, 0, 140);
-      topScrim.addColorStop(0, 'rgba(6, 10, 22, 0.42)');
-      topScrim.addColorStop(1, 'rgba(6, 10, 22, 0)');
-      cutCtx.fillStyle = topScrim;
-      cutCtx.fillRect(0, 0, cW, 140);
-
-      const botScrim = cutCtx.createLinearGradient(0, cH - 250, 0, cH);
-      botScrim.addColorStop(0, 'rgba(8, 6, 16, 0)');
-      botScrim.addColorStop(1, 'rgba(8, 6, 16, 0.44)');
-      cutCtx.fillStyle = botScrim;
-      cutCtx.fillRect(0, cH - 250, cW, 250);
-
-      // Dramatic cinema camera shake + subtle speaker zoom focus!
-      const cLine = cutState.lines[cutState.idx];
-      const tgtZoom = (cLine?.side === 'left' || cLine?.side === 'right') && cutState.phase.includes('talk') ? 1.07 : 1.0;
-      cutState.camZoom = (cutState.camZoom || 1) + (tgtZoom - (cutState.camZoom || 1)) * Math.min(1, dt * 4);
-      const tgtBias = cLine?.side === 'left' ? -52 : cLine?.side === 'right' ? 52 : 0;
-      cutState.camBias = (cutState.camBias || 0) + (tgtBias - (cutState.camBias || 0)) * Math.min(1, dt * 4);
-      const shkX = cutState.camShake > 0 ? (Math.random() - 0.5) * 22 * cutState.camShake : 0;
-      const shkY = cutState.camShake > 0 ? (Math.random() - 0.5) * 16 * cutState.camShake : 0;
-      const cz = cutState.camZoom;
-      cutCtx.translate(cW * 0.5 + shkX, floorScreenY + shkY);
-      cutCtx.scale(cz, cz);
-      cutCtx.translate(-cW * 0.5, -floorScreenY);
-      cutCtx.translate(-(camLeft + cutState.camBias) * scale, offsetY);
-      cutCtx.scale(scale, scale);
-    } else {
-      cutCtx.fillStyle = '#070b18';
-      cutCtx.fillRect(0, 0, W, H);
-      if (hasBg) {
-        cutCtx.drawImage(bgIm, -24, -18, W + 48, H + 36);
-      }
-      cutCtx.fillStyle = 'rgba(15, 23, 52, 0.18)';
-      cutCtx.fillRect(0, 0, W, H);
-    }
-
-    // Draw DJ booth + tangled neon cables (only on Cap. 1 / Cap. 1->2 Noche en Banús!)
-    const currentLine = cutState.lines[cutState.idx];
-    const isTransition = cutState.mode === 'matt_to_davide';
-    const isBlasPhase = isBlasScene && (cutState.phase === 'blas_enter' || cutState.phase === 'blas_talk' || cutState.phase === 'ignition');
-    const isDavidePhase = (cutState.phase === 'davide_enter' || cutState.phase === 'davide_talk' || (isTransition && cutState.phase === 'ignition')) || (isBlasScene && (cutState.phase === 'davide_apology' || cutState.phase === 'davide_exit'));
-    const showMatt = !isDavidePhase && !isBlasScene;
-    const mattSpeaking = (cutState.phase === 'talk' || cutState.phase === 'matt_apology') && currentLine?.side === 'right';
-    const davideSpeaking = (cutState.phase === 'davide_talk' || cutState.phase === 'davide_apology') && currentLine?.side === 'right';
-    const blasSpeaking = cutState.phase === 'blas_talk' && currentLine?.side === 'right';
-    const heroSpeaking = (cutState.phase === 'talk' || cutState.phase === 'matt_apology' || cutState.phase === 'davide_talk' || cutState.phase === 'davide_apology' || cutState.phase === 'blas_talk') && currentLine?.side === 'left';
-    const isAngry = (!isTransition && !isBlasScene && (cutState.phase === 'walk' || mattSpeaking || cutState.phase === 'ignition')) || (cutState.phase === 'davide_talk' && cutState.idx === 2);
-
-    if (!isBlasScene) drawDjBoothWithTangledCables(cutCtx, boothWorldX, FLOOR_Y + 2, t, !isTransition);
-
-    // Draw Matt Correa (angry in Cap. 1 intro, calm apologizing & exiting right in Cap. 1->2!)
-    const mattH = 282;
-    if (showMatt) {
-      const mattExiting = cutState.phase === 'matt_exit';
-      const drawMattX = mattExiting ? mattWorldX + cutState.mattExitT * 520 : mattWorldX;
-      const mattIm = window.PixelSprites?.getSpriteImg?.('matt');
-      const mattW = mattIm && mattIm.naturalWidth > 0 ? mattH * (mattIm.naturalWidth / mattIm.naturalHeight) : 160;
-      const mattBob = mattExiting ? Math.abs(Math.sin(t * 11)) * -12 : isAngry ? Math.abs(Math.sin(t * 11)) * -8 : Math.sin(t * 3.5) * 3;
-      const mattJitter = (!isTransition && isAngry) ? Math.sin(t * 48) * 3.5 : 0;
-
-      cutCtx.save();
-      cutCtx.fillStyle = 'rgba(0,0,0,0.45)';
-      cutCtx.beginPath();
-      cutCtx.ellipse(drawMattX, FLOOR_Y + 4, 68, 15, 0, 0, Math.PI * 2);
-      cutCtx.fill();
-      if (mattSpeaking) {
-        cutCtx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
-        cutCtx.lineWidth = 5;
-        cutCtx.beginPath();
-        cutCtx.ellipse(drawMattX, FLOOR_Y + 4, 80 + Math.sin(t * 8) * 6, 19, 0, 0, Math.PI * 2);
-        cutCtx.stroke();
-      }
-      cutCtx.translate(drawMattX + mattJitter, FLOOR_Y + mattBob);
-      cutCtx.scale(mattExiting ? 1 : -1, 1); // turns right to leave for his cocacolinchi!
-      if (mattIm && mattIm.complete && mattIm.naturalWidth > 0) {
-        cutCtx.drawImage(mattIm, -mattW * 0.5, -mattH, mattW, mattH);
-      }
-      cutCtx.restore();
-    }
-
-    // Draw Davide Apoza entering from right (Cap. 1->2) OR apologizing & riding off (Cap. 2->3)!
-    if (isDavidePhase) {
-      const entering = cutState.phase === 'davide_enter';
-      const exiting = cutState.phase === 'davide_exit';
-      const davX = entering
-        ? 1140 - cutState.davideEnterT * 480
-        : exiting
-        ? 640 + cutState.davideExitT * 520
-        : 660 - (cutState.phase === 'ignition' ? cutState.ignT * 75 : 0);
-      const davIm = window.PixelSprites?.getSpriteImg?.('davide');
-      const davH = 278;
-      const davW = davIm && davIm.naturalWidth > 0 ? davH * (davIm.naturalWidth / davIm.naturalHeight) : 156;
-      const davBob = (entering || exiting) ? Math.abs(Math.sin(t * 11)) * -12 : davideSpeaking ? Math.sin(t * 8) * -5 : Math.sin(t * 3.5) * 3;
-
-      cutCtx.save();
-      cutCtx.fillStyle = 'rgba(0,0,0,0.45)';
-      cutCtx.beginPath();
-      cutCtx.ellipse(davX, FLOOR_Y + 4, 66, 15, 0, 0, Math.PI * 2);
-      cutCtx.fill();
-      if (davideSpeaking) {
-        cutCtx.strokeStyle = 'rgba(250, 204, 21, 0.8)';
-        cutCtx.lineWidth = 5;
-        cutCtx.beginPath();
-        cutCtx.ellipse(davX, FLOOR_Y + 4, 78 + Math.sin(t * 8) * 6, 19, 0, 0, Math.PI * 2);
-        cutCtx.stroke();
-      }
-      cutCtx.translate(davX, FLOOR_Y + davBob);
-      cutCtx.scale(exiting ? 1 : -1, 1);
-      if (davIm && davIm.complete && davIm.naturalWidth > 0) {
-        cutCtx.drawImage(davIm, -davW * 0.5, -davH, davW, davH);
-      }
-      cutCtx.restore();
-
-      // Floating "€999" comic badge over Davide while bragging about prices/horses!
-      if (davideSpeaking && cutState.idx >= 3) {
-        cutCtx.save();
-        cutCtx.font = 'italic 900 34px Impact, "Arial Black", sans-serif';
-        cutCtx.textAlign = 'center';
-        cutCtx.lineWidth = 8;
-        cutCtx.strokeStyle = '#09060f';
-        cutCtx.fillStyle = '#fde047';
-        cutCtx.strokeText('€999!', davX, FLOOR_Y - davH - 22 + Math.sin(t * 10) * 5);
-        cutCtx.fillText('€999!', davX, FLOOR_Y - davH - 22 + Math.sin(t * 10) * 5);
-        cutCtx.restore();
-      }
-    }
-
-    // Draw Blas entering from right & projecting "LA DIAPO" of allergens & hygiene!
-    if (isBlasPhase) {
-      const entering = cutState.phase === 'blas_enter';
-      const blasX = entering ? 1140 - cutState.blasEnterT * 470 : 670 - (cutState.phase === 'ignition' ? cutState.ignT * 75 : 0);
-      const blasIm = window.PixelSprites?.getSpriteImg?.('blas');
-      const blasH = 280;
-      const blasW = blasIm && blasIm.naturalWidth > 0 ? blasH * (blasIm.naturalWidth / blasIm.naturalHeight) : 161;
-      const blasBob = entering ? Math.abs(Math.sin(t * 11)) * -12 : blasSpeaking ? Math.sin(t * 9) * -5 : Math.sin(t * 3.5) * 3;
-
-      cutCtx.save();
-      cutCtx.fillStyle = 'rgba(0,0,0,0.45)';
-      cutCtx.beginPath();
-      cutCtx.ellipse(blasX, FLOOR_Y + 4, 68, 15, 0, 0, Math.PI * 2);
-      cutCtx.fill();
-      if (blasSpeaking) {
-        cutCtx.strokeStyle = cutState.idx === 4 ? 'rgba(239, 68, 68, 0.85)' : 'rgba(56, 189, 248, 0.82)';
-        cutCtx.lineWidth = 5;
-        cutCtx.beginPath();
-        cutCtx.ellipse(blasX, FLOOR_Y + 4, 80 + Math.sin(t * 8) * 6, 19, 0, 0, Math.PI * 2);
-        cutCtx.stroke();
-      }
-      cutCtx.translate(blasX, FLOOR_Y + blasBob);
-      cutCtx.scale(-1, 1);
-      if (blasIm && blasIm.complete && blasIm.naturalWidth > 0) {
-        cutCtx.drawImage(blasIm, -blasW * 0.5, -blasH, blasW, blasH);
-      }
-      cutCtx.restore();
-
-      // Floating holographic PowerPoint "LA DIAPO" slide during Blas's quiz & verdict!
-      if (cutState.phase === 'blas_talk' && cutState.idx >= 1) {
-        const stamped = cutState.idx >= 4;
-        const showQuiz = cutState.idx >= 2;
-        // Sleek glowing projector beam shooting from Blas's hand right up into LA DIAPO!
-        cutCtx.save();
-        const beam = cutCtx.createLinearGradient(blasX - 38, FLOOR_Y - 178, 540, FLOOR_Y - 355);
-        beam.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
-        beam.addColorStop(1, 'rgba(56, 189, 248, 0.08)');
-        cutCtx.fillStyle = beam;
-        cutCtx.beginPath();
-        cutCtx.moveTo(blasX - 38, FLOOR_Y - 178);
-        cutCtx.lineTo(432, FLOOR_Y - 285);
-        cutCtx.lineTo(648, FLOOR_Y - 425);
-        cutCtx.closePath();
-        cutCtx.fill();
-        cutCtx.restore();
-        drawDiapoHologram(cutCtx, 540, FLOOR_Y - 355, t, stamped, showQuiz);
-      }
-
-      // Crisp vector anger vein to the right of Blas's head (clear of the slide!)
-      if (cutState.phase === 'blas_talk' && cutState.idx === 4) {
-        const ax = blasX + 64;
-        const ay = FLOOR_Y - blasH + 8 + Math.sin(t * 14) * 5;
-        const s = 1 + Math.sin(t * 16) * 0.16;
-        cutCtx.save();
-        cutCtx.translate(ax, ay);
-        cutCtx.scale(s, s);
-        cutCtx.lineCap = 'round';
-        [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach((rot) => {
-          cutCtx.save();
-          cutCtx.rotate(rot + 0.35);
-          cutCtx.strokeStyle = '#09060f'; cutCtx.lineWidth = 10;
-          cutCtx.beginPath(); cutCtx.arc(13, 13, 10, Math.PI * 0.9, Math.PI * 1.65); cutCtx.stroke();
-          cutCtx.strokeStyle = '#ef4444'; cutCtx.lineWidth = 5;
-          cutCtx.beginPath(); cutCtx.arc(13, 13, 10, Math.PI * 0.9, Math.PI * 1.65); cutCtx.stroke();
-          cutCtx.restore();
-        });
-        cutCtx.restore();
-      }
-    }
-
-    // Surprise alert banner when Blas arrives after Davide leaves!
-    if (cutState.diapoFlash > 0) {
-      const df = Math.min(1, cutState.diapoFlash);
-      cutCtx.save();
-      cutCtx.globalAlpha = df;
-      cutCtx.translate(620, FLOOR_Y - 340);
-      cutCtx.rotate(Math.sin(t * 28) * 0.08);
-      cutCtx.font = 'italic 900 50px Impact, "Arial Black", sans-serif';
-      cutCtx.textAlign = 'center';
-      cutCtx.lineWidth = 10;
-      cutCtx.strokeStyle = '#09060f';
-      cutCtx.fillStyle = '#38bdf8';
-      cutCtx.strokeText('¡INSPECCIÓN!', 0, 0);
-      cutCtx.fillText('¡INSPECCIÓN!', 0, 0);
-      cutCtx.font = '800 22px "Segoe UI", sans-serif';
-      cutCtx.lineWidth = 6;
-      cutCtx.strokeText('¡VAMOS A VER LA DIAPO!', 0, 36);
-      cutCtx.fillStyle = '#fde047';
-      cutCtx.fillText('¡VAMOS A VER LA DIAPO!', 0, 36);
-      cutCtx.restore();
-    }
-
-    // Ringing comic doorbell alert "DING-DONG!" right when Matt leaves!
-    if (cutState.bellFlash > 0) {
-      const bf = Math.min(1, cutState.bellFlash);
-      const bx = 620;
-      const by = FLOOR_Y - 340;
-      cutCtx.save();
-      cutCtx.globalAlpha = bf;
-      cutCtx.translate(bx, by);
-      // Expanding golden doorbell soundwave rings
-      for (let ri = 0; ri < 3; ri++) {
-        const rr = ((t * 140 + ri * 48) % 145) + 28;
-        cutCtx.strokeStyle = `rgba(253, 224, 71, ${Math.max(0, 0.7 - rr / 180)})`;
-        cutCtx.lineWidth = 4;
-        cutCtx.beginPath(); cutCtx.arc(0, 0, rr, 0, Math.PI * 2); cutCtx.stroke();
-      }
-      const rot = Math.sin(t * 36) * 0.14;
-      cutCtx.rotate(rot);
-      cutCtx.font = 'italic 900 58px Impact, "Arial Black", sans-serif';
-      cutCtx.textAlign = 'center';
-      cutCtx.lineWidth = 11;
-      cutCtx.strokeStyle = '#09060f';
-      cutCtx.fillStyle = '#fde047';
-      cutCtx.strokeText('¡DING-DONG!', 0, 0);
-      cutCtx.fillText('¡DING-DONG!', 0, 0);
-      cutCtx.font = '800 22px "Segoe UI", sans-serif';
-      cutCtx.lineWidth = 6;
-      cutCtx.strokeText('¡SUENA EL TIMBRE!', 0, 38);
-      cutCtx.fillStyle = '#7dd3fc';
-      cutCtx.fillText('¡SUENA EL TIMBRE!', 0, 38);
-      cutCtx.restore();
-    }
-
-    // Crisp vector comic anger vein (on Matt in Cap. 1 intro!)
-    if (showMatt && !isTransition && isAngry) {
-      const ax = mattWorldX - 44;
-      const ay = FLOOR_Y - mattH - 18 + Math.sin(t * 14) * 5;
-      const s = 1 + Math.sin(t * 16) * 0.16;
-      cutCtx.save();
-      cutCtx.translate(ax, ay);
-      cutCtx.scale(s, s);
-      cutCtx.lineCap = 'round';
-      [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach((rot) => {
-        cutCtx.save();
-        cutCtx.rotate(rot + 0.35);
-        cutCtx.strokeStyle = '#09060f';
-        cutCtx.lineWidth = 10;
-        cutCtx.beginPath();
-        cutCtx.arc(13, 13, 10, Math.PI * 0.9, Math.PI * 1.65);
-        cutCtx.stroke();
-        cutCtx.strokeStyle = '#ef4444';
-        cutCtx.lineWidth = 5;
-        cutCtx.beginPath();
-        cutCtx.arc(13, 13, 10, Math.PI * 0.9, Math.PI * 1.65);
-        cutCtx.stroke();
-        cutCtx.restore();
-      });
-      cutCtx.restore();
-
-      // Rising white steam puffs
-      const puffY = FLOOR_Y - mattH - 18 - ((t * 48) % 36);
-      const puffA = 1 - ((t * 48) % 36) / 36;
-      cutCtx.save();
-      cutCtx.globalAlpha = puffA * 0.72;
-      cutCtx.fillStyle = '#fff';
-      cutCtx.beginPath();
-      cutCtx.arc(mattWorldX + 38, puffY, 10 + (1 - puffA) * 8, 0, Math.PI * 2);
-      cutCtx.fill();
-      cutCtx.restore();
-    }
-
-    // Draw chosen Hero walking in from the left -> stopping across from Matt!
-    const heroIm = window.PixelSprites?.getSpriteImg?.(cutState.hero.id);
-    const heroH = 278;
-    const heroW = heroIm && heroIm.naturalWidth > 0 ? heroH * (heroIm.naturalWidth / heroIm.naturalHeight) : 158;
-    const walking = cutState.phase === 'walk';
-    const heroBob = walking ? Math.abs(Math.sin(t * 11)) * -15 : heroSpeaking ? Math.sin(t * 9) * -5 : Math.sin(t * 3.5) * 3;
-    const heroTilt = walking ? 0.08 + Math.sin(t * 11) * 0.04 : heroSpeaking ? 0.03 : 0;
-
-    cutCtx.save();
-    cutCtx.fillStyle = 'rgba(0,0,0,0.45)';
-    cutCtx.beginPath();
-    cutCtx.ellipse(heroWorldX, FLOOR_Y + 4, 66, 15, 0, 0, Math.PI * 2);
-    cutCtx.fill();
-    if (heroSpeaking) {
-      cutCtx.strokeStyle = 'rgba(250, 204, 21, 0.78)';
-      cutCtx.lineWidth = 5;
-      cutCtx.beginPath();
-      cutCtx.ellipse(heroWorldX, FLOOR_Y + 4, 78 + Math.sin(t * 8) * 6, 19, 0, 0, Math.PI * 2);
-      cutCtx.stroke();
-    }
-    cutCtx.translate(heroWorldX, FLOOR_Y + heroBob);
-    cutCtx.rotate(heroTilt);
-    if (heroIm && heroIm.complete && heroIm.naturalWidth > 0) {
-      cutCtx.drawImage(heroIm, -heroW * 0.5, -heroH, heroW, heroH);
-    }
-    cutCtx.restore();
-
-    // Crisp vector '?' shock mark over hero when Matt yells about cables!
-    if ((mattSpeaking && cutState.idx === 1) || (cutState.phase === 'blas_talk' && cutState.idx === 3)) {
-      cutCtx.save();
-      const qy = FLOOR_Y - heroH - 22 + Math.sin(t * 9) * 5;
-      cutCtx.font = 'italic 900 54px Impact, "Arial Black", sans-serif';
-      cutCtx.textAlign = 'center';
-      cutCtx.lineWidth = 9;
-      cutCtx.strokeStyle = '#09060f';
-      cutCtx.fillStyle = '#fde047';
-      cutCtx.strokeText('?!', heroWorldX + 26, qy);
-      cutCtx.fillText('?!', heroWorldX + 26, qy);
-      cutCtx.restore();
-    }
-
-    // Floating comic label over tangled cables during the walk-in!
-    if (cutState.phase === 'walk' && Math.sin(t * 6) > -0.3) {
-      cutCtx.save();
-      cutCtx.font = 'italic 900 28px Impact, "Arial Black", sans-serif';
-      cutCtx.textAlign = 'center';
-      cutCtx.lineWidth = 7;
-      cutCtx.strokeStyle = '#09070f';
-      cutCtx.fillStyle = '#fde047';
-      cutCtx.strokeText('⚡ ¡CABLES LIADOS! ⚡', boothWorldX - 30, FLOOR_Y - 178 + Math.sin(t * 10) * 4);
-      cutCtx.fillText('⚡ ¡CABLES LIADOS! ⚡', boothWorldX - 30, FLOOR_Y - 178 + Math.sin(t * 10) * 4);
-      cutCtx.restore();
-    }
-
-    // Draw dust & electric spark particles
-    cutState.dust.forEach((p) => {
-      cutCtx.save();
-      cutCtx.globalAlpha = (p.life / p.max) * 0.65;
-      cutCtx.fillStyle = '#f8fafc';
-      cutCtx.beginPath();
-      cutCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      cutCtx.fill();
-      cutCtx.restore();
-    });
-    cutState.sparks.forEach((p) => {
-      cutCtx.save();
-      cutCtx.globalAlpha = p.life / p.max;
-      cutCtx.fillStyle = p.color;
-      cutCtx.beginPath();
-      cutCtx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
-      cutCtx.fill();
-      cutCtx.restore();
-    });
-
-    cutCtx.restore();
-
-    // Screen-space atmospheric golden embers / sunlit motes
-    if (cutState.motes) {
-      cutCtx.save();
-      cutState.motes.forEach((m) => {
-        const mx = (m.x / 1280) * cW;
-        const my = (m.y / 720) * cH;
-        cutCtx.globalAlpha = m.a * (0.65 + 0.35 * Math.sin(t * 4 + m.x));
-        cutCtx.fillStyle = isBlasScene ? '#fef9c3' : '#fde047';
-        cutCtx.beginPath();
-        cutCtx.arc(mx, my, m.r * (isPort ? 1.15 : 1), 0, Math.PI * 2);
-        cutCtx.fill();
-      });
-      cutCtx.restore();
-    }
-
-    // Dramatic diagonal anime speed lines on heated punchlines!
-    if (cutState.speedFlash > 0 || cutState.phase === 'ignition') {
-      const sa = cutState.phase === 'ignition' ? 0.65 : Math.min(0.62, cutState.speedFlash);
-      cutCtx.save();
-      cutCtx.translate(cW * 0.5, cH * 0.48);
-      cutCtx.strokeStyle = `rgba(255, 248, 220, ${sa})`;
-      for (let i = 0; i < 24; i++) {
-        const ang = (i / 24) * Math.PI * 2 + t * 14;
-        const r0 = Math.min(cW, cH) * 0.24 + (i % 3) * 18;
-        const r1 = Math.max(cW, cH) * 0.85;
-        cutCtx.lineWidth = (i % 2 === 0 ? 4 : 2);
-        cutCtx.beginPath();
-        cutCtx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
-        cutCtx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
-        cutCtx.stroke();
-      }
-      cutCtx.restore();
-    }
-
-    // Dramatic white-gold camera impact flash on punchlines!
-    if (cutState.impactFlash > 0) {
-      cutCtx.save();
-      cutCtx.fillStyle = `rgba(255, 250, 230, ${cutState.impactFlash * 1.1})`;
-      cutCtx.fillRect(0, 0, cW, cH);
-      cutCtx.restore();
-    }
-
-    // Final comic clash flash when argument ignites into battle!
     if (cutState.phase === 'ignition') {
-      const a = Math.sin((cutState.ignT / 0.72) * Math.PI);
-      cutCtx.save();
-      cutCtx.fillStyle = `rgba(255, 243, 176, ${a * 0.62})`;
-      cutCtx.fillRect(0, 0, cW, cH);
-      cutCtx.translate(cW * 0.5, cH * 0.44);
-      const popScale = 0.8 + Math.min(0.45, cutState.ignT * 1.4);
-      cutCtx.scale(popScale, popScale);
-      cutCtx.font = `italic 900 ${isPort ? 76 : 108}px Impact, "Arial Black", sans-serif`;
-      cutCtx.textAlign = 'center';
-      cutCtx.textBaseline = 'middle';
-      cutCtx.lineWidth = 14;
-      cutCtx.strokeStyle = '#0c0814';
-      cutCtx.strokeText('¡A LUCHAR!', 0, 0);
-      cutCtx.fillStyle = '#ffbe2e';
-      cutCtx.fillText('¡A LUCHAR!', 0, 0);
-      cutCtx.restore();
+      cutState.ignT += dt;
+      if (cutState.ignT >= 0.78) {
+        finishCutscene();
+      }
     }
   }
 
