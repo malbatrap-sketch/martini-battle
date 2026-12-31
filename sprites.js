@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=33';
+  const ASSET_VER = '?v=35';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -14,7 +14,7 @@
   // Cache crisp full-body comic sprites
   const spriteImgs = {};
   const headImgs = {};
-  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose', 'andrea', 'vanessa', 'matt', 'davide'].forEach((id) => {
+  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose', 'andrea', 'vanessa', 'matt', 'davide', 'blas'].forEach((id) => {
     const si = new Image();
     si.src = assetUrl(`assets/s_${id}.png`);
     spriteImgs[id] = si;
@@ -53,7 +53,7 @@
     const im = getBodyImg(f);
 
     // Proportions matched to IMG_4903.jpeg (tall, crisp, unmistakably recognizable!)
-    const baseH = id === 'vanessa' ? 278 : id === 'enrico' || id === 'matt' ? 276 : id === 'davide' ? 274 : id === 'mark' ? 272 : id === 'jose' ? 270 : id === 'andrea' ? 268 : id === 'sergio' || id === 'driss' ? 266 : 262;
+    const baseH = id === 'vanessa' ? 278 : id === 'enrico' || id === 'matt' ? 276 : id === 'davide' || id === 'blas' ? 274 : id === 'mark' ? 272 : id === 'jose' ? 270 : id === 'andrea' ? 268 : id === 'sergio' || id === 'driss' ? 266 : 262;
     const aspect = im ? im.naturalWidth / im.naturalHeight : 0.66;
     const drawW = baseH * aspect;
     const drawH = baseH;
@@ -1162,6 +1162,123 @@
       ctx.textAlign = 'center';
       ctx.strokeText('€€€ ¡DE TOMAR! €€€', 0, -96);
       ctx.fillText('€€€ ¡DE TOMAR! €€€', 0, -96);
+    } else if (pr.type === 'diapo') {
+      // Blas: Flying inspection PowerPoint slide ("DIAPO #47 · ALÉRGENOS")
+      ctx.rotate(Math.sin(pr.life * 16) * 0.12);
+      // Crisp cyan hologram glow
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.36)';
+      ctx.beginPath();
+      ctx.roundRect(-52, -36, 104, 72, 10);
+      ctx.fill();
+      // Slide card
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-42, -28, 84, 56, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Navy presentation header bar
+      ctx.fillStyle = '#0369a1';
+      ctx.fillRect(-40, -26, 80, 14);
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 8px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('LA DIAPO · #47', 0, -19);
+      // Bullet lines + mini pie chart
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-34, -4, 34, 4);
+      ctx.fillRect(-34, 4, 28, 4);
+      ctx.fillRect(-34, 12, 32, 4);
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath(); ctx.moveTo(22, 6); ctx.arc(22, 6, 11, 0, Math.PI * 1.4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.moveTo(22, 6); ctx.arc(22, 6, 11, Math.PI * 1.4, Math.PI * 2); ctx.closePath(); ctx.fill();
+      // Red rubber stamp "NO CONFORME"
+      ctx.save();
+      ctx.rotate(-0.22);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.5;
+      ctx.fillStyle = 'rgba(254, 226, 226, 0.85)';
+      ctx.beginPath(); ctx.roundRect(-34, -7, 68, 17, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = 'italic 900 9px Impact, "Arial Black", sans-serif';
+      ctx.fillText('¡NO CONFORME!', 0, 2);
+      ctx.restore();
+      // Laser beam streak tail
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-78, 0); ctx.lineTo(-42, 0); ctx.stroke();
+    } else if (pr.type === 'blas_super_diapo') {
+      // Blas SUPER: Giant glowing UE 1169/2011 Allergen Projector Slide ("¡IMPERDONABLE!")
+      const pulse = 1 + Math.sin(pr.life * 24) * 0.04;
+      ctx.scale(pulse, pulse);
+      const sg = ctx.createRadialGradient(0, 0, 24, 0, 0, 175);
+      sg.addColorStop(0, 'rgba(125, 211, 252, 0.92)');
+      sg.addColorStop(0.55, 'rgba(14, 165, 233, 0.5)');
+      sg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 178, 128, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Trailing laser & cyan projector beams
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(-195, -42); ctx.lineTo(-102, -32); ctx.stroke();
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(-210, 0); ctx.lineTo(-102, 0); ctx.stroke();
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.92)';
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(-185, 42); ctx.lineTo(-102, 32); ctx.stroke();
+      // Massive white presentation screen
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0c4a6e';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.roundRect(-104, -74, 208, 148, 12);
+      ctx.fill();
+      ctx.stroke();
+      // Header bar
+      ctx.fillStyle = '#075985';
+      ctx.fillRect(-100, -70, 200, 32);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'italic 900 18px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('REGLAMENTO UE 1169/2011', 0, -54);
+      // Allergen chips grid
+      const tags = [
+        ['SO₂ > 10mg', -50, -18, '#fef3c7', '#b45309'],
+        ['≤ 4 °C', 50, -18, '#dbeafe', '#1d4ed8'],
+        ['GLUTEN', -50, 14, '#fee2e2', '#b91c1c'],
+        ['APIO/SÉSAMO', 50, 14, '#dcfce7', '#15803d'],
+      ];
+      tags.forEach(([txt, tx, ty, bg, fg]) => {
+        ctx.fillStyle = bg; ctx.strokeStyle = fg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(tx - 44, ty - 11, 88, 22, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = fg; ctx.font = '900 10px "Segoe UI", sans-serif';
+        ctx.fillText(txt, tx, ty);
+      });
+      // Huge diagonal red rubber stamp "¡IMPERDONABLE!"
+      ctx.save();
+      ctx.rotate(-0.14);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.94)';
+      ctx.strokeStyle = '#09060f';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(-94, 24, 188, 38, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'italic 900 22px Impact, "Arial Black", sans-serif';
+      ctx.fillText('¡IMPERDONABLE!', 0, 44, 174);
+      ctx.restore();
+      // Floating comic banner above
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#09060f';
+      ctx.lineWidth = 6;
+      ctx.font = 'italic 900 28px Impact, "Arial Black", sans-serif';
+      ctx.strokeText('¡VAMOS A VER LA DIAPO!', 0, -96);
+      ctx.fillText('¡VAMOS A VER LA DIAPO!', 0, -96);
     }
 
     ctx.restore();

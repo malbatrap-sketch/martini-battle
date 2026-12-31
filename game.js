@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=33';
+  const ASSET_VER = '?v=35';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -432,7 +432,83 @@
         {
           side: 'narrator',
           speaker: 'MODO HISTORIA',
-          text: '¡Capítulo 2 completado! Has vencido a Matt Correa y a Davide Apoza. ¡Próximos iconos en camino!',
+          text: 'Davide se marcha galopando… ¡pero llega la inspección sorpresa de Blas!',
+        },
+      ],
+    },
+    {
+      id: 'blas',
+      name: 'BLAS',
+      role: 'INSPECTOR · ALÉRGENOS & DIAPO',
+      portrait: 'assets/p_blas.jpg',
+      head: 'assets/h_blas.png',
+      accent: '#38bdf8',
+      accent2: '#f59e0b',
+      isCampaignEnemy: true,
+      stageIdx: 0, // El Muro Martini (sunlit terrace inspection!)
+      cpuLevel: 2,
+      stats: { vel: 4, fue: 4, alc: 5, def: 4 },
+      speed: 358,
+      maxHp: 1180,
+      dmgScale: 1.09,
+      defScale: 1.07,
+      outfit: 'blas',
+      sp1Name: 'Vamos a ver la diapo',
+      sp1Desc: 'Lanza una diapositiva de alérgenos y limpieza sellada NO CONFORME.',
+      superName: 'Inspección Imperdonable',
+      superDesc: 'Proyecta una mega-diapo del Reglamento UE 1169/2011 con rayo láser y alérgenos.',
+      quotes: [
+        '«A ver, tío, ¡vamos a ver la diapo!»',
+        '«¿En serio no te sabes el límite de sulfitos? ¡Es imperdonable!»',
+        '«De buen rollo te lo digo, ¿eh? Pero la limpieza a rajatabla.»',
+      ],
+      introLines: (hero) => [
+        {
+          side: 'narrator',
+          speaker: 'CAPÍTULO 3 · LA INSPECCIÓN',
+          text: 'Apenas se marcha Davide galopando, aparece Blas con el jersey anudado a los hombros, carpeta de aluminio y puntero láser listo…',
+        },
+        {
+          side: 'right',
+          speaker: 'BLAS',
+          text: '«¡Buenas, tío! Qué tal, todo fenomenal… pero oye, vamos a ver la diapo de alérgenos y limpieza un segundito, ¿vale?»',
+        },
+        {
+          side: 'right',
+          speaker: 'BLAS',
+          text: '«Pregunta facilita: según el Anexo II del Reglamento 1169/2011, ¿desde cuántos mg/kg hay que declarar los sulfitos y a qué temperatura exacta se evita la histamina?»',
+        },
+        {
+          side: 'left',
+          speaker: hero.name,
+          text: '«Ehhh… ¿cinco? ¿O veinte grados? ¡Blas, que yo solo pongo cócteles y limpio la barra!»',
+        },
+        {
+          side: 'right',
+          speaker: 'BLAS',
+          text: '«¡No, hombre, no! ¡Son 10 mg/kg y frío a ≤ 4 °C! Mira que te tengo cariño, pero… ¡ES IMPERDONABLE que no te lo sepas!»',
+        },
+        {
+          side: 'left',
+          speaker: hero.name,
+          text: '«¡¿Imperdonable por diez miligramos?! ¡Pues saca la diapo y vamos al lío!»',
+        },
+      ],
+      winLines: (hero) => [
+        {
+          side: 'right',
+          speaker: 'BLAS',
+          text: '«¡Oye, qué tío más grande! Venga, te pongo un aprobado raspado en alérgenos… pero la semana que viene repasamos la diapo.»',
+        },
+        {
+          side: 'left',
+          speaker: hero.name,
+          text: '«¡Prometido, Blas! ¡Invítame a un café y me la estudio!»',
+        },
+        {
+          side: 'narrator',
+          speaker: 'MODO HISTORIA',
+          text: '¡Capítulo 3 completado! Has vencido a Matt Correa, Davide Apoza y Blas. ¡Próximos iconos en camino!',
         },
       ],
     },
@@ -640,6 +716,14 @@
     sfxDoorbell() {
       this.tone(880, 880, 0.32, 'sine', 0.14);
       setTimeout(() => this.tone(659.25, 659.25, 0.52, 'sine', 0.15), 260);
+    }
+    sfxLaser() {
+      this.tone(1320, 980, 0.08, 'triangle', 0.09);
+      setTimeout(() => this.tone(1760, 1560, 0.07, 'sine', 0.07), 55);
+    }
+    sfxStamp() {
+      this.tone(180, 52, 0.18, 'sawtooth', 0.16);
+      this.noiseBurst(0.11, 0.14, 1100);
     }
   }
 
@@ -1008,6 +1092,9 @@
     if (isCampaign) {
       els.cardP2.querySelectorAll('.fi-arrow').forEach((b) => (b.style.visibility = 'hidden'));
       els.cardP2.onclick = null;
+      els.cardP2.style.cursor = 'default';
+    } else {
+      els.cardP2.style.cursor = '';
     }
 
     // Sync slot toggle pills
@@ -1430,7 +1517,10 @@
         textEl.textContent = line.text.slice(0, cutState.typed);
       }
     }, 20);
-    if (line.side === 'right') audio.sfxSpecial('matt');
+    if (cutState.phase === 'blas_talk' && line.side === 'right') {
+      if (cutState.idx === 4) audio.sfxStamp();
+      else audio.sfxLaser();
+    } else if (line.side === 'right') audio.sfxSpecial('matt');
     else audio.sfxSelect();
   }
 
@@ -1456,6 +1546,17 @@
       renderCutLine();
       return;
     }
+    if (cutState.phase === 'davide_exit' || cutState.phase === 'blas_enter') {
+      cutState.davideExitT = 1;
+      cutState.blasEnterT = 1;
+      cutState.phase = 'blas_talk';
+      cutState.lines = cutState.blasLines;
+      cutState.idx = 0;
+      document.getElementById('cut-chapter').textContent = 'CAP. 3 · BLAS · LA DIAPO';
+      document.getElementById('cut-box-wrap').classList.remove('is-hidden');
+      renderCutLine();
+      return;
+    }
     if (cutState.phase === 'ignition') return finishCutscene();
 
     const line = cutState.lines[cutState.idx];
@@ -1474,6 +1575,13 @@
       cutState.phase = 'matt_exit';
       cutState.mattExitT = 0;
       cutState.bellPlayed = false;
+      document.getElementById('cut-box-wrap').classList.add('is-hidden');
+      audio.sfxSelect();
+    } else if (cutState.phase === 'davide_apology') {
+      // Davide rides off -> Blas arrives with his slide deck ("la diapo")!
+      cutState.phase = 'davide_exit';
+      cutState.davideExitT = 0;
+      cutState.diapoPlayed = false;
       document.getElementById('cut-box-wrap').classList.add('is-hidden');
       audio.sfxSelect();
     } else {
@@ -1543,6 +1651,110 @@
     renderCutLine();
   }
 
+  function startDavideToBlasCutscene(hero, davide, blas, onDone) {
+    audio.ensure();
+    document.getElementById('cut-chapter').textContent = 'CAP. 2 · ¡CIAO, €999!';
+    document.getElementById('cut-box-wrap').classList.remove('is-hidden');
+    cutState = {
+      mode: 'davide_to_blas',
+      hero,
+      davide,
+      blas,
+      lines: davide.winLines(hero).slice(0, 2),
+      blasLines: blas.introLines(hero),
+      idx: 0,
+      typed: 0,
+      typeTimer: null,
+      phase: 'davide_apology', // davide_apology -> davide_exit -> blas_enter -> blas_talk -> ignition
+      t: 0,
+      walkT: 1,
+      davideExitT: 0,
+      blasEnterT: 0,
+      diapoPlayed: false,
+      diapoFlash: 0,
+      ignT: 0,
+      onDone,
+      sparks: [],
+      dust: [],
+    };
+    setScreen('cutscene');
+    renderCutLine();
+  }
+
+  function drawDiapoHologram(ctx, x, y, t, stamped, showQuiz) {
+    ctx.save();
+    ctx.translate(x, y + Math.sin(t * 4) * 5);
+    // Soft glowing projector beam aura
+    const glow = ctx.createRadialGradient(0, 0, 12, 0, 0, 148);
+    glow.addColorStop(0, stamped ? 'rgba(239, 68, 68, 0.45)' : 'rgba(56, 189, 248, 0.45)');
+    glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 152, 102, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp slide screen card
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = stamped ? '#b91c1c' : '#0369a1';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(-118, -74, 236, 148, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Header bar
+    ctx.fillStyle = stamped ? '#991b1b' : '#075985';
+    ctx.fillRect(-115, -71, 230, 30);
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'italic 900 16px Impact, "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('DIAPO #47 · ALÉRGENOS UE', 0, -56);
+
+    // Slide content
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 13px "Segoe UI", sans-serif';
+    ctx.fillText('REGLAMENTO 1169/2011', 0, -24);
+    ctx.fillStyle = showQuiz ? '#b91c1c' : '#0369a1';
+    ctx.font = '900 15px "Segoe UI", sans-serif';
+    ctx.fillText(stamped ? 'SO₂: 10 mg/kg · ≤ 4 °C' : '¿Límite de sulfitos (mg/kg)?', 0, 4);
+    ctx.fillStyle = '#334155';
+    ctx.font = '800 12px "Segoe UI", sans-serif';
+    ctx.fillText(stamped ? '¡LIMPIEZA & CADENA DE FRÍO!' : '¿Tª histamina en el atún?', 0, 30);
+
+    // Tiny animated pie & bar visual in bottom corners
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath(); ctx.moveTo(-88, 52); ctx.arc(-88, 52, 13, 0, Math.PI * 1.45); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.moveTo(-88, 52); ctx.arc(-88, 52, 13, Math.PI * 1.45, Math.PI * 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#10b981'; ctx.fillRect(68, 48, 8, 16);
+    ctx.fillStyle = '#0284c7'; ctx.fillRect(80, 40, 8, 24);
+    ctx.fillStyle = '#ef4444'; ctx.fillRect(92, 44, 8, 20);
+
+    // Animated red laser pointer dot drifting across slide!
+    const lx = Math.sin(t * 5.2) * 78;
+    const ly = 4 + Math.cos(t * 6.7) * 26;
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+    ctx.beginPath(); ctx.arc(lx, ly, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath(); ctx.arc(lx, ly, 4.5, 0, Math.PI * 2); ctx.fill();
+
+    // Dramatic red stamp "¡IMPERDONABLE!" when hero fails the question!
+    if (stamped) {
+      ctx.save();
+      ctx.rotate(-0.14);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.95)';
+      ctx.strokeStyle = '#09060f';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(-108, -16, 216, 40, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'italic 900 23px Impact, "Arial Black", sans-serif';
+      ctx.fillText('¡IMPERDONABLE!', 0, 5, 198);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawDjBoothWithTangledCables(ctx, x, floorY, t, angryLevel) {
     ctx.save();
     ctx.translate(x, floorY);
@@ -1598,6 +1810,7 @@
 
     // Advance phase timers
     cutState.bellFlash = Math.max(0, (cutState.bellFlash || 0) - dt);
+    cutState.diapoFlash = Math.max(0, (cutState.diapoFlash || 0) - dt);
     if (cutState.phase === 'walk') {
       cutState.walkT = Math.min(1, cutState.walkT + dt / 2.25);
       if (Math.random() < 0.35) {
@@ -1639,6 +1852,36 @@
         document.getElementById('cut-box-wrap').classList.remove('is-hidden');
         renderCutLine();
       }
+    } else if (cutState.phase === 'davide_exit') {
+      cutState.davideExitT = Math.min(1, cutState.davideExitT + dt / 1.55);
+      if (Math.random() < 0.35) {
+        const dx = 640 + cutState.davideExitT * 520;
+        cutState.dust.push({ x: dx - 18, y: FLOOR_Y - 2, vx: -45 - Math.random() * 45, vy: -16 - Math.random() * 24, r: 5 + Math.random() * 6, life: 0.42, max: 0.42 });
+      }
+      if (cutState.davideExitT > 0.55 && !cutState.diapoPlayed) {
+        cutState.diapoPlayed = true;
+        cutState.diapoFlash = 1.5;
+        audio.sfxLaser();
+        document.getElementById('cut-chapter').textContent = '¡INSPECCIÓN SORPRESA!';
+      }
+      if (cutState.davideExitT >= 1) {
+        cutState.phase = 'blas_enter';
+        cutState.blasEnterT = 0;
+      }
+    } else if (cutState.phase === 'blas_enter') {
+      cutState.blasEnterT = Math.min(1, cutState.blasEnterT + dt / 1.5);
+      if (Math.random() < 0.35) {
+        const bx = 1140 - cutState.blasEnterT * 470;
+        cutState.dust.push({ x: bx + 18, y: FLOOR_Y - 2, vx: 45 + Math.random() * 45, vy: -16 - Math.random() * 24, r: 5 + Math.random() * 6, life: 0.42, max: 0.42 });
+      }
+      if (cutState.blasEnterT >= 1) {
+        cutState.phase = 'blas_talk';
+        cutState.lines = cutState.blasLines;
+        cutState.idx = 0;
+        document.getElementById('cut-chapter').textContent = 'CAP. 3 · BLAS · LA DIAPO';
+        document.getElementById('cut-box-wrap').classList.remove('is-hidden');
+        renderCutLine();
+      }
     } else if (cutState.phase === 'ignition') {
       cutState.ignT += dt;
       if (cutState.ignT >= 0.72) {
@@ -1648,7 +1891,7 @@
     }
 
     // Spawn angry electric sparks from the tangled cables on the left corner of the DG booth
-    if (Math.random() < 0.28) {
+    if (cutState.mode !== 'davide_to_blas' && Math.random() < 0.28) {
       cutState.sparks.push({
         x: 785 + (Math.random() - 0.5) * 70,
         y: FLOOR_Y - 165 + (Math.random() - 0.5) * 65,
@@ -1676,7 +1919,8 @@
       cutCanvas.height = cH;
     }
 
-    const bgIm = images['stage_night'];
+    const isBlasScene = cutState.mode === 'davide_to_blas';
+    const bgIm = images[isBlasScene ? 'stage_muro' : 'stage_night'];
     const hasBg = bgIm && bgIm.complete && bgIm.naturalWidth > 0;
 
     // Camera framing: hero walks from left toward Matt & DJ booth (right)!
@@ -1695,12 +1939,19 @@
       const floorScreenY = cH * 0.62;
       const offsetY = floorScreenY - FLOOR_Y * scale;
 
-      // Clean cinema night backdrop top & bottom (NO stretched trencadís floor strip!)
+      // Clean cinema backdrop top & bottom (NO stretched trencadís floor strip!)
       const sky = cutCtx.createLinearGradient(0, 0, 0, cH);
-      sky.addColorStop(0, '#050814');
-      sky.addColorStop(0.42, '#0d1836');
-      sky.addColorStop(0.68, '#160c1f');
-      sky.addColorStop(1, '#07050d');
+      if (isBlasScene) {
+        sky.addColorStop(0, '#10243d');
+        sky.addColorStop(0.42, '#28527a');
+        sky.addColorStop(0.68, '#1c0f1e');
+        sky.addColorStop(1, '#09060e');
+      } else {
+        sky.addColorStop(0, '#050814');
+        sky.addColorStop(0.42, '#0d1836');
+        sky.addColorStop(0.68, '#160c1f');
+        sky.addColorStop(1, '#07050d');
+      }
       cutCtx.fillStyle = sky;
       cutCtx.fillRect(0, 0, cW, cH);
 
@@ -1733,24 +1984,26 @@
       cutCtx.fillRect(-32, FLOOR_Y + 26, W + 64, H - FLOOR_Y - 22);
     }
 
-    // Draw DJ booth + tangled neon cables
+    // Draw DJ booth + tangled neon cables (only on Cap. 1 / Cap. 1->2 Noche en Banús!)
     const currentLine = cutState.lines[cutState.idx];
     const isTransition = cutState.mode === 'matt_to_davide';
-    const isDavidePhase = cutState.phase === 'davide_enter' || cutState.phase === 'davide_talk' || (isTransition && cutState.phase === 'ignition');
-    const showMatt = !isDavidePhase;
+    const isBlasPhase = isBlasScene && (cutState.phase === 'blas_enter' || cutState.phase === 'blas_talk' || cutState.phase === 'ignition');
+    const isDavidePhase = (cutState.phase === 'davide_enter' || cutState.phase === 'davide_talk' || (isTransition && cutState.phase === 'ignition')) || (isBlasScene && (cutState.phase === 'davide_apology' || cutState.phase === 'davide_exit'));
+    const showMatt = !isDavidePhase && !isBlasScene;
     const mattSpeaking = (cutState.phase === 'talk' || cutState.phase === 'matt_apology') && currentLine?.side === 'right';
-    const davideSpeaking = cutState.phase === 'davide_talk' && currentLine?.side === 'right';
-    const heroSpeaking = (cutState.phase === 'talk' || cutState.phase === 'matt_apology' || cutState.phase === 'davide_talk') && currentLine?.side === 'left';
-    const isAngry = (!isTransition && (cutState.phase === 'walk' || mattSpeaking || cutState.phase === 'ignition')) || (cutState.phase === 'davide_talk' && cutState.idx === 2);
+    const davideSpeaking = (cutState.phase === 'davide_talk' || cutState.phase === 'davide_apology') && currentLine?.side === 'right';
+    const blasSpeaking = cutState.phase === 'blas_talk' && currentLine?.side === 'right';
+    const heroSpeaking = (cutState.phase === 'talk' || cutState.phase === 'matt_apology' || cutState.phase === 'davide_talk' || cutState.phase === 'davide_apology' || cutState.phase === 'blas_talk') && currentLine?.side === 'left';
+    const isAngry = (!isTransition && !isBlasScene && (cutState.phase === 'walk' || mattSpeaking || cutState.phase === 'ignition')) || (cutState.phase === 'davide_talk' && cutState.idx === 2);
 
-    drawDjBoothWithTangledCables(cutCtx, boothWorldX, FLOOR_Y + 2, t, !isTransition);
+    if (!isBlasScene) drawDjBoothWithTangledCables(cutCtx, boothWorldX, FLOOR_Y + 2, t, !isTransition);
 
     // Draw Matt Correa (angry in Cap. 1 intro, calm apologizing & exiting right in Cap. 1->2!)
+    const mattH = 282;
     if (showMatt) {
       const mattExiting = cutState.phase === 'matt_exit';
       const drawMattX = mattExiting ? mattWorldX + cutState.mattExitT * 520 : mattWorldX;
       const mattIm = window.PixelSprites?.getSpriteImg?.('matt');
-      const mattH = 282;
       const mattW = mattIm && mattIm.naturalWidth > 0 ? mattH * (mattIm.naturalWidth / mattIm.naturalHeight) : 160;
       const mattBob = mattExiting ? Math.abs(Math.sin(t * 11)) * -12 : isAngry ? Math.abs(Math.sin(t * 11)) * -8 : Math.sin(t * 3.5) * 3;
       const mattJitter = (!isTransition && isAngry) ? Math.sin(t * 48) * 3.5 : 0;
@@ -1775,14 +2028,19 @@
       cutCtx.restore();
     }
 
-    // Draw Davide Apoza entering from right & arguing about truck strike in Italy + horses!
+    // Draw Davide Apoza entering from right (Cap. 1->2) OR apologizing & riding off (Cap. 2->3)!
     if (isDavidePhase) {
       const entering = cutState.phase === 'davide_enter';
-      const davX = entering ? 1140 - cutState.davideEnterT * 480 : 660 - (cutState.phase === 'ignition' ? cutState.ignT * 75 : 0);
+      const exiting = cutState.phase === 'davide_exit';
+      const davX = entering
+        ? 1140 - cutState.davideEnterT * 480
+        : exiting
+        ? 640 + cutState.davideExitT * 520
+        : 660 - (cutState.phase === 'ignition' ? cutState.ignT * 75 : 0);
       const davIm = window.PixelSprites?.getSpriteImg?.('davide');
       const davH = 278;
       const davW = davIm && davIm.naturalWidth > 0 ? davH * (davIm.naturalWidth / davIm.naturalHeight) : 156;
-      const davBob = entering ? Math.abs(Math.sin(t * 11)) * -12 : davideSpeaking ? Math.sin(t * 8) * -5 : Math.sin(t * 3.5) * 3;
+      const davBob = (entering || exiting) ? Math.abs(Math.sin(t * 11)) * -12 : davideSpeaking ? Math.sin(t * 8) * -5 : Math.sin(t * 3.5) * 3;
 
       cutCtx.save();
       cutCtx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -1797,7 +2055,7 @@
         cutCtx.stroke();
       }
       cutCtx.translate(davX, FLOOR_Y + davBob);
-      cutCtx.scale(-1, 1);
+      cutCtx.scale(exiting ? 1 : -1, 1);
       if (davIm && davIm.complete && davIm.naturalWidth > 0) {
         cutCtx.drawImage(davIm, -davW * 0.5, -davH, davW, davH);
       }
@@ -1815,6 +2073,85 @@
         cutCtx.fillText('€999!', davX, FLOOR_Y - davH - 22 + Math.sin(t * 10) * 5);
         cutCtx.restore();
       }
+    }
+
+    // Draw Blas entering from right & projecting "LA DIAPO" of allergens & hygiene!
+    if (isBlasPhase) {
+      const entering = cutState.phase === 'blas_enter';
+      const blasX = entering ? 1140 - cutState.blasEnterT * 470 : 670 - (cutState.phase === 'ignition' ? cutState.ignT * 75 : 0);
+      const blasIm = window.PixelSprites?.getSpriteImg?.('blas');
+      const blasH = 280;
+      const blasW = blasIm && blasIm.naturalWidth > 0 ? blasH * (blasIm.naturalWidth / blasIm.naturalHeight) : 161;
+      const blasBob = entering ? Math.abs(Math.sin(t * 11)) * -12 : blasSpeaking ? Math.sin(t * 9) * -5 : Math.sin(t * 3.5) * 3;
+
+      cutCtx.save();
+      cutCtx.fillStyle = 'rgba(0,0,0,0.45)';
+      cutCtx.beginPath();
+      cutCtx.ellipse(blasX, FLOOR_Y + 4, 68, 15, 0, 0, Math.PI * 2);
+      cutCtx.fill();
+      if (blasSpeaking) {
+        cutCtx.strokeStyle = cutState.idx === 4 ? 'rgba(239, 68, 68, 0.85)' : 'rgba(56, 189, 248, 0.82)';
+        cutCtx.lineWidth = 5;
+        cutCtx.beginPath();
+        cutCtx.ellipse(blasX, FLOOR_Y + 4, 80 + Math.sin(t * 8) * 6, 19, 0, 0, Math.PI * 2);
+        cutCtx.stroke();
+      }
+      cutCtx.translate(blasX, FLOOR_Y + blasBob);
+      cutCtx.scale(-1, 1);
+      if (blasIm && blasIm.complete && blasIm.naturalWidth > 0) {
+        cutCtx.drawImage(blasIm, -blasW * 0.5, -blasH, blasW, blasH);
+      }
+      cutCtx.restore();
+
+      // Floating holographic PowerPoint "LA DIAPO" slide during Blas's quiz & verdict!
+      if (cutState.phase === 'blas_talk' && cutState.idx >= 1) {
+        const stamped = cutState.idx >= 4;
+        const showQuiz = cutState.idx >= 2;
+        drawDiapoHologram(cutCtx, 540, FLOOR_Y - 355, t, stamped, showQuiz);
+      }
+
+      // Crisp vector anger vein to the right of Blas's head (clear of the slide!)
+      if (cutState.phase === 'blas_talk' && cutState.idx === 4) {
+        const ax = blasX + 64;
+        const ay = FLOOR_Y - blasH + 8 + Math.sin(t * 14) * 5;
+        const s = 1 + Math.sin(t * 16) * 0.16;
+        cutCtx.save();
+        cutCtx.translate(ax, ay);
+        cutCtx.scale(s, s);
+        cutCtx.lineCap = 'round';
+        [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach((rot) => {
+          cutCtx.save();
+          cutCtx.rotate(rot + 0.35);
+          cutCtx.strokeStyle = '#09060f'; cutCtx.lineWidth = 10;
+          cutCtx.beginPath(); cutCtx.arc(13, 13, 10, Math.PI * 0.9, Math.PI * 1.65); cutCtx.stroke();
+          cutCtx.strokeStyle = '#ef4444'; cutCtx.lineWidth = 5;
+          cutCtx.beginPath(); cutCtx.arc(13, 13, 10, Math.PI * 0.9, Math.PI * 1.65); cutCtx.stroke();
+          cutCtx.restore();
+        });
+        cutCtx.restore();
+      }
+    }
+
+    // Surprise alert banner when Blas arrives after Davide leaves!
+    if (cutState.diapoFlash > 0) {
+      const df = Math.min(1, cutState.diapoFlash);
+      cutCtx.save();
+      cutCtx.globalAlpha = df;
+      cutCtx.translate(620, FLOOR_Y - 340);
+      cutCtx.rotate(Math.sin(t * 28) * 0.08);
+      cutCtx.font = 'italic 900 50px Impact, "Arial Black", sans-serif';
+      cutCtx.textAlign = 'center';
+      cutCtx.lineWidth = 10;
+      cutCtx.strokeStyle = '#09060f';
+      cutCtx.fillStyle = '#38bdf8';
+      cutCtx.strokeText('¡INSPECCIÓN!', 0, 0);
+      cutCtx.fillText('¡INSPECCIÓN!', 0, 0);
+      cutCtx.font = '800 22px "Segoe UI", sans-serif';
+      cutCtx.lineWidth = 6;
+      cutCtx.strokeText('¡VAMOS A VER LA DIAPO!', 0, 36);
+      cutCtx.fillStyle = '#fde047';
+      cutCtx.fillText('¡VAMOS A VER LA DIAPO!', 0, 36);
+      cutCtx.restore();
     }
 
     // Ringing comic doorbell alert "DING-DONG!" right when Matt leaves!
@@ -1842,8 +2179,8 @@
       cutCtx.restore();
     }
 
-    // Crisp vector comic anger vein (on Matt in intro, OR on Hero when Davide says no delivery!)
-    if (!isTransition && isAngry) {
+    // Crisp vector comic anger vein (on Matt in Cap. 1 intro!)
+    if (showMatt && !isTransition && isAngry) {
       const ax = mattWorldX - 44;
       const ay = FLOOR_Y - mattH - 18 + Math.sin(t * 14) * 5;
       const s = 1 + Math.sin(t * 16) * 0.16;
@@ -1908,7 +2245,7 @@
     cutCtx.restore();
 
     // Crisp vector '?' shock mark over hero when Matt yells about cables!
-    if (mattSpeaking && cutState.idx === 1) {
+    if ((mattSpeaking && cutState.idx === 1) || (cutState.phase === 'blas_talk' && cutState.idx === 3)) {
       cutCtx.save();
       const qy = FLOOR_Y - heroH - 22 + Math.sin(t * 9) * 5;
       cutCtx.font = 'italic 900 54px Impact, "Arial Black", sans-serif';
@@ -2317,6 +2654,12 @@
       f.move = { kind: 'davide_sp1', dur: 0.4, spawned: false };
       f.stateTimer = 0.4;
       addPopup(f.x, f.y - 202, '¡DE TOMAR!', '#fde047', 28);
+    } else if (f.def.id === 'blas') {
+      // Allergen & hygiene slide toss ("¡VAMOS A VER LA DIAPO!")
+      audio.sfxLaser();
+      f.move = { kind: 'blas_sp1', dur: 0.4, spawned: false };
+      f.stateTimer = 0.4;
+      addPopup(f.x, f.y - 206, '¡LA DIAPO!', '#38bdf8', 28);
     }
   }
 
@@ -2415,6 +2758,9 @@
     } else if (f.def.id === 'davide') {
       f.move = { kind: 'davide_super', dur: 0.94, spawned: false };
       f.stateTimer = 0.94;
+    } else if (f.def.id === 'blas') {
+      f.move = { kind: 'blas_super', dur: 0.95, spawned: false };
+      f.stateTimer = 0.95;
     }
   }
 
@@ -3374,10 +3720,68 @@
         life: 2.2,
         rot: 0,
       });
+    } else if (m.kind === 'blas_sp1' && !m.spawned && elapsed >= 0.1) {
+      m.spawned = true;
+      audio.sfxLaser();
+      spawnBurst(f.x + f.facing * 56, f.y - 135, '#38bdf8', 12, 220, 'spark');
+      match.projectiles.push({
+        type: 'diapo',
+        owner: f.side,
+        x: f.x + f.facing * 74,
+        y: f.y - 138,
+        vx: f.facing * 760,
+        vy: 0,
+        gravity: 0,
+        r: 36,
+        dmg: 102,
+        knock: 295,
+        pop: -150,
+        life: 1.9,
+        rot: 0,
+      });
+    } else if (m.kind === 'blas_super' && !m.spawned && elapsed >= 0.22) {
+      m.spawned = true;
+      audio.sfxStamp();
+      audio.sfxBoom();
+      match.shake = 22;
+      spawnBurst(f.x + f.facing * 72, f.y - 135, '#38bdf8', 26, 360, 'spark');
+      spawnBurst(f.x + f.facing * 72, f.y - 135, '#ef4444', 18, 300, 'confetti');
+      addPopup(f.x + f.facing * 60, f.y - 246, '¡¡ES IMPERDONABLE!!', '#fde047', 34);
+      match.projectiles.push({
+        type: 'blas_super_diapo',
+        owner: f.side,
+        x: f.x + f.facing * 124,
+        y: f.y - 128,
+        vx: f.facing * 820,
+        vy: 0,
+        gravity: 0,
+        r: 96,
+        dmg: 325,
+        knock: 680,
+        pop: -540,
+        life: 2.25,
+        rot: 0,
+        unblockable: true,
+      });
+      match.projectiles.push({
+        type: 'diapo',
+        owner: f.side,
+        x: f.x + f.facing * 42,
+        y: f.y - 216,
+        vx: f.facing * 920,
+        vy: 0,
+        gravity: 0,
+        r: 32,
+        dmg: 54,
+        knock: 170,
+        pop: -120,
+        life: 2.25,
+        rot: 0,
+      });
     }
   }
 
-  const isSuperProj = (pr) => !!pr.unblockable || pr.type.includes('super') || pr.type === 'aguinchi' || pr.type === 'davide_horse';
+  const isSuperProj = (pr) => !!pr.unblockable || pr.type.includes('super') || pr.type === 'aguinchi' || pr.type === 'davide_horse' || pr.type === 'blas_super_diapo';
 
   function updateProjectiles(dt) {
     // 1. Special vs Special Projectile CLASH / COUNTER!
@@ -3620,6 +4024,17 @@
           state.campaignIdx = nextIdx;
           state.stageIdx = davide.stageIdx ?? 1;
           state.cpuIdx = davide.cpuLevel ?? 1;
+          applyStageBackdrops();
+          showVsIntro();
+        });
+        return;
+      }
+      if (loser.def.id === 'davide' && CAMPAIGN_ENEMIES[nextIdx]?.id === 'blas') {
+        const blas = CAMPAIGN_ENEMIES[nextIdx];
+        startDavideToBlasCutscene(winner.def, loser.def, blas, () => {
+          state.campaignIdx = nextIdx;
+          state.stageIdx = blas.stageIdx ?? 0;
+          state.cpuIdx = blas.cpuLevel ?? 2;
           applyStageBackdrops();
           showVsIntro();
         });
@@ -4564,6 +4979,49 @@
       ctx.textAlign = 'center';
       ctx.strokeText('«¿QUÉ QUERÉIS DE TOMAR? · ¡€999!»', W * 0.5, 456);
       ctx.fillText('«¿QUÉ QUERÉIS DE TOMAR? · ¡€999!»', W * 0.5, 456);
+    } else if (owner.def.id === 'blas') {
+      // Crisp blue-gold food-safety projector slide cut-in with allergen shield grid!
+      const bg = ctx.createLinearGradient(0, 60, W, 550);
+      bg.addColorStop(0, '#082f49');
+      bg.addColorStop(0.5, '#0284c7');
+      bg.addColorStop(1, '#0c192c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 60, W, 500);
+      // Subtle presentation grid lines
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.22)';
+      ctx.lineWidth = 2;
+      for (let gx = 40; gx < W; gx += 64) {
+        ctx.beginPath(); ctx.moveTo(gx, 60); ctx.lineTo(gx, 560); ctx.stroke();
+      }
+      for (let gy = 90; gy < 560; gy += 64) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+      // Animated red laser sweep across screen
+      const ly = 140 + Math.abs(Math.sin(progress * 10)) * 280;
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W, ly); ctx.stroke();
+      // Giant translucent shield watermark
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5, 130);
+      ctx.lineTo(W * 0.5 + 110, 175);
+      ctx.lineTo(W * 0.5 + 88, 325);
+      ctx.lineTo(W * 0.5, 400);
+      ctx.lineTo(W * 0.5 - 88, 325);
+      ctx.lineTo(W * 0.5 - 110, 175);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#09060f';
+      ctx.lineWidth = 6;
+      ctx.font = 'italic 900 32px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeText('«¡VAMOS A VER LA DIAPO! · ¡IMPERDONABLE!»', W * 0.5, 456);
+      ctx.fillText('«¡VAMOS A VER LA DIAPO! · ¡IMPERDONABLE!»', W * 0.5, 456);
     } else {
       const wash = ctx.createLinearGradient(0, 0, W, 0);
       wash.addColorStop(0, owner.side === 0 ? 'rgba(255,140,20,0.22)' : 'rgba(10,6,22,0.1)');
@@ -5176,39 +5634,44 @@
 
   // === MAIN LOOP ===
   function loop(ts) {
-    if (!lastTime) lastTime = ts;
-    const dt = Math.min(0.05, (ts - lastTime) / 1000);
-    lastTime = ts;
+    try {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min(0.05, (ts - lastTime) / 1000);
+      lastTime = ts;
 
-    pollGamepads();
+      pollGamepads();
 
-    if (state.screen === 'title') {
-      titlePreviewTimer += dt;
-      if (titlePreviewTimer > 3.2) {
-        titlePreviewTimer = 0;
-        titlePreviewIdx = (titlePreviewIdx + 1) % FIGHTERS.length;
-        const left = FIGHTERS[titlePreviewIdx];
-        const right = FIGHTERS[(titlePreviewIdx + 1) % FIGHTERS.length];
-        els.titleLeftImg.src = assetUrl(left.portrait);
-        els.titleRightImg.src = assetUrl(right.portrait);
+      if (state.screen === 'title') {
+        titlePreviewTimer += dt;
+        if (titlePreviewTimer > 3.2) {
+          titlePreviewTimer = 0;
+          titlePreviewIdx = (titlePreviewIdx + 1) % FIGHTERS.length;
+          const left = FIGHTERS[titlePreviewIdx];
+          const right = FIGHTERS[(titlePreviewIdx + 1) % FIGHTERS.length];
+          els.titleLeftImg.src = assetUrl(left.portrait);
+          els.titleRightImg.src = assetUrl(right.portrait);
+        }
+      } else if (state.screen === 'vs') {
+        vsTimer -= dt;
+        const pct = Math.min(100, Math.max(0, ((VS_DURATION - vsTimer) / VS_DURATION) * 100));
+        const fill = document.getElementById('vs-load-fill');
+        if (fill) fill.style.width = `${pct}%`;
+        if (vsTimer <= 0) {
+          startMatch();
+        }
+      } else if (state.screen === 'cutscene' && cutState) {
+        updateAndRenderCutscene(dt);
+      } else if (state.screen === 'fight' && match) {
+        updateMatch(dt);
+        renderMatch();
       }
-    } else if (state.screen === 'vs') {
-      vsTimer -= dt;
-      const pct = Math.min(100, Math.max(0, ((VS_DURATION - vsTimer) / VS_DURATION) * 100));
-      const fill = document.getElementById('vs-load-fill');
-      if (fill) fill.style.width = `${pct}%`;
-      if (vsTimer <= 0) {
-        startMatch();
-      }
-    } else if (state.screen === 'cutscene' && cutState) {
-      updateAndRenderCutscene(dt);
-    } else if (state.screen === 'fight' && match) {
-      updateMatch(dt);
-      renderMatch();
+
+      justPressed.clear();
+    } catch (err) {
+      console.error('[MARTINI BATTLE loop error]', err);
+    } finally {
+      requestAnimationFrame(loop);
     }
-
-    justPressed.clear();
-    requestAnimationFrame(loop);
   }
 
   // === EVENT WIRING ===
@@ -5556,6 +6019,20 @@
         startMattToDavideCutscene(FIGHTERS[state.p1Idx], CAMPAIGN_ENEMIES[0], CAMPAIGN_ENEMIES[1], () => {
           state.campaignIdx = 1;
           state.stageIdx = CAMPAIGN_ENEMIES[1].stageIdx ?? 1;
+          applyStageBackdrops();
+          showVsIntro();
+        });
+      }, 120);
+    } else if (_esc === 'blas' && CAMPAIGN_ENEMIES.length >= 3) {
+      state.mode = 'campaign';
+      state.campaignIdx = 1;
+      state.stageIdx = 0;
+      applyStageBackdrops();
+      setTimeout(() => {
+        startDavideToBlasCutscene(FIGHTERS[state.p1Idx], CAMPAIGN_ENEMIES[1], CAMPAIGN_ENEMIES[2], () => {
+          state.campaignIdx = 2;
+          state.stageIdx = CAMPAIGN_ENEMIES[2].stageIdx ?? 0;
+          state.cpuIdx = CAMPAIGN_ENEMIES[2].cpuLevel ?? 2;
           applyStageBackdrops();
           showVsIntro();
         });
