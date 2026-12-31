@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=58';
+  const ASSET_VER = '?v=60';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -1176,6 +1176,41 @@
       els.cardP2.style.cursor = 'default';
     } else {
       els.cardP2.style.cursor = '';
+    }
+
+    // Sync BIG Selected Fighter Showcase (#sel-hero-stage)
+    const shsP1 = document.getElementById('shs-p1');
+    const shsP2 = document.getElementById('shs-p2');
+    if (shsP1 && shsP2) {
+      const p1Sp = document.getElementById('shs-p1-sprite');
+      const p2Sp = document.getElementById('shs-p2-sprite');
+      const p1Bg = document.getElementById('shs-p1-bg');
+      const p2Bg = document.getElementById('shs-p2-bg');
+      const p1New = assetUrl(`assets/s_${p1.id}.png`);
+      const p2New = assetUrl(`assets/s_${p2.id}.png`);
+      if (p1Sp && p1Sp.getAttribute('data-fid') !== p1.id) {
+        p1Sp.setAttribute('data-fid', p1.id);
+        p1Sp.src = p1New;
+        p1Sp.classList.remove('shs-pop'); void p1Sp.offsetWidth; p1Sp.classList.add('shs-pop');
+      }
+      if (p2Sp && p2Sp.getAttribute('data-fid') !== p2.id) {
+        p2Sp.setAttribute('data-fid', p2.id);
+        p2Sp.src = p2New;
+        p2Sp.classList.toggle('shs-flip', p2.id !== 'jose_almacen');
+        p2Sp.classList.remove('shs-pop'); void p2Sp.offsetWidth; p2Sp.classList.add('shs-pop');
+      }
+      if (p1Bg) p1Bg.style.backgroundImage = `url("${assetUrl(p1.portrait)}")`;
+      if (p2Bg) p2Bg.style.backgroundImage = `url("${assetUrl(p2.portrait)}")`;
+      document.getElementById('shs-p1-name').textContent = p1.name;
+      document.getElementById('shs-p1-role').textContent = p1.role;
+      document.getElementById('shs-p2-tag').textContent = isCampaign ? 'RIVAL EXCLUSIVO' : isStory ? 'JEFA FINAL' : p2Label;
+      document.getElementById('shs-p2-name').textContent = p2.name;
+      document.getElementById('shs-p2-role').textContent = p2.role;
+      shsP1.classList.toggle('is-active', state.selectTurn === 1);
+      shsP2.classList.toggle('is-active', !isStory && !isCampaign && state.selectTurn === 2);
+      shsP1.onclick = () => { state.selectTurn = 1; audio.sfxSelect(); renderSelectUI(); };
+      shsP2.onclick = isCampaign || isStory ? null : () => { state.selectTurn = 2; audio.sfxSelect(); renderSelectUI(); };
+      shsP2.style.cursor = isCampaign || isStory ? 'default' : 'pointer';
     }
 
     // Sync slot toggle pills
