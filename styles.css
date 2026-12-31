@@ -1618,32 +1618,30 @@ kbd {
     border: none;
     border-radius: 0;
   }
-  /* Full-height combat arena above compact bottom MARTINI BOY deck! */
+  /* Classic compact wide combat arena (IMG_4926) with comfy thumb deck below! */
   #app.touch-visible #topbar {
-    display: none;
+    display: flex;
   }
   #app.touch-visible .pause-float-btn {
-    display: flex;
-    top: calc(66px + env(safe-area-inset-top));
-    left: 8px;
+    display: none;
   }
   #app.touch-visible #stage-frame,
   #app.touch-visible.is-fullscreen #stage-frame {
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 0 0 auto;
     width: 100%;
     max-width: none;
-    max-height: none;
-    aspect-ratio: auto;
+    aspect-ratio: 6 / 5;
+    max-height: 54dvh;
     border: none;
-    border-bottom: 2px solid var(--gold);
+    border-bottom: 1px solid rgba(255, 190, 46, 0.4);
     border-radius: 0;
   }
   #game-canvas {
     width: 100%;
     height: 100%;
     display: block;
-    object-fit: fill;
+    object-fit: cover;
+    object-position: center bottom;
   }
   /* Crisp full-screen Title & Select spacing in portrait */
   #screen-title .title-content {
@@ -1860,24 +1858,24 @@ kbd {
   .vic-body { flex-direction: column; text-align: center; }
   .deck-center { display: none; }
   .touch-layer {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     border-radius: 0;
     border: none;
-    border-top: 2px solid var(--gold);
-    padding: 8px max(10px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-    align-items: flex-end;
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.78), inset 0 2px 0 rgba(255, 255, 255, 0.14);
+    border-top: 1px solid rgba(255, 190, 46, 0.35);
+    padding: 16px max(12px, env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    align-items: center;
+    box-shadow: none;
   }
   .dpad {
-    grid-template-columns: repeat(3, clamp(42px, 11.8vw, 50px));
-    grid-template-rows: repeat(3, clamp(42px, 11.8vw, 50px));
+    grid-template-columns: repeat(3, clamp(46px, 13vw, 56px));
+    grid-template-rows: repeat(3, clamp(46px, 13vw, 56px));
   }
   .action-pad {
     grid-template-columns: repeat(3, clamp(52px, 15vw, 66px));
-    gap: 6px 7px;
+    gap: 10px 7px;
   }
-  .t-act { height: clamp(46px, 12.6vw, 54px); font-size: 13px; }
-  .t-super { height: clamp(40px, 10.8vw, 46px); font-size: 12px; }
+  .t-act { height: clamp(50px, 14vw, 62px); font-size: 13px; }
+  .t-super { height: clamp(46px, 12.5vw, 54px); font-size: 12px; }
 }
 
 @media (max-height: 520px) and (orientation: landscape) {

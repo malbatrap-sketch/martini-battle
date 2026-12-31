@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=35';
+  const ASSET_VER = '?v=36';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -4689,11 +4689,13 @@
       const pEnv = progress < 0.5 ? (progress - 0.42) / 0.08 : progress > 0.82 ? (0.9 - progress) / 0.08 : 1;
       const pImg = images['p_' + owner.def.id];
       if (pImg && pImg.complete && pImg.naturalWidth > 0) {
-        const size = isPort ? 228 : 246;
+        const narrowCover = !isPort && window.innerWidth <= 720 && window.innerHeight > window.innerWidth;
+        const edgePad = narrowCover ? 226 : 22;
+        const size = isPort ? 228 : narrowCover ? 202 : 246;
         const onRight = owner.side === 0;
-        const slideOffset = (1 - pEnv) * 260;
-        const px = onRight ? cW - size - 22 + slideOffset : 22 - slideOffset;
-        const py = barH + (isPort ? 22 : 24);
+        const slideOffset = (1 - pEnv) * (narrowCover ? 160 : 260);
+        const px = onRight ? cW - size - edgePad + slideOffset : edgePad - slideOffset;
+        const py = barH + (isPort ? 22 : narrowCover ? 20 : 24);
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, pEnv));
         // Diagonal glow backing
@@ -4731,7 +4733,7 @@
     ctx.scale(tScale, tScale);
     ctx.transform(1, 0, -0.14, 1, 0, 0);
 
-    const fontSize = isPort ? 44 : 62;
+    const fontSize = isPort ? 44 : (!isPort && window.innerWidth <= 720 && window.innerHeight > window.innerWidth) ? 46 : 62;
     ctx.font = `italic 900 ${fontSize}px Impact, "Arial Black", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
