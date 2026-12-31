@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=57';
+  const ASSET_VER = '?v=58';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -816,6 +816,7 @@
   loadImg('stage_fachada', 'assets/stage_fachada.jpg');
   loadImg('stage_fachada_port', 'assets/stage_fachada_port.jpg');
   ['enrico', 'jose', 'jose_almacen', 'matt', 'davide', 'blas'].forEach((id) => loadImg('cine_' + id, `assets/cine_${id}_ecu.jpg`));
+  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose', 'andrea'].forEach((id) => loadImg('cine_shy_' + id, `assets/cine_${id}_shy.jpg`));
   loadImg('p_jose_almacen', 'assets/p_jose_almacen.jpg');
   FIGHTERS.forEach((f) => {
     loadImg('p_' + f.id, f.portrait);
@@ -2299,8 +2300,8 @@
     ctx.restore();
   }
 
-  function drawFullScreenCinemaCloseup(ctx, fighterId, cW, cH, isPort, lineT, t, isShouting) {
-    const im = images['cine_' + fighterId];
+  function drawFullScreenCinemaCloseup(ctx, fighterId, cW, cH, isPort, lineT, t, isShouting, prefix = 'cine_') {
+    const im = images[prefix + fighterId];
     if (!im || !im.complete || im.naturalWidth <= 0) return false;
     const zoom = 1.0 + Math.min(0.055, lineT * 0.018);
     const breathY = Math.sin(t * 2.1) * 3;
@@ -2554,13 +2555,16 @@
         if (speaker && speaker.id === 'jose_almacen') {
           drewCine = drawFullScreenCinemaCloseup(cutCtx, 'jose_almacen', cW, cH, isPort, cutState.lineT, t, shouting);
         } else if (speaker) {
-          // ALWAYS keep protagonist INSIDE the real human-scale almacén (never jump outside to El Muro!)
-          cutCtx.save();
-          cutCtx.filter = 'blur(4px) brightness(0.84)';
-          drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0.08, false);
-          cutCtx.filter = 'none';
-          cutCtx.restore();
-          drewCine = drawFullScreenSpriteCloseup(cutCtx, speaker.id, cW, cH, isPort, cutState.lineT, t, shouting);
+          // Show protagonist's dedicated embarrassed non-fighting pose inside the 100% anime almacén!
+          drewCine = drawFullScreenCinemaCloseup(cutCtx, speaker.id, cW, cH, isPort, cutState.lineT, t, shouting, 'cine_shy_');
+          if (!drewCine) {
+            cutCtx.save();
+            cutCtx.filter = 'blur(4px) brightness(0.84)';
+            drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0.08, false);
+            cutCtx.filter = 'none';
+            cutCtx.restore();
+            drewCine = drawFullScreenSpriteCloseup(cutCtx, speaker.id, cW, cH, isPort, cutState.lineT, t, shouting);
+          }
         }
       } else {
         drewCine = speaker && drawFullScreenCinemaCloseup(cutCtx, speaker.id, cW, cH, isPort, cutState.lineT, t, shouting);
