@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=49';
+  const ASSET_VER = '?v=50';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -1539,6 +1539,7 @@
 
   function getActiveCutRival() {
     if (!cutState) return null;
+    if (cutState.phase === 'jose_talk' || cutState.phase === 'jose_exit') return cutState.jose || null;
     if (cutState.phase === 'davide_talk' || cutState.phase === 'davide_apology' || cutState.phase === 'davide_enter' || cutState.phase === 'davide_exit') return cutState.davide;
     if (cutState.phase === 'blas_talk' || cutState.phase === 'blas_enter') return cutState.blas;
     return cutState.enemy || null;
@@ -1558,11 +1559,28 @@
     const p = cutState.phase;
     const i = cutState.idx;
     const lt = cutState.lineT || 0;
+    if (p === 'jose_exit') return 'wide_exit_hero';
     if (p === 'matt_exit') return 'wide_exit';
     if (p === 'davide_enter') return 'detail_bell';
     if (p === 'davide_exit') return 'wide_exit';
     if (p === 'blas_enter') return 'wide_enter';
     if (p === 'ignition') return 'clash';
+
+    if (p === 'jose_talk') {
+      const solo = cutState.hero?.id === 'jose';
+      if (solo) {
+        if (i === 0) return 'wide_establish';
+        if (i === 1) return 'ecu_left';
+        if (i === 2) return 'detail_almacen_sparks';
+        return 'wide_establish';
+      }
+      if (i === 0) return 'wide_establish';
+      if (i === 1) return 'ecu_right';
+      if (i === 2) return 'ecu_left';
+      if (i === 3) return lt < 1.35 ? 'detail_almacen_sparks' : 'two_shot_tension';
+      if (i === 4) return 'ecu_right';
+      return 'ecu_left';
+    }
 
     if (p === 'talk') {
       // Cap. 1 — Matt Correa
@@ -1670,7 +1688,7 @@
     const textEl = document.getElementById('cut-text');
     textEl.textContent = '';
 
-    const speakerId = line.side === 'right' ? (getActiveCutRival()?.id || 'matt') : (cutState.hero?.id || 'enrico');
+    const speakerId = line.side === 'right' ? (getActiveCutRival()?.id || 'jose') : (cutState.hero?.id || 'enrico');
     let pipTick = 0;
 
     cutState.typeTimer = setInterval(() => {
@@ -1713,7 +1731,7 @@
 
   function advanceCutscene() {
     if (!cutState) return;
-    if (cutState.phase === 'ignition') return finishCutscene();
+    if (cutState.phase === 'ignition' || cutState.phase === 'jose_exit') return finishCutscene();
     hideCutTitleCard();
 
     if (cutState.phase === 'matt_exit' || cutState.phase === 'davide_enter') {
@@ -1756,6 +1774,11 @@
       cutState.bellPlayed = false;
       document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
       audio.sfxSelect();
+    } else if (cutState.phase === 'jose_talk') {
+      cutState.phase = 'jose_exit';
+      cutState.exitT = 0;
+      document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
+      audio.sfxSelect();
     } else if (cutState.phase === 'davide_apology') {
       cutState.phase = 'davide_exit';
       cutState.exitT = 0;
@@ -1783,6 +1806,7 @@
       mode,
       hero,
       enemy: null,
+      jose: null,
       davide: null,
       blas: null,
       lines: [],
@@ -1817,6 +1841,37 @@
         a: 0.22 + Math.random() * 0.55,
       })),
     };
+  }
+
+  function startJoseAlmacenCutscene(hero, onDone) {
+    audio.ensure();
+    hideMangaClash();
+    const joseDef = FIGHTERS.find((f) => f.id === 'jose') || FIGHTERS[0];
+    const isJose = hero.id === 'jose';
+    document.getElementById('cut-chapter').textContent = 'PRÓLOGO · JOSÉ · ALMACÉN';
+    const lines = isJose
+      ? [
+          { side: 'narrator', speaker: 'LLEGADA A MARTINI BAR', text: 'Acabas de llegar a Martini Bar Puerto Banús. Antes de abrir terraza, toca repasar cajas y botellas en el almacén.' },
+          { side: 'left', speaker: 'JOSÉ', text: '«Todo cuadrao en el almacén… botellas, cajas y puro tripeo listo para esta noche.»' },
+          { side: 'left', speaker: 'JOSÉ', fx: 'shake', text: '«¿Eh? ¿Qué son esos chispazos que bajan desde el Muro Martini? ¡Matt se ha puesto hecho una furia!»' },
+          { side: 'left', speaker: 'JOSÉ', fx: 'flash', text: '«Menos cuento… subo ya mismo con El Caballo Blanco preparado.»' },
+        ]
+      : [
+          { side: 'narrator', speaker: 'LLEGADA A MARTINI BAR', text: 'Acabas de llegar a Martini Bar Puerto Banús. Antes de salir a la terraza, entras por el almacén…' },
+          { side: 'right', speaker: 'JOSÉ', text: `«¡Ey, ${hero.name}! ¡Qué tripeo llevas, hermano! Pasa pal almacén que hoy la noche viene cargada.»` },
+          { side: 'left', speaker: hero.name, text: '«Buenas, José. ¿Cómo va el género? Hoy toca abrir terraza a lo grande.»' },
+          { side: 'right', speaker: 'JOSÉ', fx: 'shake', text: '«Aquí todo bajo control con las cajas… menos arriba en el muro, que se oyen chispazos en la mesa del DJ.»' },
+          { side: 'right', speaker: 'JOSÉ', fx: 'flash', text: '«¡Sube antes de que Matt se suba por las paredes! Si hace falta, le metes un buen tripeo… ¡y guarda sitio para El Caballo Blanco!»' },
+          { side: 'left', speaker: hero.name, text: '«Voy para el Muro Martini. ¡Luego nos vemos en el almacén!»' },
+        ];
+    cutState = Object.assign(makeCutStateBase('jose_almacen', hero, onDone), {
+      jose: joseDef,
+      lines,
+      phase: 'jose_talk',
+    });
+    setScreen('cutscene');
+    renderCutLine();
+    showCutTitleCard('PRÓLOGO', 'EL ALMACÉN DE MARTINI');
   }
 
   function startMattCutscene(hero, enemy, onDone) {
@@ -2079,6 +2134,283 @@
     ctx.restore();
   }
 
+  function drawAnimeAlmacenBackdrop(ctx, cW, cH, isPort, t, dimAmt = 0, sparksOn = false) {
+    const floorY = isPort ? cH * 0.665 : H * 0.77;
+    const ink = '#140c0a';
+    ctx.save();
+
+    // 1. Warm espresso back-of-house plaster/concrete wall
+    const wallG = ctx.createLinearGradient(0, 0, 0, floorY);
+    wallG.addColorStop(0, '#1c1210');
+    wallG.addColorStop(0.32, '#34211b');
+    wallG.addColorStop(1, '#4a2e23');
+    ctx.fillStyle = wallG;
+    ctx.fillRect(0, 0, cW, floorY);
+
+    // Subtle brickwork accent band along upper-mid wall
+    const brickTop = floorY * 0.14;
+    const brickH = isPort ? 22 : 18;
+    const brickW = isPort ? 56 : 52;
+    ctx.fillStyle = 'rgba(20, 10, 8, 0.24)';
+    for (let row = 0; row < 16; row++) {
+      const y = brickTop + row * brickH;
+      if (y > floorY - 10) break;
+      const off = (row % 2) * (brickW * 0.5);
+      for (let x = -brickW; x < cW + brickW; x += brickW) {
+        if ((row + Math.floor(x / brickW)) % 3 === 0) {
+          ctx.fillRect(x + off, y, brickW - 4, brickH - 3);
+        }
+      }
+    }
+
+    // 2. Ceiling steel beams & pipes
+    ctx.fillStyle = '#1b1416';
+    ctx.fillRect(0, 0, cW, floorY * 0.085);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, floorY * 0.085); ctx.lineTo(cW, floorY * 0.085); ctx.stroke();
+    // Copper/steel conduit pipe
+    ctx.fillStyle = '#735340';
+    ctx.fillRect(0, floorY * 0.11, cW, isPort ? 10 : 8);
+    ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
+    ctx.strokeRect(0, floorY * 0.11, cW, isPort ? 10 : 8);
+
+    // 3. Tall industrial liquor shelving racks (left & center)
+    const rackX0 = isPort ? cW * 0.03 : cW * 0.04;
+    const rackW = isPort ? cW * 0.69 : cW * 0.66;
+    const rackTop = floorY * 0.21;
+    const rackH = floorY - rackTop;
+    const shelves = 4;
+    const bayCount = isPort ? 2 : 3;
+    const bayW = rackW / bayCount;
+
+    // Shelf backboard shadow
+    ctx.fillStyle = '#1e1210';
+    ctx.fillRect(rackX0, rackTop, rackW, rackH);
+
+    // Draw inked spirits bottles on every shelf deterministically
+    const botColors = ['#d97706', '#15803d', '#991b1b', '#f59e0b', '#0f766e', '#7c2d12', '#fef08a', '#b91c1c', '#166534'];
+    const botHl = ['rgba(255,247,214,0.6)', 'rgba(187,247,208,0.55)', 'rgba(254,202,202,0.55)', 'rgba(254,240,138,0.6)'];
+    for (let s = 0; s < shelves; s++) {
+      const sy = rackTop + ((s + 1) / shelves) * rackH - (isPort ? 14 : 10);
+      const maxBh = (rackH / shelves) * 0.68;
+      // Row of bottles
+      for (let b = 0; b < (isPort ? 14 : 24); b++) {
+        const bx = rackX0 + 18 + b * ((rackW - 36) / (isPort ? 14 : 24));
+        const seed = (s * 31 + b * 17) % 19;
+        if (seed === 4 || seed === 13) continue; // natural shelf gaps!
+        const bw = isPort ? 18 + (seed % 5) * 2.2 : 17 + (seed % 5) * 2;
+        const bh = maxBh * (0.64 + (seed % 4) * 0.09);
+        const col = botColors[(s * 7 + b * 3) % botColors.length];
+        // Bottle body
+        ctx.fillStyle = col;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.roundRect(bx - bw * 0.5, sy - bh * 0.72, bw, bh * 0.72, 4);
+        ctx.fill(); ctx.stroke();
+        // Bottle neck & gold foil cap
+        const nw = bw * 0.38;
+        ctx.beginPath();
+        ctx.roundRect(bx - nw * 0.5, sy - bh, nw, bh * 0.34, 2);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = seed % 2 === 0 ? '#facc15' : '#e5e7eb';
+        ctx.fillRect(bx - nw * 0.5, sy - bh, nw, Math.max(6, bh * 0.11));
+        // Cream vintage label
+        ctx.fillStyle = seed % 3 === 0 ? '#fef3c7' : '#f8fafc';
+        ctx.fillRect(bx - bw * 0.38, sy - bh * 0.46, bw * 0.76, bh * 0.22);
+        ctx.fillStyle = '#991b1b';
+        ctx.fillRect(bx - bw * 0.24, sy - bh * 0.39, bw * 0.48, Math.max(3, bh * 0.06));
+        // Glass specular streak
+        ctx.fillStyle = botHl[(s + b) % botHl.length];
+        ctx.fillRect(bx - bw * 0.34, sy - bh * 0.66, 3.2, bh * 0.48);
+      }
+      // Wooden shelf plank
+      ctx.fillStyle = '#8b5a34';
+      ctx.strokeStyle = ink; ctx.lineWidth = 3;
+      ctx.fillRect(rackX0 - 4, sy, rackW + 8, isPort ? 14 : 11);
+      ctx.strokeRect(rackX0 - 4, sy, rackW + 8, isPort ? 14 : 11);
+    }
+    // Dark steel vertical rack uprights
+    for (let i = 0; i <= bayCount; i++) {
+      const ux = rackX0 + i * bayW;
+      ctx.fillStyle = '#2d2629';
+      ctx.strokeStyle = ink; ctx.lineWidth = 3;
+      ctx.fillRect(ux - 6, rackTop - 8, 12, rackH + 8);
+      ctx.strokeRect(ux - 6, rackTop - 8, 12, rackH + 8);
+    }
+    // Top metal beam of rack
+    ctx.fillStyle = '#2d2629';
+    ctx.fillRect(rackX0 - 6, rackTop - 12, rackW + 12, 12);
+    ctx.strokeRect(rackX0 - 6, rackTop - 12, rackW + 12, 12);
+
+    // 4. Right-side ajar terrace doorway letting bright Puerto Banús daylight spill in!
+    const doorX = isPort ? cW * 0.77 : cW * 0.76;
+    const doorW = isPort ? cW * 0.19 : cW * 0.17;
+    const doorTop = floorY * 0.22;
+    const doorH = floorY - doorTop;
+    // Bright Mediterranean daylight slit
+    const sunG = ctx.createLinearGradient(doorX, doorTop, doorX + doorW, floorY);
+    sunG.addColorStop(0, '#7dd3fc');
+    sunG.addColorStop(0.45, '#fef08a');
+    sunG.addColorStop(1, '#fed7aa');
+    ctx.fillStyle = sunG;
+    ctx.fillRect(doorX, doorTop, doorW, doorH);
+    // Steel doorway frame
+    ctx.strokeStyle = ink; ctx.lineWidth = 5;
+    ctx.strokeRect(doorX, doorTop, doorW, doorH);
+    // Slightly swung heavy wooden/metal door leaf
+    ctx.fillStyle = '#3b251c';
+    ctx.beginPath();
+    ctx.moveTo(doorX + doorW, doorTop);
+    ctx.lineTo(doorX + doorW * 0.42, doorTop + 14);
+    ctx.lineTo(doorX + doorW * 0.42, floorY - 6);
+    ctx.lineTo(doorX + doorW, floorY);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Little push-handle bar on door
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(doorX + doorW * 0.48, floorY * 0.62, doorW * 0.44, 7);
+    ctx.strokeStyle = ink; ctx.lineWidth = 2;
+    ctx.strokeRect(doorX + doorW * 0.48, floorY * 0.62, doorW * 0.44, 7);
+
+    // Electric sparks cue peeking from the sunlit doorway (leading to Matt's DJ booth!)
+    if (sparksOn && Math.sin(t * 28) > -0.15) {
+      const sx = doorX + doorW * 0.2;
+      const sy = doorTop + doorH * 0.32 + Math.sin(t * 17) * 14;
+      ctx.save();
+      ctx.strokeStyle = Math.sin(t * 45) > 0 ? '#fef08a' : '#38bdf8';
+      ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + t * 10;
+        ctx.beginPath();
+        ctx.moveTo(sx + Math.cos(a) * 6, sy + Math.sin(a) * 6);
+        ctx.lineTo(sx + Math.cos(a) * (isPort ? 52 : 66), sy + Math.sin(a) * (isPort ? 52 : 66));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 5. Crisp terracotta + subtle cream/red trencadís stone floor plane (flat anchor for sprites!)
+    const flG = ctx.createLinearGradient(0, floorY, 0, cH);
+    flG.addColorStop(0, '#c8b8a6');
+    flG.addColorStop(0.18, '#b8a490');
+    flG.addColorStop(1, '#786255');
+    ctx.fillStyle = flG;
+    ctx.fillRect(0, floorY, cW, cH - floorY);
+    // Perspective grout lines
+    ctx.strokeStyle = 'rgba(30, 18, 14, 0.36)';
+    ctx.lineWidth = 2.2;
+    for (let i = -3; i <= 9; i++) {
+      const tx = (i / 6) * cW;
+      ctx.beginPath();
+      ctx.moveTo(cW * 0.5 + (tx - cW * 0.5) * 0.65, floorY);
+      ctx.lineTo(tx, cH);
+      ctx.stroke();
+    }
+    for (let r = 0; r < 6; r++) {
+      const ry = floorY + Math.pow(r / 5, 1.35) * (cH - floorY);
+      ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(cW, ry); ctx.stroke();
+    }
+    // Subtle dark crimson & charcoal trencadís mosaic chips across the storage floor
+    for (let m = 0; m < 44; m++) {
+      const mx = ((m * 197 + 41) % (cW - 40)) + 20;
+      const my = floorY + 12 + ((m * 131 + 19) % Math.max(40, cH - floorY - 24));
+      const ms = 7 + (m % 5) * 3;
+      ctx.fillStyle = m % 3 === 0 ? 'rgba(136, 19, 55, 0.42)' : m % 3 === 1 ? 'rgba(30, 22, 20, 0.32)' : 'rgba(255, 248, 230, 0.30)';
+      ctx.beginPath();
+      ctx.moveTo(mx, my);
+      ctx.lineTo(mx + ms * 1.4, my - ms * 0.3);
+      ctx.lineTo(mx + ms * 1.1, my + ms * 0.8);
+      ctx.lineTo(mx - ms * 0.3, my + ms * 0.6);
+      ctx.closePath(); ctx.fill();
+    }
+    // Diagonal golden sunlight pool spilled onto floor from ajar terrace door
+    const pool = ctx.createLinearGradient(doorX, floorY, doorX - cW * 0.28, cH);
+    pool.addColorStop(0, 'rgba(254, 240, 138, 0.38)');
+    pool.addColorStop(0.55, 'rgba(254, 215, 170, 0.14)');
+    pool.addColorStop(1, 'rgba(254, 215, 170, 0)');
+    ctx.fillStyle = pool;
+    ctx.beginPath();
+    ctx.moveTo(doorX, floorY);
+    ctx.lineTo(doorX + doorW * 0.42, floorY);
+    ctx.lineTo(doorX + doorW * 0.25, cH);
+    ctx.lineTo(doorX - cW * 0.32, cH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Baseboard shadow trim where wall meets floor
+    ctx.strokeStyle = ink; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(cW, floorY); ctx.stroke();
+
+    // 6. Grounded props flush on floorY: stacked wooden crates & stainless kegs!
+    const drawCrate = (x, y, w, h, label) => {
+      ctx.fillStyle = '#a16236'; ctx.strokeStyle = ink; ctx.lineWidth = 3;
+      ctx.fillRect(x, y - h, w, h); ctx.strokeRect(x, y - h, w, h);
+      ctx.fillStyle = '#854d27';
+      ctx.fillRect(x + 4, y - h * 0.65, w - 8, 5);
+      ctx.fillRect(x + 4, y - h * 0.32, w - 8, 5);
+      if (label) {
+        ctx.fillStyle = '#991b1b';
+        ctx.fillRect(x + w * 0.18, y - h * 0.62, w * 0.64, h * 0.24);
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = `900 ${Math.max(10, Math.round(h * 0.16))}px Impact, sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, x + w * 0.5, y - h * 0.50);
+      }
+    };
+    const drawKeg = (x, y, w, h) => {
+      const kg = ctx.createLinearGradient(x, 0, x + w, 0);
+      kg.addColorStop(0, '#64748b'); kg.addColorStop(0.35, '#e2e8f0'); kg.addColorStop(1, '#475569');
+      ctx.fillStyle = kg; ctx.strokeStyle = ink; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(x, y - h, w, h, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x, y - h * 0.72, w, 6);
+      ctx.fillRect(x, y - h * 0.28, w, 6);
+    };
+    drawCrate(isPort ? 6 : 24, floorY + 2, isPort ? 76 : 108, isPort ? 58 : 72, 'MARTINI');
+    drawCrate(isPort ? 14 : 38, floorY - (isPort ? 56 : 70), isPort ? 64 : 88, isPort ? 46 : 56, 'BAR');
+    drawKeg(isPort ? cW * 0.66 : cW * 0.66, floorY + 2, isPort ? 40 : 52, isPort ? 70 : 84);
+    drawKeg(isPort ? cW * 0.715 : cW * 0.705, floorY + 2, isPort ? 38 : 50, isPort ? 64 : 78);
+
+    // 7. Hanging warm industrial pendant lamps & glowing amber cones
+    const lamps = isPort ? [cW * 0.24, cW * 0.58] : [cW * 0.22, cW * 0.48, cW * 0.70];
+    lamps.forEach((lx, idx) => {
+      const sway = Math.sin(t * 1.1 + idx * 1.7) * 3;
+      const ly = floorY * (isPort ? 0.19 : 0.22);
+      // Warm light cone
+      const cone = ctx.createRadialGradient(lx + sway, ly + 12, 8, lx + sway, floorY * 0.75, isPort ? 260 : 320);
+      cone.addColorStop(0, 'rgba(253, 224, 71, 0.32)');
+      cone.addColorStop(0.45, 'rgba(251, 191, 36, 0.10)');
+      cone.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(lx + sway - 24, ly + 10);
+      ctx.lineTo(lx + sway + 24, ly + 10);
+      ctx.lineTo(lx + sway + (isPort ? 230 : 280), floorY + 110);
+      ctx.lineTo(lx + sway - (isPort ? 230 : 280), floorY + 110);
+      ctx.closePath();
+      ctx.fill();
+      // Cord
+      ctx.strokeStyle = ink; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + sway, ly); ctx.stroke();
+      // Dome shade
+      ctx.fillStyle = '#1f1c20'; ctx.strokeStyle = ink; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(lx + sway, ly + 12, isPort ? 26 : 24, Math.PI, 0, false);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Filament bulb glow
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath(); ctx.arc(lx + sway, ly + 14, 7, 0, Math.PI * 2); ctx.fill();
+    });
+
+    if (dimAmt > 0) {
+      ctx.fillStyle = `rgba(6, 4, 14, ${dimAmt})`;
+      ctx.fillRect(0, 0, cW, cH);
+    }
+    ctx.restore();
+  }
+
   function drawAnimeBackdrop(ctx, stageKey, cW, cH, isPort, zoom, panX, panY, dimAmt = 0) {
     const pIm = isPort ? images[stageKey + '_port'] : null;
     const hIm = images[stageKey];
@@ -2200,6 +2532,29 @@
     return true;
   }
 
+  function drawFullScreenSpriteCloseup(ctx, fighterId, cW, cH, isPort, lineT, t, isShouting) {
+    const im = window.PixelSprites?.getSpriteImg?.(fighterId);
+    if (!im || !im.complete || im.naturalWidth <= 0) return false;
+    const zoom = 1.0 + Math.min(0.05, lineT * 0.016);
+    const breathY = Math.sin(t * 2.2) * 3.5;
+    const spH = (isPort ? cH * 0.88 : cH * 1.18) * zoom;
+    const spW = spH * (im.naturalWidth / im.naturalHeight);
+    ctx.save();
+    // Subtle warm backlit rim halo behind speaker
+    const cx = cW * 0.5;
+    const cy = isPort ? cH * 0.44 : cH * 0.48;
+    const halo = ctx.createRadialGradient(cx, cy, 24, cx, cy, Math.max(cW, cH) * 0.46);
+    halo.addColorStop(0, 'rgba(253, 224, 71, 0.28)');
+    halo.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, cW, cH);
+    // Waist-up heroic anime framing straight inside the live scene (NO viñetas, NO borders!)
+    ctx.drawImage(im, cx - spW * 0.5, (isPort ? cH * 0.16 : cH * 0.08) + breathY, spW, spH);
+    if (isShouting) drawAnimeSpeedLines(ctx, cW, cH, t, 0.35, '#fff7d6');
+    ctx.restore();
+    return true;
+  }
+
   function updateAndRenderCutscene(dt) {
     if (!cutState || !cutCtx || !cutCanvas) return;
     cutState.t += dt;
@@ -2225,7 +2580,10 @@
     }
 
     // Transition exit/enter states
-    if (cutState.phase === 'matt_exit') {
+    if (cutState.phase === 'jose_exit') {
+      cutState.exitT = Math.min(1, cutState.exitT + dt / 1.15);
+      if (cutState.exitT >= 1) { finishCutscene(); return; }
+    } else if (cutState.phase === 'matt_exit') {
       cutState.exitT = Math.min(1, cutState.exitT + dt / 1.45);
       if (cutState.exitT > 0.52 && !cutState.bellPlayed) {
         cutState.bellPlayed = true;
@@ -2293,7 +2651,8 @@
 
     const rv = getActiveCutRival() || cutState.enemy;
     const rvId = rv?.id || 'matt';
-    const stageKey = rvId === 'davide' ? 'stage_mar' : 'stage_muro';
+    const isAlmacen = cutState.mode === 'jose_almacen';
+    const stageKey = isAlmacen ? 'stage_almacen' : (rvId === 'davide' ? 'stage_mar' : 'stage_muro');
     const shot = getAnimeShotForState();
     if (shot !== cutState.lastShot) {
       cutState.lastShot = shot;
@@ -2306,7 +2665,19 @@
     cutCtx.save();
     cutCtx.translate(shkX, shkY);
 
-    if (shot === 'detail_booth') {
+    if (shot === 'detail_almacen_sparks') {
+      // Dramatic doorway insert: electric sparks jumping outside the ajar door to El Muro Martini!
+      drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0.12, true);
+      drawAnimeSpeedLines(cutCtx, cW, cH, t, 0.34, '#fde047');
+      cutCtx.save();
+      cutCtx.translate(cW * (isPort ? 0.66 : 0.72), cH * 0.36);
+      cutCtx.rotate(-0.08 + Math.sin(t * 24) * 0.03);
+      cutCtx.font = `italic 900 ${isPort ? 62 : 78}px Impact, "Arial Black", sans-serif`;
+      cutCtx.textAlign = 'center'; cutCtx.textBaseline = 'middle';
+      cutCtx.lineWidth = 12; cutCtx.strokeStyle = '#09060f'; cutCtx.strokeText('¡ZZZAP!', 0, 0);
+      cutCtx.fillStyle = '#fde047'; cutCtx.fillText('¡ZZZAP!', 0, 0);
+      cutCtx.restore();
+    } else if (shot === 'detail_booth') {
       // Firmly grounded flat close-up on the white DG DJ booth sitting STILL on El Muro Martini's floor!
       drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, 0.22);
       const bFloorY = isPort ? cH * 0.665 : H * 0.86;
@@ -2371,18 +2742,29 @@
       const isLeft = shot === 'ecu_left' || shot === 'ots_left';
       const speaker = isLeft ? cutState.hero : rv;
       const shouting = !!(cutState.speedFlash > 0);
-      const drewCine = speaker && drawFullScreenCinemaCloseup(cutCtx, speaker.id, cW, cH, isPort, cutState.lineT, t, shouting);
+      let drewCine = false;
+      if (isAlmacen) {
+        drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0.26, false);
+        if (speaker && speaker.id === 'enrico') {
+          drewCine = drawFullScreenCinemaCloseup(cutCtx, 'enrico', cW, cH, isPort, cutState.lineT, t, shouting);
+        } else if (speaker) {
+          drewCine = drawFullScreenSpriteCloseup(cutCtx, speaker.id, cW, cH, isPort, cutState.lineT, t, shouting);
+        }
+      } else {
+        drewCine = speaker && drawFullScreenCinemaCloseup(cutCtx, speaker.id, cW, cH, isPort, cutState.lineT, t, shouting);
+      }
       if (!drewCine) {
-        // Fallback for coworkers without a dedicated 9:16 close-up yet: stand cleanly on terrace floor talking!
+        // Fallback for coworkers without a dedicated 9:16 close-up yet: stand cleanly on floor talking!
         const duskDim = rvId === 'matt' ? 0.14 : 0;
-        drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
-        const floorY = isPort ? cH * 0.665 : H * 0.86;
+        if (isAlmacen) drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0, false);
+        else drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
+        const floorY = isPort ? cH * 0.665 : (isAlmacen ? H * 0.77 : H * 0.86);
         const spH = isPort ? 268 : 288;
         const heroX = rvId === 'matt' ? (isPort ? cW * 0.20 : W * 0.24) : (isPort ? cW * 0.24 : W * 0.30);
         const rvX = rvId === 'matt' ? (isPort ? cW * 0.50 : W * 0.51) : (isPort ? cW * 0.68 : W * 0.64);
         const breathe = 1 + Math.sin(t * 2.4) * 0.012;
-        if (rvId === 'matt') drawAnimeBooth(cutCtx, isPort ? cW * 0.82 : W * 0.81, floorY, isPort ? 188 : 246, t, false);
-        drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, true, 0, 0, breathe);
+        if (!isAlmacen && rvId === 'matt') drawAnimeBooth(cutCtx, isPort ? cW * 0.82 : W * 0.81, floorY, isPort ? 188 : 246, t, false);
+        if (rv && !(isAlmacen && cutState.hero.id === 'jose')) drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, true, 0, 0, breathe);
         drawSpriteFull(cutCtx, cutState.hero.id, heroX, floorY, spH, false, 0, 0, breathe);
       }
       if (!isLeft && rvId === 'matt' && (cutState.idx === 1 || cutState.idx === 3) && drewCine) {
@@ -2390,30 +2772,44 @@
       }
     } else {
       // WIDE ESTABLISHING / TWO-SHOT TENSION / CALM / TRANSITIONS
-      // Stationary locked backdrop so characters & DJ booth stay FIRMLY PLANTED in the exact same spot!
+      // Stationary locked backdrop so characters & props stay FIRMLY PLANTED in the exact same spot!
       const duskDim = rvId === 'matt' ? 0.14 : (shot === 'two_shot_tension' ? 0.12 : 0);
-      drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
+      if (isAlmacen) drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, duskDim, shot === 'two_shot_tension' || shot === 'wide_exit_hero');
+      else drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
 
-      // Anchor soles & booth base squarely on the real trencadís floor plane!
-      const floorY = isPort ? cH * 0.665 : H * 0.86;
-      const spH = isPort ? 268 : 288;
-      const heroX = rvId === 'matt'
+      // Anchor soles & booth base squarely on the real floor plane!
+      const floorY = isPort ? cH * 0.665 : (isAlmacen ? H * 0.77 : H * 0.86);
+      const spH = isPort ? 268 : (isAlmacen ? 268 : 288);
+      const isSoloJose = isAlmacen && cutState.hero.id === 'jose';
+      const baseHeroX = isSoloJose
+        ? (isPort ? cW * 0.44 : W * 0.45)
+        : isAlmacen
+        ? (isPort ? cW * 0.27 : W * 0.28)
+        : rvId === 'matt'
         ? (isPort ? cW * 0.20 : W * 0.24)
         : (isPort ? cW * 0.24 : W * 0.30);
+      const heroX = shot === 'wide_exit_hero'
+        ? baseHeroX + cutState.exitT * (isPort ? cW * 0.56 : W * 0.46)
+        : baseHeroX;
       const rvX = shot === 'wide_exit'
         ? (isPort ? cW * 0.52 + cutState.exitT * cW * 0.6 : W * 0.52 + cutState.exitT * 520)
+        : isAlmacen
+        ? (isPort ? cW * 0.56 : W * 0.54)
         : rvId === 'matt'
         ? (isPort ? cW * 0.50 : W * 0.51)
         : (isPort ? cW * 0.68 : W * 0.64);
       const breathe = 1 + Math.sin(t * 2.4) * 0.012;
       const walkBob = shot === 'wide_exit' ? Math.abs(Math.sin(t * 12)) * -10 : 0;
+      const heroBob = shot === 'wide_exit_hero' ? Math.abs(Math.sin(t * 12)) * -10 : 0;
 
       // Draw stationary white DG DJ booth cleanly to the RIGHT of Matt (zero overlap, same floorY!)
-      if (rvId === 'matt') {
+      if (!isAlmacen && rvId === 'matt') {
         drawAnimeBooth(cutCtx, isPort ? cW * 0.82 : W * 0.81, floorY, isPort ? 188 : 246, t, shot === 'two_shot_tension');
       }
-      drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, shot !== 'wide_exit', walkBob, 0, breathe);
-      drawSpriteFull(cutCtx, cutState.hero.id, heroX, floorY, spH, false, 0, shot === 'two_shot_tension' ? 0.025 : 0, breathe);
+      if (!isSoloJose) {
+        drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, shot !== 'wide_exit', walkBob, 0, breathe);
+      }
+      drawSpriteFull(cutCtx, cutState.hero.id, heroX, floorY, spH, false, heroBob, shot === 'two_shot_tension' ? 0.025 : 0, breathe);
 
       if (shot === 'two_shot_tension' && rvId === 'matt') {
         drawAnimeAngerVein(cutCtx, rvX - 38, floorY - spH - 12, 1.0, t);
@@ -2458,6 +2854,13 @@
     const hero = FIGHTERS[state.p1Idx];
     const enemy = CAMPAIGN_ENEMIES[state.campaignIdx] || CAMPAIGN_ENEMIES[0];
     if (enemy.id === 'matt') {
+      if (state.campaignIdx === 0 && !state._almacenDone) {
+        state._almacenDone = true;
+        startJoseAlmacenCutscene(hero, () => {
+          startMattCutscene(hero, enemy, onDone);
+        });
+        return;
+      }
       startMattCutscene(hero, enemy, onDone);
       return;
     }
@@ -2489,6 +2892,7 @@
   function startCampaignRun(resetIdx = true) {
     if (resetIdx) {
       state.campaignIdx = 0;
+      state._almacenDone = false;
       state.campaignStats = { wins: 0, totalHits: 0, totalDmg: 0, maxCombo: 0 };
     }
     const enemy = CAMPAIGN_ENEMIES[state.campaignIdx] || CAMPAIGN_ENEMIES[0];
@@ -6208,7 +6612,21 @@
   requestAnimationFrame(loop);
   try {
     const _esc = new URLSearchParams(window.location.search).get('escena');
-    if (_esc === 'davide' && CAMPAIGN_ENEMIES.length >= 2) {
+    if ((_esc === 'jose' || _esc === 'almacen') && CAMPAIGN_ENEMIES.length >= 1) {
+      state.mode = 'campaign';
+      state.campaignIdx = 0;
+      state._almacenDone = true;
+      state.stageIdx = CAMPAIGN_ENEMIES[0].stageIdx ?? 0;
+      state.cpuIdx = CAMPAIGN_ENEMIES[0].cpuLevel ?? 0;
+      if (els.lblCpu) els.lblCpu.textContent = CPU_LEVELS[state.cpuIdx];
+      applyStageBackdrops();
+      setTimeout(() => {
+        const hero = FIGHTERS[state.p1Idx];
+        startJoseAlmacenCutscene(hero, () => {
+          startMattCutscene(hero, CAMPAIGN_ENEMIES[0], showVsIntro);
+        });
+      }, 120);
+    } else if (_esc === 'davide' && CAMPAIGN_ENEMIES.length >= 2) {
       state.mode = 'campaign';
       state.campaignIdx = 0;
       state.stageIdx = 2;
