@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=26';
+  const ASSET_VER = '?v=27';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -1468,135 +1468,43 @@
     ctx.save();
     ctx.translate(x, floorY);
 
-    // Subtle ground shadow under DJ flight case
+    const bImg = window.PixelSprites?.djBoothImg;
+    const drawW = 248;
+    const drawH = bImg && bImg.naturalWidth > 0 ? drawW * (bImg.naturalHeight / bImg.naturalWidth) : 243;
+
+    // Ground contact shadow under white DG booth
     ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
     ctx.beginPath();
-    ctx.ellipse(0, 4, 138, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(-4, 4, drawW * 0.48, 17, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Main black/chrome DJ booth table
-    ctx.fillStyle = '#111827';
-    ctx.strokeStyle = '#070a12';
-    ctx.lineWidth = 4;
+    // Subtle pulsing warm golden LED glow echoing behind the real DG logo
+    const pulse = 0.28 + Math.abs(Math.sin(t * (angryLevel ? 6 : 3))) * 0.18;
+    const halo = ctx.createRadialGradient(26, -drawH * 0.46, 10, 26, -drawH * 0.46, 86);
+    halo.addColorStop(0, `rgba(254, 240, 138, ${pulse})`);
+    halo.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.roundRect(-118, -112, 236, 112, 8);
+    ctx.arc(26, -drawH * 0.46, 86, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
 
-    // Metallic corner brackets
-    ctx.fillStyle = '#94a3b8';
-    [[-118, -112], [102, -112], [-118, -16], [102, -16]].forEach(([bx, by]) => {
-      ctx.fillRect(bx, by, 16, 16);
-    });
-
-    // Glowing front neon LED equalizer panel
-    ctx.fillStyle = '#0b1020';
-    ctx.fillRect(-98, -90, 196, 56);
-    for (let i = 0; i < 12; i++) {
-      const h = 10 + Math.abs(Math.sin(t * (angryLevel ? 14 : 6) + i * 0.9)) * 34;
-      ctx.fillStyle = angryLevel && i % 3 === 0 ? '#ef4444' : i % 2 === 0 ? '#38bdf8' : '#facc15';
-      ctx.fillRect(-90 + i * 15.5, -40 - h, 11, h);
+    // Draw the real white backlit DG Martini Bar DJ booth with tangled cables!
+    if (bImg && bImg.complete && bImg.naturalWidth > 0) {
+      ctx.drawImage(bImg, -drawW * 0.5, -drawH + 8, drawW, drawH);
     }
 
-    // Small glowing label
-    ctx.fillStyle = '#fef08a';
-    ctx.font = 'italic 900 13px Impact, "Arial Black", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('MARTINI DJ', 0, -14);
-
-    // Top deck surface
-    ctx.fillStyle = '#1e293b';
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.roundRect(-126, -124, 252, 16, 4);
-    ctx.fill();
-    ctx.stroke();
-
-    // Left & right turntables (spinning slightly crooked / glitchy!)
-    [-72, 72].forEach((tx, idx) => {
-      ctx.fillStyle = '#090b10';
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.ellipse(tx, -124, 34, 9, idx === 0 ? -0.06 : 0.05, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      // Red/gold vinyl center label
-      ctx.fillStyle = idx === 0 ? '#ef4444' : '#facc15';
-      ctx.beginPath();
-      ctx.ellipse(tx, -124, 11, 3.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Blinking error LED
-      if (Math.sin(t * 16 + idx * 2) > 0) {
-        ctx.fillStyle = '#ff3b30';
-        ctx.beginPath();
-        ctx.arc(tx + 24, -126, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
-
-    // Center mixer
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(-26, -134, 52, 14);
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(-16, -130, 8, 5);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(8, -130, 8, 5);
-
-    // === HILARIOUS TANGLED KNOT OF DJ CABLES spilling across the deck & floor! ===
-    const cableColors = ['#ef4444', '#facc15', '#38bdf8', '#a855f7', '#22c55e'];
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    // Dark outline pass
-    const drawLoops = (width, colorOverride) => {
-      const wobble = Math.sin(t * 10) * (angryLevel ? 2.5 : 0.8);
-      const paths = [
-        [[-88, -120], [-145, -75], [-108, -28], [-152, 10], [-82, 18], [-115, -45]],
-        [[-22, -122], [-75, -80 + wobble], [-36, -34], [-96, 8], [-28, 22], [18, -20]],
-        [[18, -122], [-18, -86], [56, -68 + wobble], [-6, -24], [78, 12], [12, 26]],
-        [[84, -120], [134, -84], [92, -32], [148, 4], [74, 24], [38, -56]],
-        [[-52, -118], [12, -92 - wobble], [-14, -52], [44, -8], [-44, 14], [94, -10]],
-      ];
-      paths.forEach((pts, i) => {
-        ctx.strokeStyle = colorOverride || cableColors[i % cableColors.length];
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        for (let k = 1; k < pts.length; k += 2) {
-          const p1 = pts[k];
-          const p2 = pts[k + 1] || pts[k];
-          ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]);
-        }
-        ctx.stroke();
-      });
-    };
-    drawLoops(9.5, '#09070f');
-    drawLoops(5.5, null);
-
-    // Dangling unplugged XLR/jack plugs in the knot!
-    [[-148, 12], [142, 6], [-24, 24], [72, 18]].forEach(([px, py]) => {
-      ctx.fillStyle = '#cbd5e1';
-      ctx.strokeStyle = '#09070f';
-      ctx.lineWidth = 2;
-      ctx.fillRect(px - 6, py - 4, 12, 8);
-      ctx.strokeRect(px - 6, py - 4, 12, 8);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(px + 6, py - 2, 7, 4);
-    });
-
-    // Live crackling electric spark ring right over the cable mess!
-    const sparkPulse = Math.sin(t * 22);
-    if (sparkPulse > 0.25) {
-      ctx.strokeStyle = '#fef08a';
+    // Live animated electric sparks popping right off the tangled cables on the left corner!
+    if (Math.sin(t * 22) > 0.15) {
+      const sx = -drawW * 0.29 + Math.sin(t * 11) * 26;
+      const sy = -drawH * 0.68 + Math.cos(t * 13) * 20;
+      ctx.strokeStyle = angryLevel ? '#fef08a' : '#7dd3fc';
       ctx.lineWidth = 3;
-      const sx = -45 + Math.sin(t * 9) * 58;
-      const sy = -62 + Math.cos(t * 11) * 28;
+      ctx.lineCap = 'round';
       for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + t * 5;
+        const a = (i / 6) * Math.PI * 2 + t * 6;
         ctx.beginPath();
         ctx.moveTo(sx + Math.cos(a) * 4, sy + Math.sin(a) * 4);
-        ctx.lineTo(sx + Math.cos(a) * 18, sy + Math.sin(a) * 18);
+        ctx.lineTo(sx + Math.cos(a) * 19, sy + Math.sin(a) * 19);
         ctx.stroke();
       }
     }
@@ -1630,13 +1538,13 @@
       }
     }
 
-    // Spawn angry electric sparks from the tangled DJ cables
-    if (Math.random() < 0.25) {
+    // Spawn angry electric sparks from the tangled cables on the left corner of the DG booth
+    if (Math.random() < 0.28) {
       cutState.sparks.push({
-        x: 820 + (Math.random() - 0.5) * 150,
-        y: FLOOR_Y - 68 + (Math.random() - 0.5) * 48,
-        vx: (Math.random() - 0.5) * 180,
-        vy: -90 - Math.random() * 140,
+        x: 785 + (Math.random() - 0.5) * 70,
+        y: FLOOR_Y - 165 + (Math.random() - 0.5) * 65,
+        vx: (Math.random() - 0.5) * 170,
+        vy: -100 - Math.random() * 140,
         color: Math.random() < 0.5 ? '#fde047' : '#38bdf8',
         life: 0.42,
         max: 0.42,
@@ -1664,15 +1572,15 @@
 
     // Camera framing: hero walks from left toward Matt & DJ booth (right)!
     const heroWorldX = cutState.phase === 'walk'
-      ? -60 + cutState.walkT * 420
-      : 360 + (cutState.phase === 'ignition' ? cutState.ignT * 90 : 0);
-    const mattWorldX = 680 - (cutState.phase === 'ignition' ? cutState.ignT * 75 : 0);
-    const boothWorldX = 835;
+      ? -60 + cutState.walkT * 400
+      : 340 + (cutState.phase === 'ignition' ? cutState.ignT * 95 : 0);
+    const mattWorldX = 620 - (cutState.phase === 'ignition' ? cutState.ignT * 75 : 0);
+    const boothWorldX = 855;
 
     cutCtx.save();
     if (isPort) {
-      const viewW = cutState.phase === 'walk' ? 920 : 840;
-      const midX = cutState.phase === 'walk' ? Math.max(480, Math.min(640, heroWorldX + 250)) : 610;
+      const viewW = cutState.phase === 'walk' ? 940 : 860;
+      const midX = cutState.phase === 'walk' ? Math.max(480, Math.min(640, heroWorldX + 260)) : 615;
       const scale = cW / viewW;
       const camLeft = midX - viewW * 0.5;
       const floorScreenY = cH * 0.67;

@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=26';
+  const ASSET_VER = '?v=27';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -26,6 +26,8 @@
   sergioHeadImg.src = assetUrl('assets/s_sergio_head.png');
   const caballoImg = new Image();
   caballoImg.src = assetUrl('assets/fx_caballo.png');
+  const djBoothImg = new Image();
+  djBoothImg.src = assetUrl('assets/fx_dj_booth.png');
 
   // Also grab custom uploaded images if the user swapped a photo at runtime
   function getBodyImg(f) {
@@ -1172,6 +1174,7 @@
     drawFighter: drawComicFighter,
     drawProjectile: drawComicProjectile,
     caballoImg,
+    djBoothImg,
     getSpriteImg: (id) => spriteImgs[id],
   };
 })();
