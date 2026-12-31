@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=40';
+  const ASSET_VER = '?v=41';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -6032,6 +6032,34 @@
   if (isTouchDevice) {
     state.touchOn = true;
   }
+
+  // === iOS SAFARI ANTI-ZOOM (kills double-tap zoom & pinch zoom!) ===
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+    document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+  });
+  document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+  let _lastTouchEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    if (e.touches && e.touches.length > 0) return;
+    const target = e.target;
+    if (!target || target.closest('input, select, textarea')) return;
+    const now = Date.now();
+    const isRapid = now - _lastTouchEnd <= 340;
+    _lastTouchEnd = now;
+    if (isRapid) {
+      e.preventDefault();
+      // Keep rapid taps responsive on non-deck click targets (dialogue, VS, buttons!)
+      if (!target.closest('.touch-layer')) {
+        const clickable = target.closest('button, #screen-cutscene, #screen-vs, #screen-story, .r-card');
+        if (clickable && typeof clickable.click === 'function') {
+          clickable.click();
+        }
+      }
+    }
+  }, { passive: false });
 
   // Boot!
   els.titleLeftImg.src = assetUrl(FIGHTERS[0].portrait);

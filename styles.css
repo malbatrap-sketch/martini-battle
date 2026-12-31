@@ -2850,3 +2850,41 @@ kbd {
   .ps-diamond .ps-sym { font-size: 16px !important; }
   .ps-diamond .t-ps small { font-size: 5.5px !important; }
 }
+
+
+/* === iOS SAFARI ANTI-ZOOM LOCK (blocks double-tap zoom & pinch zoom everywhere) === */
+html, body {
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#app,
+#stage-frame,
+.screen,
+#screen-fight,
+#screen-vs,
+#screen-cutscene,
+#screen-story,
+#game-canvas,
+.touch-layer,
+.touch-layer * {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.sel-overlay,
+.modal-card {
+  touch-action: pan-y;
+}
+.sel-overlay button,
+.modal-card button,
+#topbar,
+#topbar button {
+  touch-action: manipulation;
+}
+#topbar {
+  touch-action: pan-x;
+}
