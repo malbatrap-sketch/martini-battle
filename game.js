@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=53';
+  const ASSET_VER = '?v=54';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -762,6 +762,8 @@
     loadImg('stage_' + s.id, s.img);
     loadImg('stage_' + s.id + '_port', s.img.replace(/\.jpg$/, '_port.jpg'));
   });
+  loadImg('stage_fachada', 'assets/stage_fachada.jpg');
+  loadImg('stage_fachada_port', 'assets/stage_fachada_port.jpg');
   loadImg('stage_almacen', 'assets/stage_almacen.jpg');
   loadImg('stage_almacen_port', 'assets/stage_almacen_port.jpg');
   ['enrico', 'jose', 'jose_almacen', 'matt', 'davide', 'blas'].forEach((id) => loadImg('cine_' + id, `assets/cine_${id}_ecu.jpg`));
@@ -1571,11 +1573,12 @@
     if (p === 'ignition') return 'clash';
 
     if (p === 'jose_talk') {
-      if (i === 0) return 'wide_establish';
-      if (i === 1) return 'ecu_right';
-      if (i === 2) return 'ecu_left';
-      if (i === 3) return lt < 1.35 ? 'detail_almacen_sparks' : 'two_shot_tension';
-      if (i === 4) return 'ecu_right';
+      if (i === 0) return 'fachada_establish';
+      if (i === 1) return 'wide_establish';
+      if (i === 2) return 'ecu_right';
+      if (i === 3) return 'ecu_left';
+      if (i === 4) return lt < 1.35 ? 'detail_almacen_sparks' : 'two_shot_tension';
+      if (i === 5) return 'ecu_right';
       return 'ecu_left';
     }
 
@@ -1853,7 +1856,8 @@
     hideMangaClash();
     document.getElementById('cut-chapter').textContent = 'PRÓLOGO · JOSÉ ALMACÉN';
     const lines = [
-      { side: 'narrator', speaker: 'LLEGADA A MARTINI BAR', text: 'Acabas de llegar a Martini Bar Puerto Banús. Antes de salir a la terraza, pasas por el almacén…' },
+      { side: 'narrator', speaker: 'PUERTO BANÚS · DOLCE & GABBANA', text: 'Atardece frente a la fachada de Dolce & Gabbana y Martini Bar en Puerto Banús. Arranca otro turno…' },
+      { side: 'narrator', speaker: 'EL ALMACÉN', text: 'Entras por detrás directo al almacén, donde José te espera entre las estanterías.' },
       { side: 'right', speaker: 'JOSÉ ALMACÉN', text: `«¡Ey, ${hero.name}! Pasa pal almacén, máquina. Ya tenemos las camisas, las cajas y todo listo para abrir.»` },
       { side: 'left', speaker: hero.name, text: '«Buenas, José. ¿Cómo va todo por aquí? Hoy toca abrir terraza a lo grande.»' },
       { side: 'right', speaker: 'JOSÉ ALMACÉN', fx: 'shake', text: '«Aquí todo cuadrao… menos arriba en el muro, que se oyen chispazos en la mesa del DJ.»' },
@@ -2404,7 +2408,10 @@
     cutCtx.save();
     cutCtx.translate(shkX, shkY);
 
-    if (shot === 'detail_almacen_sparks') {
+    if (shot === 'fachada_establish') {
+      const push = 1.0 + Math.min(0.055, cutState.lineT * 0.015);
+      drawAnimeBackdrop(cutCtx, 'stage_fachada', cW, cH, isPort, push, 0, Math.sin(t * 0.8) * 3, 0);
+    } else if (shot === 'detail_almacen_sparks') {
       // Dramatic doorway insert: electric sparks jumping outside the ajar door to El Muro Martini!
       drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0.12, true);
       drawAnimeSpeedLines(cutCtx, cW, cH, t, 0.34, '#fde047');
