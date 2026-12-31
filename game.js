@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=55';
+  const ASSET_VER = '?v=56';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -2177,10 +2177,26 @@
   }
 
   function drawAnimeAlmacenBackdrop(ctx, cW, cH, isPort, t, dimAmt = 0, sparksOn = false) {
-    // True cozy human-scale crop so Compactus racks (~2.0m) & shirts match standing adult height!
-    const z = isPort ? 1.18 : 1.08;
-    const py = isPort ? cH * 0.03 : 0;
-    drawAnimeBackdrop(ctx, 'stage_almacen', cW, cH, isPort, z, 0, py, dimAmt);
+    // Pulled-back camera showing full open porcelain floor so characters stand grounded (zero floating!)
+    const pIm = isPort ? images['stage_almacen_port'] : null;
+    const hIm = images['stage_almacen'];
+    const im = (pIm && pIm.complete && pIm.naturalWidth > 0) ? pIm : (hIm && hIm.complete && hIm.naturalWidth > 0) ? hIm : null;
+    if (im && isPort) {
+      const asp = im.naturalWidth / im.naturalHeight;
+      let dw = cW;
+      let dh = dw / asp;
+      if (dh < cH) { dh = cH; dw = dh * asp; }
+      const dx = (cW - dw) * 0.5;
+      // Bottom-aligned so iOS Safari NEVER crops off the bottom open floor tiles!
+      const dy = cH - dh;
+      ctx.drawImage(im, dx, dy, dw, dh);
+      if (dimAmt > 0) {
+        ctx.fillStyle = `rgba(6, 4, 14, ${dimAmt})`;
+        ctx.fillRect(0, 0, cW, cH);
+      }
+    } else {
+      drawAnimeBackdrop(ctx, 'stage_almacen', cW, cH, isPort, 1.0, 0, 0, dimAmt);
+    }
     if (sparksOn && Math.sin(t * 28) > -0.15) {
       const sx = cW * (isPort ? 0.74 : 0.455);
       const sy = cH * (isPort ? 0.46 : 0.48) + Math.sin(t * 17) * 10;
@@ -2267,12 +2283,12 @@
     const w = im && im.naturalWidth > 0 ? h * (im.naturalWidth / im.naturalHeight) : h * 0.56;
     ctx.save();
     // Tight grounded contact shadow hugging the soles directly on floorY (zero floating!)
-    const sh = ctx.createRadialGradient(x, floorY - 3, 4, x, floorY - 3, w * 0.42);
-    sh.addColorStop(0, 'rgba(0,0,0,0.56)');
-    sh.addColorStop(0.65, 'rgba(0,0,0,0.28)');
+    const sh = ctx.createRadialGradient(x, floorY - 2, 4, x, floorY - 2, w * 0.48);
+    sh.addColorStop(0, 'rgba(0,0,0,0.68)');
+    sh.addColorStop(0.6, 'rgba(0,0,0,0.34)');
     sh.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = sh;
-    ctx.beginPath(); ctx.ellipse(x, floorY - 3, w * 0.42, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, floorY - 2, w * 0.48, 12, 0, 0, Math.PI * 2); ctx.fill();
     // Subtle anchor so feet ALWAYS stay planted flush on floorY (breath only expands upward!)
     ctx.translate(x, floorY + bob);
     ctx.rotate(tilt);
@@ -2554,10 +2570,10 @@
         const duskDim = rvId === 'matt' ? 0.14 : 0;
         if (isAlmacen) drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, 0, false);
         else drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
-        const floorY = isPort ? (isAlmacen ? cH * 0.77 : cH * 0.665) : (isAlmacen ? H * 0.80 : H * 0.86);
-        const spH = isPort ? (isAlmacen ? 440 : 268) : (isAlmacen ? 385 : 288);
-        const heroX = rvId === 'matt' ? (isPort ? cW * 0.20 : W * 0.24) : (isPort ? cW * 0.24 : W * 0.30);
-        const rvX = rvId === 'matt' ? (isPort ? cW * 0.50 : W * 0.51) : (isPort ? cW * 0.68 : W * 0.64);
+        const floorY = isPort ? (isAlmacen ? cH * 0.745 : cH * 0.665) : (isAlmacen ? H * 0.79 : H * 0.86);
+        const spH = isPort ? (isAlmacen ? 340 : 268) : (isAlmacen ? 345 : 288);
+        const heroX = isAlmacen ? (isPort ? cW * 0.43 : W * 0.35) : rvId === 'matt' ? (isPort ? cW * 0.20 : W * 0.24) : (isPort ? cW * 0.24 : W * 0.30);
+        const rvX = isAlmacen ? (isPort ? cW * 0.74 : W * 0.60) : rvId === 'matt' ? (isPort ? cW * 0.50 : W * 0.51) : (isPort ? cW * 0.68 : W * 0.64);
         const breathe = 1 + Math.sin(t * 2.4) * 0.012;
         if (!isAlmacen && rvId === 'matt') drawAnimeBooth(cutCtx, isPort ? cW * 0.82 : W * 0.81, floorY, isPort ? 188 : 246, t, false);
         if (rv) drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, !isAlmacen, 0, 0, breathe);
@@ -2574,11 +2590,11 @@
       else drawAnimeBackdrop(cutCtx, stageKey, cW, cH, isPort, 1.0, 0, 0, duskDim);
 
       // Anchor soles & booth base squarely on the real floor plane!
-      const floorY = isPort ? (isAlmacen ? cH * 0.77 : cH * 0.665) : (isAlmacen ? H * 0.80 : H * 0.86);
-      const spH = isPort ? (isAlmacen ? 440 : 268) : (isAlmacen ? 385 : 288);
+      const floorY = isPort ? (isAlmacen ? cH * 0.745 : cH * 0.665) : (isAlmacen ? H * 0.79 : H * 0.86);
+      const spH = isPort ? (isAlmacen ? 340 : 268) : (isAlmacen ? 345 : 288);
       const isSoloJose = false;
       const baseHeroX = isAlmacen
-        ? (isPort ? cW * 0.30 : W * 0.34)
+        ? (isPort ? cW * 0.43 : W * 0.35)
         : rvId === 'matt'
         ? (isPort ? cW * 0.20 : W * 0.24)
         : (isPort ? cW * 0.24 : W * 0.30);
@@ -2588,7 +2604,7 @@
       const rvX = shot === 'wide_exit'
         ? (isPort ? cW * 0.52 + cutState.exitT * cW * 0.6 : W * 0.52 + cutState.exitT * 520)
         : isAlmacen
-        ? (isPort ? cW * 0.69 : W * 0.62)
+        ? (isPort ? cW * 0.74 : W * 0.60)
         : rvId === 'matt'
         ? (isPort ? cW * 0.50 : W * 0.51)
         : (isPort ? cW * 0.68 : W * 0.64);
