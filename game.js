@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=39';
+  const ASSET_VER = '?v=40';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -737,7 +737,10 @@
     images[key] = im;
     return im;
   }
-  STAGES.forEach((s) => loadImg('stage_' + s.id, s.img));
+  STAGES.forEach((s) => {
+    loadImg('stage_' + s.id, s.img);
+    loadImg('stage_' + s.id + '_port', s.img.replace(/\.jpg$/, '_port.jpg'));
+  });
   FIGHTERS.forEach((f) => {
     loadImg('p_' + f.id, f.portrait);
     loadImg('h_' + f.id, f.head);
@@ -1926,8 +1929,11 @@
     }
 
     const isBlasScene = cutState.mode === 'davide_to_blas';
-    const bgIm = images[isBlasScene ? 'stage_muro' : 'stage_night'];
+    const stageKey = isBlasScene ? 'stage_muro' : 'stage_night';
+    const bgIm = images[stageKey];
+    const bgPortIm = images[stageKey + '_port'];
     const hasBg = bgIm && bgIm.complete && bgIm.naturalWidth > 0;
+    const hasPortBg = bgPortIm && bgPortIm.complete && bgPortIm.naturalWidth > 0;
 
     // Camera framing: hero walks from left toward Matt & DJ booth (right)!
     const heroWorldX = cutState.phase === 'walk'
@@ -1942,52 +1948,51 @@
       const midX = cutState.phase === 'walk' ? Math.max(520, Math.min(630, heroWorldX + 240)) : 620;
       const scale = cW / viewW;
       const camLeft = midX - viewW * 0.5;
-      const floorScreenY = cH * 0.62;
+      const floorScreenY = cH * 0.60;
       const offsetY = floorScreenY - FLOOR_Y * scale;
 
-      // Clean cinema backdrop top & bottom (NO stretched trencadís floor strip!)
-      const sky = cutCtx.createLinearGradient(0, 0, 0, cH);
-      if (isBlasScene) {
-        sky.addColorStop(0, '#10243d');
-        sky.addColorStop(0.42, '#28527a');
-        sky.addColorStop(0.68, '#1c0f1e');
-        sky.addColorStop(1, '#09060e');
+      // Draw FULL-BLEED vertical 9:16 outpainted backdrop edge-to-edge (ZERO black bars or cuts!)
+      if (hasPortBg) {
+        const pAsp = bgPortIm.naturalWidth / bgPortIm.naturalHeight;
+        let dw = cW;
+        let dh = dw / pAsp;
+        if (dh < cH) {
+          dh = cH;
+          dw = dh * pAsp;
+        }
+        const dx = (cW - dw) * 0.5;
+        // Align vertical ground seam (0.59 * dh) close to floorScreenY while covering 0..cH
+        let dy = floorScreenY - dh * 0.59;
+        dy = Math.min(0, Math.max(cH - dh, dy));
+        cutCtx.drawImage(bgPortIm, dx, dy, dw, dh);
       } else {
-        sky.addColorStop(0, '#050814');
-        sky.addColorStop(0.42, '#0d1836');
-        sky.addColorStop(0.68, '#160c1f');
-        sky.addColorStop(1, '#07050d');
+        cutCtx.fillStyle = isBlasScene ? '#1f4f88' : '#070b18';
+        cutCtx.fillRect(0, 0, cW, cH);
       }
-      cutCtx.fillStyle = sky;
-      cutCtx.fillRect(0, 0, cW, cH);
+
+      // Subtle atmospheric scrim only at extreme edges so top pill & dialogue stay crisp
+      const topScrim = cutCtx.createLinearGradient(0, 0, 0, 140);
+      topScrim.addColorStop(0, 'rgba(6, 10, 22, 0.42)');
+      topScrim.addColorStop(1, 'rgba(6, 10, 22, 0)');
+      cutCtx.fillStyle = topScrim;
+      cutCtx.fillRect(0, 0, cW, 140);
+
+      const botScrim = cutCtx.createLinearGradient(0, cH - 250, 0, cH);
+      botScrim.addColorStop(0, 'rgba(8, 6, 16, 0)');
+      botScrim.addColorStop(1, 'rgba(8, 6, 16, 0.44)');
+      cutCtx.fillStyle = botScrim;
+      cutCtx.fillRect(0, cH - 250, cW, 250);
 
       cutCtx.translate(-camLeft * scale, offsetY);
       cutCtx.scale(scale, scale);
     } else {
       cutCtx.fillStyle = '#070b18';
       cutCtx.fillRect(0, 0, W, H);
-    }
-
-    // Draw Noche en Banús stage backdrop
-    if (hasBg) {
-      cutCtx.drawImage(bgIm, -24, -18, W + 48, H + 36);
-      if (isPort) {
-        const tf = cutCtx.createLinearGradient(0, -18, 0, 120);
-        tf.addColorStop(0, '#070b1a');
-        tf.addColorStop(0.6, 'rgba(11, 20, 48, 0.55)');
-        tf.addColorStop(1, 'rgba(11, 20, 48, 0)');
-        cutCtx.fillStyle = tf;
-        cutCtx.fillRect(-24, -18, W + 48, 138);
+      if (hasBg) {
+        cutCtx.drawImage(bgIm, -24, -18, W + 48, H + 36);
       }
-    }
-    cutCtx.fillStyle = 'rgba(15, 23, 52, 0.22)';
-    cutCtx.fillRect(0, 0, W, H);
-    if (isPort) {
-      const bf = cutCtx.createLinearGradient(0, FLOOR_Y + 26, 0, H + 4);
-      bf.addColorStop(0, 'rgba(10, 7, 20, 0)');
-      bf.addColorStop(1, 'rgba(7, 5, 13, 0.96)');
-      cutCtx.fillStyle = bf;
-      cutCtx.fillRect(-32, FLOOR_Y + 26, W + 64, H - FLOOR_Y - 22);
+      cutCtx.fillStyle = 'rgba(15, 23, 52, 0.18)';
+      cutCtx.fillRect(0, 0, W, H);
     }
 
     // Draw DJ booth + tangled neon cables (only on Cap. 1 / Cap. 1->2 Noche en Banús!)
