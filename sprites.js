@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=51';
+  const ASSET_VER = '?v=52';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -14,7 +14,7 @@
   // Cache crisp full-body comic sprites
   const spriteImgs = {};
   const headImgs = {};
-  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose', 'andrea', 'vanessa', 'matt', 'davide', 'blas'].forEach((id) => {
+  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose', 'jose_almacen', 'andrea', 'vanessa', 'matt', 'davide', 'blas'].forEach((id) => {
     const si = new Image();
     si.src = assetUrl(`assets/s_${id}.png`);
     spriteImgs[id] = si;

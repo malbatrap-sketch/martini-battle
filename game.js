@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=51';
+  const ASSET_VER = '?v=52';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -703,6 +703,7 @@
       else if (id === 'mark') { this.noiseBurst(0.24, 0.1, 1600); this.tone(300, 140, 0.2, 'triangle', 0.08); }
       else if (id === 'driss') { this.tone(1680, 2240, 0.09, 'sine', 0.08); setTimeout(() => this.tone(1420, 880, 0.12, 'triangle', 0.07), 50); }
       else if (id === 'jose') { this.tone(520, 1080, 0.12, 'triangle', 0.09); setTimeout(() => this.tone(760, 1480, 0.14, 'sine', 0.08), 55); }
+      else if (id === 'jose_almacen') { this.tone(240, 290, 0.10, 'triangle', 0.09); }
       else if (id === 'andrea') { this.noiseBurst(0.14, 0.1, 2800); this.tone(1850, 920, 0.1, 'square', 0.06); }
       else if (id === 'vanessa') { this.tone(660, 1320, 0.22, 'sine', 0.09); setTimeout(() => this.tone(990, 1760, 0.24, 'triangle', 0.08), 70); }
       else if (id === 'matt') { this.tone(240, 880, 0.08, 'sawtooth', 0.08); setTimeout(() => this.tone(920, 190, 0.11, 'sawtooth', 0.08), 65); }
@@ -763,7 +764,8 @@
   });
   loadImg('stage_almacen', 'assets/stage_almacen.jpg');
   loadImg('stage_almacen_port', 'assets/stage_almacen_port.jpg');
-  ['enrico', 'jose', 'matt', 'davide', 'blas'].forEach((id) => loadImg('cine_' + id, `assets/cine_${id}_ecu.jpg`));
+  ['enrico', 'jose', 'jose_almacen', 'matt', 'davide', 'blas'].forEach((id) => loadImg('cine_' + id, `assets/cine_${id}_ecu.jpg`));
+  loadImg('p_jose_almacen', 'assets/p_jose_almacen.jpg');
   FIGHTERS.forEach((f) => {
     loadImg('p_' + f.id, f.portrait);
     loadImg('h_' + f.id, f.head);
@@ -1569,13 +1571,6 @@
     if (p === 'ignition') return 'clash';
 
     if (p === 'jose_talk') {
-      const solo = cutState.hero?.id === 'jose';
-      if (solo) {
-        if (i === 0) return 'wide_establish';
-        if (i === 1) return 'ecu_left';
-        if (i === 2) return 'detail_almacen_sparks';
-        return 'wide_establish';
-      }
       if (i === 0) return 'wide_establish';
       if (i === 1) return 'ecu_right';
       if (i === 2) return 'ecu_left';
@@ -1845,29 +1840,28 @@
     };
   }
 
+  const JOSE_ALMACEN = {
+    id: 'jose_almacen',
+    name: 'JOSÉ ALMACÉN',
+    role: 'JEFE DE ALMACÉN · MARTINI BAR',
+    portrait: 'assets/p_jose_almacen.jpg',
+    accent: '#38bdf8',
+  };
+
   function startJoseAlmacenCutscene(hero, onDone) {
     audio.ensure();
     hideMangaClash();
-    const joseDef = FIGHTERS.find((f) => f.id === 'jose') || FIGHTERS[0];
-    const isJose = hero.id === 'jose';
-    document.getElementById('cut-chapter').textContent = 'PRÓLOGO · JOSÉ · ALMACÉN';
-    const lines = isJose
-      ? [
-          { side: 'narrator', speaker: 'LLEGADA A MARTINI BAR', text: 'Acabas de llegar a Martini Bar Puerto Banús. Antes de abrir terraza, toca repasar cajas y botellas en el almacén.' },
-          { side: 'left', speaker: 'JOSÉ', text: '«Todo cuadrao en el almacén… botellas, cajas y puro tripeo listo para esta noche.»' },
-          { side: 'left', speaker: 'JOSÉ', fx: 'shake', text: '«¿Eh? ¿Qué son esos chispazos que bajan desde el Muro Martini? ¡Matt se ha puesto hecho una furia!»' },
-          { side: 'left', speaker: 'JOSÉ', fx: 'flash', text: '«Menos cuento… subo ya mismo con El Caballo Blanco preparado.»' },
-        ]
-      : [
-          { side: 'narrator', speaker: 'LLEGADA A MARTINI BAR', text: 'Acabas de llegar a Martini Bar Puerto Banús. Antes de salir a la terraza, entras por el almacén…' },
-          { side: 'right', speaker: 'JOSÉ', text: `«¡Ey, ${hero.name}! ¡Qué tripeo llevas, hermano! Pasa pal almacén que hoy la noche viene cargada.»` },
-          { side: 'left', speaker: hero.name, text: '«Buenas, José. ¿Cómo va el género? Hoy toca abrir terraza a lo grande.»' },
-          { side: 'right', speaker: 'JOSÉ', fx: 'shake', text: '«Aquí todo bajo control con las cajas… menos arriba en el muro, que se oyen chispazos en la mesa del DJ.»' },
-          { side: 'right', speaker: 'JOSÉ', fx: 'flash', text: '«¡Sube antes de que Matt se suba por las paredes! Si hace falta, le metes un buen tripeo… ¡y guarda sitio para El Caballo Blanco!»' },
-          { side: 'left', speaker: hero.name, text: '«Voy para el Muro Martini. ¡Luego nos vemos en el almacén!»' },
-        ];
+    document.getElementById('cut-chapter').textContent = 'PRÓLOGO · JOSÉ ALMACÉN';
+    const lines = [
+      { side: 'narrator', speaker: 'LLEGADA A MARTINI BAR', text: 'Acabas de llegar a Martini Bar Puerto Banús. Antes de salir a la terraza, pasas por el almacén…' },
+      { side: 'right', speaker: 'JOSÉ ALMACÉN', text: `«¡Ey, ${hero.name}! Pasa pal almacén, máquina. Ya tenemos las cajas y el género listo para abrir.»` },
+      { side: 'left', speaker: hero.name, text: '«Buenas, José. ¿Cómo va todo por aquí? Hoy toca abrir terraza a lo grande.»' },
+      { side: 'right', speaker: 'JOSÉ ALMACÉN', fx: 'shake', text: '«Aquí todo cuadrao… menos arriba en el muro, que se oyen chispazos en la mesa del DJ.»' },
+      { side: 'right', speaker: 'JOSÉ ALMACÉN', fx: 'flash', text: '«¡Sube antes de que Matt se suba por las paredes! Yo me quedo controlando el almacén.»' },
+      { side: 'left', speaker: hero.name, text: '«Voy para el Muro Martini. ¡Luego bajo a verte por el almacén!»' },
+    ];
     cutState = Object.assign(makeCutStateBase('jose_almacen', hero, onDone), {
-      jose: joseDef,
+      jose: JOSE_ALMACEN,
       lines,
       phase: 'jose_talk',
     });
@@ -2510,7 +2504,7 @@
         const rvX = rvId === 'matt' ? (isPort ? cW * 0.50 : W * 0.51) : (isPort ? cW * 0.68 : W * 0.64);
         const breathe = 1 + Math.sin(t * 2.4) * 0.012;
         if (!isAlmacen && rvId === 'matt') drawAnimeBooth(cutCtx, isPort ? cW * 0.82 : W * 0.81, floorY, isPort ? 188 : 246, t, false);
-        if (rv && !(isAlmacen && cutState.hero.id === 'jose')) drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, true, 0, 0, breathe);
+        if (rv) drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, !isAlmacen, 0, 0, breathe);
         drawSpriteFull(cutCtx, cutState.hero.id, heroX, floorY, spH, false, 0, 0, breathe);
       }
       if (!isLeft && rvId === 'matt' && (cutState.idx === 1 || cutState.idx === 3) && drewCine) {
@@ -2526,10 +2520,8 @@
       // Anchor soles & booth base squarely on the real floor plane!
       const floorY = isPort ? (isAlmacen ? cH * 0.70 : cH * 0.665) : (isAlmacen ? H * 0.77 : H * 0.86);
       const spH = isPort ? 268 : (isAlmacen ? 268 : 288);
-      const isSoloJose = isAlmacen && cutState.hero.id === 'jose';
-      const baseHeroX = isSoloJose
-        ? (isPort ? cW * 0.44 : W * 0.45)
-        : isAlmacen
+      const isSoloJose = false;
+      const baseHeroX = isAlmacen
         ? (isPort ? cW * 0.29 : W * 0.30)
         : rvId === 'matt'
         ? (isPort ? cW * 0.20 : W * 0.24)
@@ -2553,7 +2545,8 @@
         drawAnimeBooth(cutCtx, isPort ? cW * 0.82 : W * 0.81, floorY, isPort ? 188 : 246, t, shot === 'two_shot_tension');
       }
       if (!isSoloJose) {
-        drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, shot !== 'wide_exit', walkBob, 0, breathe);
+        const flipRv = isAlmacen ? false : (shot !== 'wide_exit');
+        drawSpriteFull(cutCtx, rvId, rvX, floorY, spH, flipRv, walkBob, 0, breathe);
       }
       drawSpriteFull(cutCtx, cutState.hero.id, heroX, floorY, spH, false, heroBob, shot === 'two_shot_tension' ? 0.025 : 0, breathe);
 
