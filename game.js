@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=29';
+  const ASSET_VER = '?v=30';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -2168,7 +2168,7 @@
     }
   }
 
-  const SUPER_FLASH_DURATION = 2.0;
+  const SUPER_FLASH_DURATION = 2.15;
 
   function triggerSuper(f) {
     if (state.mode !== 'training') f.super = 0;
@@ -3449,6 +3449,136 @@
     els.hudP2SuperLbl.parentElement.classList.toggle('ready', s2 >= 100);
   }
 
+  // === DRAGON BALL Z-STYLE MULTI-LAYER KI AURA & LIGHTNING ===
+  function drawDbzAura(owner, flashLeft) {
+    if (!owner) return;
+    const t = performance.now() * 0.001;
+    const progress = 1 - Math.min(1, flashLeft / SUPER_FLASH_DURATION);
+    const powerEnv = progress < 0.12 ? progress / 0.12 : progress > 0.9 ? (1 - progress) / 0.1 : 1;
+    const cx = owner.x;
+    const cy = owner.y - 132;
+    const c1 = owner.def.accent || '#facc15';
+    const c2 = owner.def.accent2 || '#fff7d6';
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, powerEnv));
+
+    // A) Expanding shockwave rings blasting out from the feet across the trencadís floor!
+    for (let r = 0; r < 3; r++) {
+      const rp = ((progress * 2.8 + r * 0.33) % 1);
+      const rw = 80 + rp * 320;
+      const rh = 18 + rp * 54;
+      ctx.save();
+      ctx.globalAlpha = (1 - rp) * 0.85 * powerEnv;
+      ctx.strokeStyle = r % 2 === 0 ? c2 : c1;
+      ctx.lineWidth = Math.max(2, 10 * (1 - rp));
+      ctx.beginPath();
+      ctx.ellipse(cx, FLOOR_Y + 4, rw, rh, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // B) Subtle cracked-energy dark ground ring
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(cx, FLOOR_Y + 4, 118, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // C) Giant soft outer Ki glow bloom lighting up the terrace
+    const bloom = ctx.createRadialGradient(cx, cy, 18, cx, cy, 300);
+    bloom.addColorStop(0, c2);
+    bloom.addColorStop(0.32, c1 + 'cc');
+    bloom.addColorStop(0.68, c1 + '44');
+    bloom.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = bloom;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 10, 290, 340, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // D) Roaring jagged Super-Saiyan outer Ki flame pillars (animated upward tongues!)
+    const drawFlameLayer = (wBase, hBase, color, alpha, seed) => {
+      ctx.save();
+      ctx.globalAlpha = alpha * powerEnv;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(cx - wBase, FLOOR_Y + 12);
+      const steps = 16;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps; // 0 left -> 1 right
+        const xOff = (u - 0.5) * 2 * wBase;
+        const arch = Math.sin(u * Math.PI); // tallest in center!
+        const spike = (i % 2 === 0 ? 1.18 : 0.72) + Math.sin(t * 28 + i * 2.1 + seed) * 0.22;
+        const yTop = FLOOR_Y - (hBase * arch * spike) - (Math.abs(Math.sin(t * 19 + i + seed)) * 34);
+        ctx.lineTo(cx + xOff * (0.9 + Math.sin(t * 24 + i * 1.4) * 0.14), yTop);
+      }
+      ctx.lineTo(cx + wBase, FLOOR_Y + 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+    drawFlameLayer(148, 395, c1, 0.72, 0.0);
+    drawFlameLayer(118, 345, c2, 0.65, 2.3);
+    drawFlameLayer(88, 295, '#ffffff', 0.52, 4.7);
+
+    // E) Rising levitating debris/spark shards ripped off the ground!
+    for (let i = 0; i < 18; i++) {
+      const sp = ((t * 1.85 + i * 0.17) % 1);
+      const px = cx + Math.sin(i * 4.3 + seedHash(i)) * (68 + (i % 5) * 26);
+      const py = FLOOR_Y + 8 - sp * 410;
+      const sz = 3 + (i % 4) * 2.2;
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.9 * powerEnv;
+      ctx.fillStyle = i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? c2 : c1;
+      ctx.translate(px, py);
+      ctx.rotate(t * 6 + i);
+      ctx.fillRect(-sz * 0.5, -sz * 1.4, sz, sz * 2.8);
+      ctx.restore();
+    }
+
+    // F) Crackling Super-Saiyan-style zig-zag lightning arcs!
+    for (let b = 0; b < 5; b++) {
+      if (Math.sin(t * 32 + b * 2.9) < 0.05) continue;
+      const startAngle = (b / 5) * Math.PI * 2 + Math.floor(t * 14) * 0.9;
+      let lx = cx + Math.cos(startAngle) * 58;
+      let ly = cy + Math.sin(startAngle) * 78;
+      ctx.save();
+      ctx.strokeStyle = b % 2 === 0 ? '#ffffff' : '#7dd3fc';
+      ctx.shadowColor = c1;
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 4;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      for (let seg = 0; seg < 4; seg++) {
+        lx += Math.cos(startAngle) * 24 + (Math.random() - 0.5) * 38;
+        ly += Math.sin(startAngle) * 24 - 16 + (Math.random() - 0.5) * 34;
+        ctx.lineTo(lx, ly);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // G) Vertical radial manga impact streaks blasting outward
+    ctx.save();
+    ctx.translate(cx, cy);
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2 + t * 1.4;
+      ctx.strokeStyle = i % 2 === 0 ? c1 : '#fff7d6';
+      ctx.lineWidth = i % 3 === 0 ? 5 : 2.5;
+      ctx.globalAlpha = 0.36 * powerEnv;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 110, Math.sin(a) * 110);
+      ctx.lineTo(Math.cos(a) * 860, Math.sin(a) * 860);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.restore();
+  }
+  function seedHash(i) { return Math.sin(i * 12.9898) * 43758.5453; }
+
   // === RENDER FIGHT ARENA ===
   function renderMatch() {
     const frameEl = canvas.parentElement;
@@ -3475,30 +3605,48 @@
 
     let shakeX = 0;
     let shakeY = 0;
+    const superProg = match.superFlash > 0 ? 1 - Math.min(1, match.superFlash / SUPER_FLASH_DURATION) : -1;
+    const superZoomEnv = superProg >= 0
+      ? (superProg < 0.12 ? superProg / 0.12 : superProg > 0.86 ? (1 - superProg) / 0.14 : 1)
+      : 0;
+    const superActor = match.superFlash > 0 ? match.fighters[match.superOwner] : null;
     if (match.shake > 0.2) {
       shakeX = (Math.random() - 0.5) * match.shake * 1.8;
       shakeY = (Math.random() - 0.5) * match.shake * 1.2;
+    }
+    if (superZoomEnv > 0.05) {
+      // Intense Dragon Ball power-up tremor!
+      shakeX += (Math.random() - 0.5) * 9 * superZoomEnv;
+      shakeY += (Math.random() - 0.5) * 7 * superZoomEnv;
     }
 
     if (isPortraitArena) {
       const p1 = match.fighters[0];
       const p2 = match.fighters[1];
       const dist = p1 && p2 ? Math.abs(p2.x - p1.x) : 480;
-      const targetViewW = Math.max(660, Math.min(900, dist + 340));
-      const midX = p1 && p2 ? (p1.x + p2.x) * 0.5 : W * 0.5;
+      const baseViewW = Math.max(660, Math.min(900, dist + 340));
+      const targetViewW = superActor
+        ? baseViewW * (1 - 0.42 * superZoomEnv) // Dramatic DBZ zoom straight onto attacker!
+        : baseViewW;
+      const midX = superActor
+        ? ((p1.x + p2.x) * 0.5) * (1 - superZoomEnv) + superActor.x * superZoomEnv
+        : (p1 && p2 ? (p1.x + p2.x) * 0.5 : W * 0.5);
       const halfV = targetViewW * 0.5;
-      const targetCamX = Math.max(halfV + 16, Math.min(W - halfV - 16, midX));
+      const targetCamX = superActor
+        ? Math.max(halfV - 80, Math.min(W - halfV + 80, midX))
+        : Math.max(halfV + 16, Math.min(W - halfV - 16, midX));
       if (match.camViewW == null) {
         match.camViewW = targetViewW;
         match.camX = targetCamX;
       } else {
-        match.camViewW += (targetViewW - match.camViewW) * 0.14;
-        match.camX += (targetCamX - match.camX) * 0.16;
+        const lerpRate = superActor ? 0.26 : 0.14;
+        match.camViewW += (targetViewW - match.camViewW) * lerpRate;
+        match.camX += (targetCamX - match.camX) * lerpRate;
       }
 
       const scale = cW / match.camViewW;
       const camLeft = match.camX - match.camViewW * 0.5;
-      const floorScreenY = cH * 0.81;
+      const floorScreenY = cH * (superActor ? 0.72 + (1 - superZoomEnv) * 0.09 : 0.81);
       const offsetY = floorScreenY - FLOOR_Y * scale;
       const worldDrawX = -camLeft * scale + shakeX * scale;
       const worldDrawY = offsetY + shakeY * scale;
@@ -3593,7 +3741,16 @@
       ctx.fillStyle = '#08060f';
       ctx.fillRect(0, 0, W, H);
       ctx.save();
-      ctx.translate(shakeX, shakeY);
+      if (superActor && superZoomEnv > 0.01) {
+        const dz = 1 + 0.88 * superZoomEnv;
+        const focusX = Math.max(240, Math.min(W - 240, superActor.x));
+        const focusY = Math.max(240, Math.min(H - 120, superActor.y - 135));
+        ctx.translate(W * 0.5 + shakeX, H * 0.5 + shakeY);
+        ctx.scale(dz, dz);
+        ctx.translate(-focusX, -focusY);
+      } else {
+        ctx.translate(shakeX, shakeY);
+      }
     }
 
     // 1. Stage background (Martini Bar Puerto Banús! Overscan slightly so screen shake never shows edges)
@@ -3645,26 +3802,13 @@
       ctx.restore();
     });
 
-    // 3. Super Freeze dim overlay
+    // 3. Super Freeze dramatic dim + roaring DRAGON BALL Z Ki Aura behind attacker!
     if (match.superFlash > 0) {
-      ctx.fillStyle = `rgba(8, 4, 20, ${Math.min(0.68, match.superFlash * 1.4)})`;
-      ctx.fillRect(0, 0, W, H);
-      // Dramatic comic speed-lines radiating behind super owner
+      ctx.fillStyle = `rgba(6, 3, 16, ${Math.min(0.76, 0.76 * superZoomEnv)})`;
+      ctx.fillRect(-600, -600, W + 1200, H + 1200);
       const owner = match.fighters[match.superOwner];
       if (owner) {
-        ctx.save();
-        ctx.translate(owner.x, owner.y - 120);
-        for (let i = 0; i < 24; i++) {
-          const a = (i / 24) * Math.PI * 2 + match.superFlash * 2;
-          ctx.strokeStyle = i % 2 === 0 ? owner.def.accent : '#fff3b0';
-          ctx.lineWidth = 4;
-          ctx.globalAlpha = 0.55;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * 90, Math.sin(a) * 90);
-          ctx.lineTo(Math.cos(a) * 900, Math.sin(a) * 900);
-          ctx.stroke();
-        }
-        ctx.restore();
+        drawDbzAura(owner, match.superFlash);
       }
     }
 
@@ -3674,7 +3818,37 @@
       const sb = ['attack', 'special', 'super'].includes(b.state) ? 1 : 0;
       return sa - sb;
     });
-    sorted.forEach((f) => window.PixelSprites.drawFighter(ctx, f));
+    sorted.forEach((f) => {
+      const isSuperOwner = match.superFlash > 0 && f.side === match.superOwner;
+      if (isSuperOwner) {
+        ctx.save();
+        ctx.shadowColor = f.def.accent || '#facc15';
+        ctx.shadowBlur = 28;
+        window.PixelSprites.drawFighter(ctx, f);
+        ctx.restore();
+        // Front wisps of golden Ki licking upward across legs/waist
+        const ft = performance.now() * 0.001;
+        ctx.save();
+        ctx.globalAlpha = 0.42 * superZoomEnv;
+        ctx.fillStyle = f.def.accent2 || '#fff7d6';
+        for (let k = -2; k <= 2; k++) {
+          const wx = f.x + k * 28 + Math.sin(ft * 26 + k) * 9;
+          const wh = 48 + Math.abs(Math.sin(ft * 20 + k * 1.7)) * 74;
+          ctx.beginPath();
+          ctx.moveTo(wx - 12, FLOOR_Y + 6);
+          ctx.quadraticCurveTo(wx, FLOOR_Y - wh, wx + 12, FLOOR_Y + 6);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (match.superFlash > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        window.PixelSprites.drawFighter(ctx, f);
+        ctx.restore();
+      } else {
+        window.PixelSprites.drawFighter(ctx, f);
+      }
+    });
 
     // 5. Projectiles (retro 16-bit pixel art!)
     match.projectiles.forEach((pr) => window.PixelSprites.drawProjectile(ctx, pr));
@@ -3714,21 +3888,10 @@
 
     ctx.restore();
 
-    // 8. Center Round / KO / Super PORTRAIT CUT-IN banner (full-canvas screen space!)
+    // 8. Center Round / KO / CINEMATIC DBZ SUPER OVERLAY (never hides the zoomed fighter!)
     screens.fight.classList.toggle('super-active', match.superFlash > 0);
     if (match.superFlash > 0 && match.superBanner) {
-      if (isPortraitArena) {
-        const os = cW / W;
-        ctx.save();
-        ctx.fillStyle = 'rgba(6, 3, 14, 0.84)';
-        ctx.fillRect(0, 0, cW, cH);
-        ctx.translate(0, (cH - H * os) * 0.46);
-        ctx.scale(os, os);
-        drawSuperCutIn(match.fighters[match.superOwner], match.superBanner, match.superFlash);
-        ctx.restore();
-      } else {
-        drawSuperCutIn(match.fighters[match.superOwner], match.superBanner, match.superFlash);
-      }
+      drawSuperCinemaOverlay(match.fighters[match.superOwner], match.superBanner, match.superFlash, cW, cH, isPortraitArena);
     } else if (match.bannerText) {
       const bColor = match.bannerText === '¡K.O.!' ? '#ff5400' : '#ffe066';
       if (isPortraitArena) {
@@ -3742,6 +3905,109 @@
         drawBanner(match.bannerText, match.bannerSub, bColor);
       }
     }
+  }
+
+  // === THEATRICAL DBZ SUPER OVERLAY (Letterbox bars + Side Anime Flash + Super Title + Impact Burst!) ===
+  function drawSuperCinemaOverlay(owner, title, flashLeft, cW, cH, isPort) {
+    if (!owner) return;
+    const progress = 1 - Math.min(1, flashLeft / SUPER_FLASH_DURATION);
+    const barEnv = progress < 0.14 ? progress / 0.14 : progress > 0.9 ? (1 - progress) / 0.1 : 1;
+    const barH = Math.round(cH * (isPort ? 0.085 : 0.115) * barEnv);
+    const c1 = owner.def.accent || '#facc15';
+    const c2 = owner.def.accent2 || '#fff3b0';
+
+    ctx.save();
+
+    // 1. Sleek cinema letterbox bars top & bottom
+    ctx.fillStyle = '#05020a';
+    ctx.fillRect(0, 0, cW, barH);
+    ctx.fillRect(0, cH - barH, cW, barH);
+    ctx.fillStyle = c1;
+    ctx.fillRect(0, barH, cW, 4);
+    ctx.fillRect(0, cH - barH - 4, cW, 4);
+
+    // 2. Act 2 (0.44..0.88): Sleek angled Anime Portrait Flash along the top-corner (never covers zoomed fighter!)
+    if (progress >= 0.42 && progress <= 0.9) {
+      const pEnv = progress < 0.5 ? (progress - 0.42) / 0.08 : progress > 0.82 ? (0.9 - progress) / 0.08 : 1;
+      const pImg = images['p_' + owner.def.id];
+      if (pImg && pImg.complete && pImg.naturalWidth > 0) {
+        const size = isPort ? 228 : 246;
+        const onRight = owner.side === 0;
+        const slideOffset = (1 - pEnv) * 260;
+        const px = onRight ? cW - size - 22 + slideOffset : 22 - slideOffset;
+        const py = barH + (isPort ? 22 : 24);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, pEnv));
+        // Diagonal glow backing
+        ctx.fillStyle = c1;
+        ctx.beginPath();
+        ctx.roundRect(px - 6, py - 6, size + 12, size + 12, 16);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(px, py, size, size, 12);
+        ctx.clip();
+        ctx.drawImage(pImg, px, py, size, size);
+        ctx.restore();
+
+        // Crisp fighter tag above portrait
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, pEnv));
+        ctx.font = `italic 900 ${isPort ? 22 : 26}px Impact, "Arial Black", sans-serif`;
+        ctx.textAlign = onRight ? 'right' : 'left';
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = '#09060f';
+        ctx.fillStyle = '#fff';
+        const tx = onRight ? px + size : px;
+        ctx.strokeText(owner.def.name, tx, py + size + 28);
+        ctx.fillText(owner.def.name, tx, py + size + 28);
+        ctx.restore();
+      }
+    }
+
+    // 3. Giant slamming Super Attack Title across lower third
+    const tEnv = progress < 0.14 ? progress / 0.14 : progress > 0.88 ? (1 - progress) / 0.12 : 1;
+    const tScale = progress < 0.14 ? 1.55 - 0.55 * (progress / 0.14) : 1 + Math.sin(progress * 24) * 0.02;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, tEnv));
+    ctx.translate(cW * 0.5, cH - barH - (isPort ? 88 : 74));
+    ctx.scale(tScale, tScale);
+    ctx.transform(1, 0, -0.14, 1, 0, 0);
+
+    const fontSize = isPort ? 44 : 62;
+    ctx.font = `italic 900 ${fontSize}px Impact, "Arial Black", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = `⚡ ${title} ⚡`;
+
+    // Dark banner strip behind title for 100% crisp contrast
+    const tw = Math.min(cW * 0.94, ctx.measureText(label).width + 48);
+    ctx.fillStyle = 'rgba(10, 6, 22, 0.84)';
+    ctx.strokeStyle = c1;
+    ctx.lineWidth = 4;
+    ctx.fillRect(-tw * 0.5, -fontSize * 0.68, tw, fontSize * 1.36);
+    ctx.strokeRect(-tw * 0.5, -fontSize * 0.68, tw, fontSize * 1.36);
+
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = '#09060f';
+    ctx.strokeText(label, 0, 2);
+    const tg = ctx.createLinearGradient(0, -fontSize * 0.5, 0, fontSize * 0.5);
+    tg.addColorStop(0, '#ffffff');
+    tg.addColorStop(0.5, c2);
+    tg.addColorStop(1, c1);
+    ctx.fillStyle = tg;
+    ctx.fillText(label, 0, 2);
+    ctx.restore();
+
+    // 4. Explosive white-gold launch flash at entry (0..0.08) and climax release (0.86..1.0)!
+    let flashA = 0;
+    if (progress < 0.08) flashA = (1 - progress / 0.08) * 0.68;
+    else if (progress > 0.86) flashA = Math.sin(((progress - 0.86) / 0.14) * Math.PI) * 0.78;
+    if (flashA > 0.01) {
+      ctx.fillStyle = `rgba(255, 250, 224, ${flashA})`;
+      ctx.fillRect(0, 0, cW, cH);
+    }
+
+    ctx.restore();
   }
 
   function drawSuperCutIn(owner, title, flashLeft) {
