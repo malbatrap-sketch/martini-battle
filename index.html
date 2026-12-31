@@ -14,7 +14,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
 </head>
 <body>
   <div id="app">
@@ -168,6 +168,27 @@
           <p id="story-text" class="story-text"></p>
           <div class="story-cta">
             <span id="story-hint" class="story-hint">TOCA O PULSA ENTER ▶</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2.3: ANIMATED STORY CUTSCENE (HERO WALKS UP TO MATT CORREA & TANGLED DJ CABLES) -->
+      <section id="screen-cutscene" class="screen cutscene-screen" aria-label="Cinemática del Modo Historia">
+        <canvas id="cutscene-canvas" width="1280" height="720"></canvas>
+        <div class="cutscene-topbar">
+          <div id="cut-chapter" class="story-chapter">🎬 CAP. 1 · LA CABINA DE MATT</div>
+          <button id="btn-cut-skip" class="story-skip-btn" type="button">SALTAR »</button>
+        </div>
+        <div id="cut-box-wrap" class="cutscene-box-wrap is-hidden">
+          <div class="story-box cutscene-box" id="cut-box" role="button" tabindex="0" aria-label="Avanzar escena">
+            <div class="story-speaker-row">
+              <span id="cut-speaker" class="story-speaker">MATT CORREA</span>
+              <span id="cut-step" class="story-step">1 / 5</span>
+            </div>
+            <p id="cut-text" class="story-text"></p>
+            <div class="story-cta">
+              <span id="cut-hint" class="story-hint">TOCA O PULSA ENTER ▶</span>
+            </div>
           </div>
         </div>
       </section>
@@ -387,7 +408,7 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=25"></script>
-  <script src="game.js?v=25"></script>
+  <script src="sprites.js?v=26"></script>
+  <script src="game.js?v=26"></script>
 </body>
 </html>

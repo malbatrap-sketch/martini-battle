@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=25';
+  const ASSET_VER = '?v=26';
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
     if (!path || path.startsWith('data:') || path.includes('?')) return path;
@@ -317,23 +317,28 @@
       introLines: (hero) => [
         {
           side: 'narrator',
-          speaker: 'CAPÍTULO 1 · LA CABINA',
-          text: 'Arranca la noche en Puerto Banús. Desde la cabina de DJ retumba un vinilo clásico… ¡un icono legendario del Martini Bar corta el paso!',
+          speaker: 'CAPÍTULO 1 · LOS CABLES',
+          text: 'Viernes noche en Puerto Banús. La cabina del Martini Bar echa chispas: alguien ha hecho un nudo imposible con los cables de la mesa de DJ…',
         },
         {
           side: 'right',
           speaker: 'MATT CORREA',
-          text: '«¿Qué pasa, tronco? Aquí el disyokei lleva pinchando desde antes de que abrieran la terraza.»',
+          text: '«¡¿Qué pasa, tronco?! ¡¿Quién ha liado todos los cables de la mesa del disyokei?! ¡Llevo media hora desenredando esto!»',
         },
         {
           side: 'left',
           speaker: hero.name,
-          text: `«¡Baja la mesa, Matt! Hoy nos toca defender el Martini con ${hero.sp1Name}.»`,
+          text: `«¡Tranquilo, Matt! Solo vine a pedir un temazo… ¡yo no he tocado tus cables!»`,
         },
         {
           side: 'right',
           speaker: 'MATT CORREA',
-          text: '«Primero échame un combate… y al terminar, ¿me das una agüinchi?»',
+          text: '«¡Ya, ya, eso dicen todos! Hasta que no te gane un combate no me calmo… ¡y luego me das una agüinchi!»',
+        },
+        {
+          side: 'left',
+          speaker: hero.name,
+          text: '«¡Pues suelta el vinilo y vamos al lío!»',
         },
       ],
       winLines: (hero) => [
@@ -643,6 +648,7 @@
     title: document.getElementById('screen-title'),
     select: document.getElementById('screen-select'),
     story: document.getElementById('screen-story'),
+    cutscene: document.getElementById('screen-cutscene'),
     vs: document.getElementById('screen-vs'),
     fight: document.getElementById('screen-fight'),
   };
@@ -754,6 +760,7 @@
     els.modalPause.classList.add('hidden');
     els.modalVictory.classList.add('hidden');
     if (name !== 'story') stopStoryTimer();
+    if (name !== 'cutscene') stopCutscene();
     if (name !== 'fight') {
       state.paused = false;
       match = null;
@@ -1358,9 +1365,531 @@
     showPreFightStory(showVsIntro);
   }
 
+  // === ANIMATED STORY CUTSCENE ENGINE (CAP. 1: HERO WALKS UP TO MATT CORREA & TANGLED DJ CABLES) ===
+  const cutCanvas = document.getElementById('cutscene-canvas');
+  const cutCtx = cutCanvas ? cutCanvas.getContext('2d') : null;
+  let cutState = null;
+
+  function stopCutscene() {
+    if (cutState?.typeTimer) clearInterval(cutState.typeTimer);
+    cutState = null;
+  }
+
+  function renderCutLine() {
+    if (!cutState) return;
+    const line = cutState.lines[cutState.idx];
+    if (!line) return finishCutscene();
+    if (cutState.typeTimer) clearInterval(cutState.typeTimer);
+    cutState.typed = 0;
+
+    const spEl = document.getElementById('cut-speaker');
+    spEl.textContent = line.speaker;
+    spEl.className = 'story-speaker' + (line.side === 'right' ? ' speaker-right' : line.side === 'narrator' ? ' speaker-narrator' : '');
+    document.getElementById('cut-step').textContent = `${cutState.idx + 1} / ${cutState.lines.length}`;
+    const textEl = document.getElementById('cut-text');
+    textEl.textContent = '';
+
+    cutState.typeTimer = setInterval(() => {
+      if (!cutState) return;
+      cutState.typed += 2;
+      if (cutState.typed >= line.text.length) {
+        textEl.textContent = line.text;
+        clearInterval(cutState.typeTimer);
+        cutState.typeTimer = null;
+      } else {
+        textEl.textContent = line.text.slice(0, cutState.typed);
+      }
+    }, 20);
+    if (line.side === 'right') audio.sfxSpecial('matt');
+    else audio.sfxSelect();
+  }
+
+  function advanceCutscene() {
+    if (!cutState) return;
+    // If still walking up, skip straight to the confrontation!
+    if (cutState.phase === 'walk') {
+      cutState.walkT = 1;
+      cutState.phase = 'talk';
+      document.getElementById('cut-box-wrap').classList.remove('is-hidden');
+      renderCutLine();
+      return;
+    }
+    if (cutState.phase === 'ignition') return finishCutscene();
+
+    const line = cutState.lines[cutState.idx];
+    if (!line) return finishCutscene();
+    if (cutState.typeTimer) {
+      clearInterval(cutState.typeTimer);
+      cutState.typeTimer = null;
+      document.getElementById('cut-text').textContent = line.text;
+      return;
+    }
+    if (cutState.idx + 1 < cutState.lines.length) {
+      cutState.idx++;
+      renderCutLine();
+    } else {
+      // Final spark clash ignition before cutting to VS!
+      cutState.phase = 'ignition';
+      cutState.ignT = 0;
+      document.getElementById('cut-box-wrap').classList.add('is-hidden');
+      audio.sfxBoom();
+    }
+  }
+
+  function finishCutscene() {
+    const cb = cutState?.onDone;
+    stopCutscene();
+    if (typeof cb === 'function') cb();
+  }
+
+  function startMattCutscene(hero, enemy, onDone) {
+    audio.ensure();
+    document.getElementById('cut-chapter').textContent = `CAP. 1 · ${enemy.name}`;
+    document.getElementById('cut-box-wrap').classList.add('is-hidden');
+    cutState = {
+      hero,
+      enemy,
+      lines: enemy.introLines(hero),
+      idx: 0,
+      typed: 0,
+      typeTimer: null,
+      phase: 'walk', // walk -> talk -> ignition
+      t: 0,
+      walkT: 0,
+      ignT: 0,
+      onDone,
+      sparks: [],
+      dust: [],
+    };
+    setScreen('cutscene');
+  }
+
+  function drawDjBoothWithTangledCables(ctx, x, floorY, t, angryLevel) {
+    ctx.save();
+    ctx.translate(x, floorY);
+
+    // Subtle ground shadow under DJ flight case
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 138, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Main black/chrome DJ booth table
+    ctx.fillStyle = '#111827';
+    ctx.strokeStyle = '#070a12';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(-118, -112, 236, 112, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Metallic corner brackets
+    ctx.fillStyle = '#94a3b8';
+    [[-118, -112], [102, -112], [-118, -16], [102, -16]].forEach(([bx, by]) => {
+      ctx.fillRect(bx, by, 16, 16);
+    });
+
+    // Glowing front neon LED equalizer panel
+    ctx.fillStyle = '#0b1020';
+    ctx.fillRect(-98, -90, 196, 56);
+    for (let i = 0; i < 12; i++) {
+      const h = 10 + Math.abs(Math.sin(t * (angryLevel ? 14 : 6) + i * 0.9)) * 34;
+      ctx.fillStyle = angryLevel && i % 3 === 0 ? '#ef4444' : i % 2 === 0 ? '#38bdf8' : '#facc15';
+      ctx.fillRect(-90 + i * 15.5, -40 - h, 11, h);
+    }
+
+    // Small glowing label
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'italic 900 13px Impact, "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('MARTINI DJ', 0, -14);
+
+    // Top deck surface
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-126, -124, 252, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Left & right turntables (spinning slightly crooked / glitchy!)
+    [-72, 72].forEach((tx, idx) => {
+      ctx.fillStyle = '#090b10';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(tx, -124, 34, 9, idx === 0 ? -0.06 : 0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Red/gold vinyl center label
+      ctx.fillStyle = idx === 0 ? '#ef4444' : '#facc15';
+      ctx.beginPath();
+      ctx.ellipse(tx, -124, 11, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Blinking error LED
+      if (Math.sin(t * 16 + idx * 2) > 0) {
+        ctx.fillStyle = '#ff3b30';
+        ctx.beginPath();
+        ctx.arc(tx + 24, -126, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // Center mixer
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(-26, -134, 52, 14);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-16, -130, 8, 5);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(8, -130, 8, 5);
+
+    // === HILARIOUS TANGLED KNOT OF DJ CABLES spilling across the deck & floor! ===
+    const cableColors = ['#ef4444', '#facc15', '#38bdf8', '#a855f7', '#22c55e'];
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // Dark outline pass
+    const drawLoops = (width, colorOverride) => {
+      const wobble = Math.sin(t * 10) * (angryLevel ? 2.5 : 0.8);
+      const paths = [
+        [[-88, -120], [-145, -75], [-108, -28], [-152, 10], [-82, 18], [-115, -45]],
+        [[-22, -122], [-75, -80 + wobble], [-36, -34], [-96, 8], [-28, 22], [18, -20]],
+        [[18, -122], [-18, -86], [56, -68 + wobble], [-6, -24], [78, 12], [12, 26]],
+        [[84, -120], [134, -84], [92, -32], [148, 4], [74, 24], [38, -56]],
+        [[-52, -118], [12, -92 - wobble], [-14, -52], [44, -8], [-44, 14], [94, -10]],
+      ];
+      paths.forEach((pts, i) => {
+        ctx.strokeStyle = colorOverride || cableColors[i % cableColors.length];
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length; k += 2) {
+          const p1 = pts[k];
+          const p2 = pts[k + 1] || pts[k];
+          ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]);
+        }
+        ctx.stroke();
+      });
+    };
+    drawLoops(9.5, '#09070f');
+    drawLoops(5.5, null);
+
+    // Dangling unplugged XLR/jack plugs in the knot!
+    [[-148, 12], [142, 6], [-24, 24], [72, 18]].forEach(([px, py]) => {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#09070f';
+      ctx.lineWidth = 2;
+      ctx.fillRect(px - 6, py - 4, 12, 8);
+      ctx.strokeRect(px - 6, py - 4, 12, 8);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(px + 6, py - 2, 7, 4);
+    });
+
+    // Live crackling electric spark ring right over the cable mess!
+    const sparkPulse = Math.sin(t * 22);
+    if (sparkPulse > 0.25) {
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 3;
+      const sx = -45 + Math.sin(t * 9) * 58;
+      const sy = -62 + Math.cos(t * 11) * 28;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + t * 5;
+        ctx.beginPath();
+        ctx.moveTo(sx + Math.cos(a) * 4, sy + Math.sin(a) * 4);
+        ctx.lineTo(sx + Math.cos(a) * 18, sy + Math.sin(a) * 18);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function updateAndRenderCutscene(dt) {
+    if (!cutState || !cutCtx || !cutCanvas) return;
+    cutState.t += dt;
+    const t = cutState.t;
+
+    // Advance phase timers
+    if (cutState.phase === 'walk') {
+      cutState.walkT = Math.min(1, cutState.walkT + dt / 2.25);
+      // Spawn subtle dust puffs while walking in!
+      if (Math.random() < 0.35) {
+        const heroX = -90 + cutState.walkT * 430;
+        cutState.dust.push({ x: heroX - 18, y: FLOOR_Y - 2, vx: -40 - Math.random() * 50, vy: -18 - Math.random() * 28, r: 5 + Math.random() * 7, life: 0.45, max: 0.45 });
+      }
+      if (cutState.walkT >= 1) {
+        cutState.phase = 'talk';
+        document.getElementById('cut-box-wrap').classList.remove('is-hidden');
+        renderCutLine();
+      }
+    } else if (cutState.phase === 'ignition') {
+      cutState.ignT += dt;
+      if (cutState.ignT >= 0.72) {
+        finishCutscene();
+        return;
+      }
+    }
+
+    // Spawn angry electric sparks from the tangled DJ cables
+    if (Math.random() < 0.25) {
+      cutState.sparks.push({
+        x: 820 + (Math.random() - 0.5) * 150,
+        y: FLOOR_Y - 68 + (Math.random() - 0.5) * 48,
+        vx: (Math.random() - 0.5) * 180,
+        vy: -90 - Math.random() * 140,
+        color: Math.random() < 0.5 ? '#fde047' : '#38bdf8',
+        life: 0.42,
+        max: 0.42,
+      });
+    }
+    cutState.sparks = cutState.sparks.filter((p) => {
+      p.life -= dt; p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.life > 0;
+    });
+    cutState.dust = cutState.dust.filter((p) => {
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.life > 0;
+    });
+
+    // Resize canvas cleanly to match portrait or landscape container
+    const rect = cutCanvas.parentElement?.getBoundingClientRect();
+    const isPort = !!(rect && rect.height > rect.width * 0.94 && window.innerWidth <= 720);
+    const cW = isPort ? 720 : W;
+    const cH = isPort ? Math.max(720, Math.min(1600, Math.round(720 * (rect.height / rect.width)))) : H;
+    if (cutCanvas.width !== cW || cutCanvas.height !== cH) {
+      cutCanvas.width = cW;
+      cutCanvas.height = cH;
+    }
+
+    const bgIm = images['stage_night'];
+    const hasBg = bgIm && bgIm.complete && bgIm.naturalWidth > 0;
+
+    // Camera framing: hero walks from left toward Matt & DJ booth (right)!
+    const heroWorldX = cutState.phase === 'walk'
+      ? -60 + cutState.walkT * 420
+      : 360 + (cutState.phase === 'ignition' ? cutState.ignT * 90 : 0);
+    const mattWorldX = 680 - (cutState.phase === 'ignition' ? cutState.ignT * 75 : 0);
+    const boothWorldX = 835;
+
+    cutCtx.save();
+    if (isPort) {
+      const viewW = cutState.phase === 'walk' ? 920 : 840;
+      const midX = cutState.phase === 'walk' ? Math.max(480, Math.min(640, heroWorldX + 250)) : 610;
+      const scale = cW / viewW;
+      const camLeft = midX - viewW * 0.5;
+      const floorScreenY = cH * 0.67;
+      const offsetY = floorScreenY - FLOOR_Y * scale;
+      const stageBottomY = offsetY + H * scale;
+
+      // Seamless night sky gradient
+      const sky = cutCtx.createLinearGradient(0, 0, 0, cH);
+      sky.addColorStop(0, '#050814');
+      sky.addColorStop(0.55, '#0e1938');
+      sky.addColorStop(1, '#090612');
+      cutCtx.fillStyle = sky;
+      cutCtx.fillRect(0, 0, cW, cH);
+
+      if (hasBg && stageBottomY < cH) {
+        const iw = bgIm.naturalWidth, ih = bgIm.naturalHeight;
+        cutCtx.drawImage(bgIm, Math.max(0, (camLeft / W) * iw), ih * 0.82, Math.min(iw, (viewW / W) * iw), ih * 0.18, 0, stageBottomY - 12, cW, cH - stageBottomY + 18);
+      }
+
+      cutCtx.translate(-camLeft * scale, offsetY);
+      cutCtx.scale(scale, scale);
+    } else {
+      cutCtx.fillStyle = '#070b18';
+      cutCtx.fillRect(0, 0, W, H);
+    }
+
+    // Draw Noche en Banús stage backdrop
+    if (hasBg) {
+      cutCtx.drawImage(bgIm, -24, -18, W + 48, H + 36);
+      if (isPort) {
+        const tf = cutCtx.createLinearGradient(0, -18, 0, 120);
+        tf.addColorStop(0, '#070b1a');
+        tf.addColorStop(0.6, 'rgba(11, 20, 48, 0.55)');
+        tf.addColorStop(1, 'rgba(11, 20, 48, 0)');
+        cutCtx.fillStyle = tf;
+        cutCtx.fillRect(-24, -18, W + 48, 138);
+      }
+    }
+    cutCtx.fillStyle = 'rgba(15, 23, 52, 0.22)';
+    cutCtx.fillRect(0, 0, W, H);
+
+    // Draw DJ booth + tangled neon cables
+    const currentLine = cutState.lines[cutState.idx];
+    const mattSpeaking = cutState.phase === 'talk' && currentLine?.side === 'right';
+    const heroSpeaking = cutState.phase === 'talk' && currentLine?.side === 'left';
+    const isAngry = cutState.phase === 'walk' || mattSpeaking || cutState.phase === 'ignition';
+
+    drawDjBoothWithTangledCables(cutCtx, boothWorldX, FLOOR_Y + 2, t, isAngry);
+
+    // Draw Matt Correa standing angrily by the DJ booth (flipped facing left!)
+    const mattIm = window.PixelSprites?.getSpriteImg?.('matt');
+    const mattH = 282;
+    const mattW = mattIm && mattIm.naturalWidth > 0 ? mattH * (mattIm.naturalWidth / mattIm.naturalHeight) : 160;
+    const mattBob = isAngry ? Math.abs(Math.sin(t * 11)) * -8 : Math.sin(t * 3.5) * 3;
+    const mattJitter = isAngry ? Math.sin(t * 48) * 3.5 : 0;
+
+    cutCtx.save();
+    cutCtx.fillStyle = 'rgba(0,0,0,0.45)';
+    cutCtx.beginPath();
+    cutCtx.ellipse(mattWorldX, FLOOR_Y + 4, 68, 15, 0, 0, Math.PI * 2);
+    cutCtx.fill();
+    if (mattSpeaking) {
+      cutCtx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      cutCtx.lineWidth = 5;
+      cutCtx.beginPath();
+      cutCtx.ellipse(mattWorldX, FLOOR_Y + 4, 80 + Math.sin(t * 8) * 6, 19, 0, 0, Math.PI * 2);
+      cutCtx.stroke();
+    }
+    cutCtx.translate(mattWorldX + mattJitter, FLOOR_Y + mattBob);
+    cutCtx.scale(-1, 1);
+    if (mattIm && mattIm.complete && mattIm.naturalWidth > 0) {
+      cutCtx.drawImage(mattIm, -mattW * 0.5, -mattH, mattW, mattH);
+    }
+    cutCtx.restore();
+
+    // Crisp vector comic anger vein (renders identically on iOS, Android & desktop!)
+    if (isAngry) {
+      const ax = mattWorldX - 44;
+      const ay = FLOOR_Y - mattH - 18 + Math.sin(t * 14) * 5;
+      const s = 1 + Math.sin(t * 16) * 0.16;
+      cutCtx.save();
+      cutCtx.translate(ax, ay);
+      cutCtx.scale(s, s);
+      cutCtx.lineCap = 'round';
+      [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach((rot) => {
+        cutCtx.save();
+        cutCtx.rotate(rot + 0.35);
+        cutCtx.strokeStyle = '#09060f';
+        cutCtx.lineWidth = 10;
+        cutCtx.beginPath();
+        cutCtx.arc(13, 13, 10, Math.PI * 0.9, Math.PI * 1.65);
+        cutCtx.stroke();
+        cutCtx.strokeStyle = '#ef4444';
+        cutCtx.lineWidth = 5;
+        cutCtx.beginPath();
+        cutCtx.arc(13, 13, 10, Math.PI * 0.9, Math.PI * 1.65);
+        cutCtx.stroke();
+        cutCtx.restore();
+      });
+      cutCtx.restore();
+
+      // Rising white steam puffs
+      const puffY = FLOOR_Y - mattH - 18 - ((t * 48) % 36);
+      const puffA = 1 - ((t * 48) % 36) / 36;
+      cutCtx.save();
+      cutCtx.globalAlpha = puffA * 0.72;
+      cutCtx.fillStyle = '#fff';
+      cutCtx.beginPath();
+      cutCtx.arc(mattWorldX + 38, puffY, 10 + (1 - puffA) * 8, 0, Math.PI * 2);
+      cutCtx.fill();
+      cutCtx.restore();
+    }
+
+    // Draw chosen Hero walking in from the left -> stopping across from Matt!
+    const heroIm = window.PixelSprites?.getSpriteImg?.(cutState.hero.id);
+    const heroH = 278;
+    const heroW = heroIm && heroIm.naturalWidth > 0 ? heroH * (heroIm.naturalWidth / heroIm.naturalHeight) : 158;
+    const walking = cutState.phase === 'walk';
+    const heroBob = walking ? Math.abs(Math.sin(t * 11)) * -15 : heroSpeaking ? Math.sin(t * 9) * -5 : Math.sin(t * 3.5) * 3;
+    const heroTilt = walking ? 0.08 + Math.sin(t * 11) * 0.04 : heroSpeaking ? 0.03 : 0;
+
+    cutCtx.save();
+    cutCtx.fillStyle = 'rgba(0,0,0,0.45)';
+    cutCtx.beginPath();
+    cutCtx.ellipse(heroWorldX, FLOOR_Y + 4, 66, 15, 0, 0, Math.PI * 2);
+    cutCtx.fill();
+    if (heroSpeaking) {
+      cutCtx.strokeStyle = 'rgba(250, 204, 21, 0.78)';
+      cutCtx.lineWidth = 5;
+      cutCtx.beginPath();
+      cutCtx.ellipse(heroWorldX, FLOOR_Y + 4, 78 + Math.sin(t * 8) * 6, 19, 0, 0, Math.PI * 2);
+      cutCtx.stroke();
+    }
+    cutCtx.translate(heroWorldX, FLOOR_Y + heroBob);
+    cutCtx.rotate(heroTilt);
+    if (heroIm && heroIm.complete && heroIm.naturalWidth > 0) {
+      cutCtx.drawImage(heroIm, -heroW * 0.5, -heroH, heroW, heroH);
+    }
+    cutCtx.restore();
+
+    // Crisp vector '?' shock mark over hero when Matt yells about cables!
+    if (mattSpeaking && cutState.idx === 1) {
+      cutCtx.save();
+      const qy = FLOOR_Y - heroH - 22 + Math.sin(t * 9) * 5;
+      cutCtx.font = 'italic 900 54px Impact, "Arial Black", sans-serif';
+      cutCtx.textAlign = 'center';
+      cutCtx.lineWidth = 9;
+      cutCtx.strokeStyle = '#09060f';
+      cutCtx.fillStyle = '#fde047';
+      cutCtx.strokeText('?!', heroWorldX + 26, qy);
+      cutCtx.fillText('?!', heroWorldX + 26, qy);
+      cutCtx.restore();
+    }
+
+    // Floating comic label over tangled cables during the walk-in!
+    if (cutState.phase === 'walk' && Math.sin(t * 6) > -0.3) {
+      cutCtx.save();
+      cutCtx.font = 'italic 900 28px Impact, "Arial Black", sans-serif';
+      cutCtx.textAlign = 'center';
+      cutCtx.lineWidth = 7;
+      cutCtx.strokeStyle = '#09070f';
+      cutCtx.fillStyle = '#fde047';
+      cutCtx.strokeText('⚡ ¡CABLES LIADOS! ⚡', boothWorldX - 30, FLOOR_Y - 178 + Math.sin(t * 10) * 4);
+      cutCtx.fillText('⚡ ¡CABLES LIADOS! ⚡', boothWorldX - 30, FLOOR_Y - 178 + Math.sin(t * 10) * 4);
+      cutCtx.restore();
+    }
+
+    // Draw dust & electric spark particles
+    cutState.dust.forEach((p) => {
+      cutCtx.save();
+      cutCtx.globalAlpha = (p.life / p.max) * 0.65;
+      cutCtx.fillStyle = '#f8fafc';
+      cutCtx.beginPath();
+      cutCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      cutCtx.fill();
+      cutCtx.restore();
+    });
+    cutState.sparks.forEach((p) => {
+      cutCtx.save();
+      cutCtx.globalAlpha = p.life / p.max;
+      cutCtx.fillStyle = p.color;
+      cutCtx.beginPath();
+      cutCtx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+      cutCtx.fill();
+      cutCtx.restore();
+    });
+
+    cutCtx.restore();
+
+    // Final comic clash flash when argument ignites into battle!
+    if (cutState.phase === 'ignition') {
+      const a = Math.sin((cutState.ignT / 0.72) * Math.PI);
+      cutCtx.save();
+      cutCtx.fillStyle = `rgba(255, 243, 176, ${a * 0.62})`;
+      cutCtx.fillRect(0, 0, cW, cH);
+      cutCtx.translate(cW * 0.5, cH * 0.44);
+      const popScale = 0.8 + Math.min(0.45, cutState.ignT * 1.4);
+      cutCtx.scale(popScale, popScale);
+      cutCtx.font = `italic 900 ${isPort ? 76 : 108}px Impact, "Arial Black", sans-serif`;
+      cutCtx.textAlign = 'center';
+      cutCtx.textBaseline = 'middle';
+      cutCtx.lineWidth = 14;
+      cutCtx.strokeStyle = '#0c0814';
+      cutCtx.strokeText('¡A LUCHAR!', 0, 0);
+      cutCtx.fillStyle = '#ffbe2e';
+      cutCtx.fillText('¡A LUCHAR!', 0, 0);
+      cutCtx.restore();
+    }
+  }
+
   function showCampaignIntro(onDone) {
     const hero = FIGHTERS[state.p1Idx];
     const enemy = CAMPAIGN_ENEMIES[state.campaignIdx] || CAMPAIGN_ENEMIES[0];
+    if (enemy.id === 'matt') {
+      startMattCutscene(hero, enemy, onDone);
+      return;
+    }
     const st = STAGES[enemy.stageIdx ?? 2];
     openStoryScene({
       chapter: `📖 CAP. ${state.campaignIdx + 1} / ${CAMPAIGN_ENEMIES.length} · ${enemy.name}`,
@@ -4148,6 +4677,8 @@
       if (vsTimer <= 0) {
         startMatch();
       }
+    } else if (state.screen === 'cutscene' && cutState) {
+      updateAndRenderCutscene(dt);
     } else if (state.screen === 'fight' && match) {
       updateMatch(dt);
       renderMatch();
@@ -4217,6 +4748,10 @@
     } else if (state.screen === 'story') {
       if (e.code === 'Enter' || e.code === 'Space') {
         advanceStoryScene();
+      }
+    } else if (state.screen === 'cutscene') {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        advanceCutscene();
       }
     } else if (state.screen === 'vs') {
       if (e.code === 'Enter' || e.code === 'Space') {
@@ -4354,6 +4889,15 @@
     e.stopPropagation();
     audio.sfxConfirm();
     finishStoryScene();
+  });
+  screens.cutscene.addEventListener('click', (e) => {
+    if (e.target.closest('#btn-cut-skip')) return;
+    if (state.screen === 'cutscene') advanceCutscene();
+  });
+  document.getElementById('btn-cut-skip').addEventListener('click', (e) => {
+    e.stopPropagation();
+    audio.sfxConfirm();
+    finishCutscene();
   });
   screens.vs.addEventListener('click', () => {
     if (state.screen === 'vs') startMatch();
