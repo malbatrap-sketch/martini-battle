@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=65';
+  const ASSET_VER = '?v=66';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -939,7 +939,7 @@
   const bossIdx = () => FIGHTERS.findIndex((f) => f.isBoss);
   const state = {
     screen: 'title',
-    mode: 'story', // 'story' | 'arcade' | 'versus' | 'training'
+    mode: 'campaign', // 'campaign' | 'story' | 'arcade' | 'versus' | 'training'
     cpuIdx: 1,
     stageIdx: 0, // default: 0 -> EL MURO MARTINI (logo central + suelo trencadís rojo!)
     p1Idx: 0,
@@ -1085,7 +1085,7 @@
     const isCampaign = state.mode === 'campaign';
     const campEnemy = CAMPAIGN_ENEMIES[state.campaignIdx] || CAMPAIGN_ENEMIES[0];
     const modeLabel = isCampaign
-      ? `📖 MODO HISTORIA · CAP. ${state.campaignIdx + 1}: ${campEnemy.name}`
+      ? `📖 MODO HISTORIA · CAP. ${state.campaignIdx + 1} · ???`
       : isStory
       ? '🏆 TORNEO MARTINI · JEFA: VANESSA'
       : state.mode === 'arcade'
@@ -1173,25 +1173,30 @@
     const p1 = FIGHTERS[state.p1Idx];
     const p2 = isCampaign ? campEnemy : FIGHTERS[state.p2Idx];
     renderFighterCardInfo(els.cardP1, p1, 'JUGADOR 1', 1);
-    renderFighterCardInfo(
-      els.cardP2,
-      p2,
-      isCampaign
-        ? 'NO ELEGIBLE · HISTORIA'
-        : isStory
-        ? 'JEFA FINAL · TORNEO'
-        : state.mode === 'versus'
-        ? 'JUGADOR 2'
-        : state.mode === 'training'
-        ? 'RIVAL DOJO'
-        : `CPU · ${CPU_LEVELS[state.cpuIdx]}`,
-      2
-    );
     if (isCampaign) {
-      els.cardP2.querySelectorAll('.fi-arrow').forEach((b) => (b.style.visibility = 'hidden'));
+      els.cardP2.classList.remove('fi-pick-active');
+      els.cardP2.innerHTML = `
+        <div class="fi-mystery-body">
+          <div class="fi-label">RIVAL SECRETO · HISTORIA</div>
+          <div class="fi-mystery-title">???</div>
+          <div class="fi-mystery-sub">Enfréntate a rivales sorpresa durante tu turno en Martini Bar Puerto Banús. ¡Descúbrelo al entrar!</div>
+        </div>
+      `;
       els.cardP2.onclick = null;
       els.cardP2.style.cursor = 'default';
     } else {
+      renderFighterCardInfo(
+        els.cardP2,
+        p2,
+        isStory
+          ? 'JEFA FINAL · TORNEO'
+          : state.mode === 'versus'
+          ? 'JUGADOR 2'
+          : state.mode === 'training'
+          ? 'RIVAL DOJO'
+          : `CPU · ${CPU_LEVELS[state.cpuIdx]}`,
+        2
+      );
       els.cardP2.style.cursor = '';
     }
 
@@ -1210,19 +1215,28 @@
         p1Sp.src = p1New;
         p1Sp.classList.remove('shs-pop'); void p1Sp.offsetWidth; p1Sp.classList.add('shs-pop');
       }
-      if (p2Sp && p2Sp.getAttribute('data-fid') !== p2.id) {
-        p2Sp.setAttribute('data-fid', p2.id);
-        p2Sp.src = p2New;
-        p2Sp.classList.remove('shs-flip');
-        p2Sp.classList.remove('shs-pop'); void p2Sp.offsetWidth; p2Sp.classList.add('shs-pop');
+      shsP2.classList.toggle('shs-mystery', isCampaign);
+      if (isCampaign) {
+        if (p2Sp) { p2Sp.removeAttribute('data-fid'); p2Sp.style.visibility = 'hidden'; }
+        if (p2Bg) p2Bg.style.backgroundImage = '';
+      } else {
+        if (p2Sp) {
+          p2Sp.style.visibility = '';
+          if (p2Sp.getAttribute('data-fid') !== p2.id) {
+            p2Sp.setAttribute('data-fid', p2.id);
+            p2Sp.src = p2New;
+            p2Sp.classList.remove('shs-flip');
+            p2Sp.classList.remove('shs-pop'); void p2Sp.offsetWidth; p2Sp.classList.add('shs-pop');
+          }
+        }
+        if (p2Bg) p2Bg.style.backgroundImage = `url("${assetUrl(p2.portrait)}")`;
       }
       if (p1Bg) p1Bg.style.backgroundImage = `url("${assetUrl(p1.portrait)}")`;
-      if (p2Bg) p2Bg.style.backgroundImage = `url("${assetUrl(p2.portrait)}")`;
       document.getElementById('shs-p1-name').textContent = p1.name;
       document.getElementById('shs-p1-role').textContent = p1.role;
-      document.getElementById('shs-p2-tag').textContent = isCampaign ? 'RIVAL EXCLUSIVO' : isStory ? 'JEFA FINAL' : p2Label;
-      document.getElementById('shs-p2-name').textContent = p2.name;
-      document.getElementById('shs-p2-role').textContent = p2.role;
+      document.getElementById('shs-p2-tag').textContent = isCampaign ? 'RIVAL OCULTO' : isStory ? 'JEFA FINAL' : p2Label;
+      document.getElementById('shs-p2-name').textContent = isCampaign ? '???' : p2.name;
+      document.getElementById('shs-p2-role').textContent = isCampaign ? 'SORPRESA DEL CAPÍTULO' : p2.role;
       shsP1.classList.toggle('is-active', state.selectTurn === 1);
       shsP2.classList.toggle('is-active', !isStory && !isCampaign && state.selectTurn === 2);
       shsP1.onclick = () => { state.selectTurn = 1; audio.sfxSelect(); renderSelectUI(); };
@@ -1238,11 +1252,11 @@
       btnP2.classList.toggle('active', !isStory && !isCampaign && state.selectTurn === 2);
       document.getElementById('lbl-pick-p1').textContent = p1.name;
       document.getElementById('lbl-pick-p2-tag').textContent = p2Label;
-      document.getElementById('lbl-pick-p2').textContent = isCampaign ? campEnemy.name : isStory ? 'VANESSA' : p2.name;
+      document.getElementById('lbl-pick-p2').textContent = isCampaign ? '???' : isStory ? 'VANESSA' : p2.name;
     }
 
     els.selPrompt.textContent = isCampaign
-      ? `ELIGE TU LUCHADOR VS ${campEnemy.name}`
+      ? 'ELIGE TU LUCHADOR · ¡RIVALES SORPRESA!'
       : isStory
       ? 'ELIGE TU LUCHADOR Y ¡A POR LA TORRE!'
       : state.selectTurn === 1
@@ -4804,11 +4818,10 @@
       if (p1Won) {
         const hasNext = state.campaignIdx + 1 < total;
         if (hasNext) {
-          const nextEnemy = CAMPAIGN_ENEMIES[state.campaignIdx + 1];
           badge.textContent = '¡CAPÍTULO SUPERADO!';
-          storyBar.textContent = `MODO HISTORIA · CAP. ${state.campaignIdx + 1}/${total} · SIGUIENTE: ${nextEnemy.name}`;
+          storyBar.textContent = `MODO HISTORIA · CAP. ${state.campaignIdx + 1}/${total} · SIGUIENTE: ???`;
           btnNext.classList.remove('hidden');
-          btnNext.textContent = `▶ CAP. ${state.campaignIdx + 2}: ${nextEnemy.name}`;
+          btnNext.textContent = `▶ CAP. ${state.campaignIdx + 2}: ???`;
           btnRematch.textContent = '↺ REVANCHA';
         } else {
           badge.textContent = `📖 ¡CAPÍTULO ${total} COMPLETADO!`;

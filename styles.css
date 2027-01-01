@@ -3006,6 +3006,47 @@ kbd {
   .story-text { font-size: 14px; min-height: 1.9em; }
 }
 
+/* Mystery Rival Card for Modo Historia (no spoilers!) */
+.shs-side.shs-mystery .shs-sprite { opacity: 0; pointer-events: none; }
+.shs-side.shs-mystery .shs-bg {
+  background: radial-gradient(circle at 65% 42%, rgba(250, 204, 21, 0.22), rgba(76, 29, 149, 0.55) 48%, rgba(8, 6, 18, 0.96) 100%) !important;
+  filter: none !important;
+  opacity: 1 !important;
+}
+.shs-side.shs-mystery::after {
+  content: '?';
+  position: absolute;
+  right: 14%;
+  top: 50%;
+  transform: translateY(-54%);
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: clamp(2.8rem, 7vw, 5.4rem);
+  font-weight: 900;
+  color: #fde047;
+  text-shadow: 0 0 24px rgba(250, 204, 21, 0.72), 0 4px 0 #180a2b;
+  z-index: 2;
+  pointer-events: none;
+}
+.fi-mystery-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  padding: 6px 2px;
+}
+.fi-mystery-title {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  color: #fde047;
+}
+.fi-mystery-sub {
+  font-size: 0.74rem;
+  color: rgba(226, 232, 240, 0.84);
+  line-height: 1.35;
+}
+
 /* === ANIMATED STORY CUTSCENE SCREEN (CAP. 1: MATT CORREA & TANGLED DJ CABLES) === */
 .cutscene-screen {
   background: #070b18;
