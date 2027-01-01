@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=64';
+  const ASSET_VER = '?v=65';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -268,6 +268,30 @@
         '«¡Cuidado con el aceite, que resbala!»',
         '«¡Vaya paquete te acabas de llevar!»',
         '«¡Entrega express con sello de Puerto Banús!»',
+      ],
+    },
+    {
+      id: 'nick',
+      name: 'NICK',
+      role: 'BANDEJA & ♪ DIME LA VERDAD',
+      portrait: 'assets/p_nick.jpg',
+      head: 'assets/h_nick.png',
+      accent: '#f472b6',
+      accent2: '#fde047',
+      stats: { vel: 5, fue: 4, alc: 5, def: 3 },
+      speed: 382,
+      maxHp: 980,
+      dmgScale: 1.04,
+      defScale: 0.98,
+      outfit: 'nick',
+      sp1Name: 'Baby, dime la verdad',
+      sp1Desc: 'Canta con estilo lanzando ondas musicales rosa y oro.',
+      superName: '¡Bandeja Voladora!',
+      superDesc: '¡Lanza su bandeja gigante cargada de botellas y copas por toda la terraza!',
+      quotes: [
+        '«♪ Baby, dime la verdad… ¿quién sirve con más estilo que yo? ♪»',
+        '«¡La bandeja nunca cae… salvo que vaya directa hacia ti!»',
+        '«Un brindis en Puerto Banús y el turno ganado con clase.»',
       ],
     },
     {
@@ -756,6 +780,11 @@
       else if (id === 'jose') { this.tone(520, 1080, 0.12, 'triangle', 0.09); setTimeout(() => this.tone(760, 1480, 0.14, 'sine', 0.08), 55); }
       else if (id === 'jose_almacen') { this.tone(240, 290, 0.10, 'triangle', 0.09); }
       else if (id === 'andrea') { this.noiseBurst(0.14, 0.1, 2800); this.tone(1850, 920, 0.1, 'square', 0.06); }
+      else if (id === 'nick') {
+        this.tone(587, 659, 0.1, 'sine', 0.08);
+        setTimeout(() => this.tone(740, 880, 0.12, 'triangle', 0.08), 75);
+        setTimeout(() => this.tone(880, 784, 0.16, 'sine', 0.08), 165);
+      }
       else if (id === 'vanessa') { this.tone(660, 1320, 0.22, 'sine', 0.09); setTimeout(() => this.tone(990, 1760, 0.24, 'triangle', 0.08), 70); }
       else if (id === 'matt') { this.tone(240, 880, 0.08, 'sawtooth', 0.08); setTimeout(() => this.tone(920, 190, 0.11, 'sawtooth', 0.08), 65); }
       else if (id === 'davide') { this.tone(980, 1480, 0.08, 'triangle', 0.09); setTimeout(() => this.tone(1320, 1960, 0.12, 'sine', 0.09), 65); }
@@ -1332,6 +1361,7 @@
     driss: '«Acababa de fregar el trencadís, pero si toca repartir tamaras… ¡listo!»',
     jose: '«Esto se arregla con buen tripeo y sacando al Caballo Blanco a pasear.»',
     andrea: '«Que nadie me toque el traje. Tengo aceite roto y un paquete con su nombre.»',
+    nick: '«♪ Baby, dime la verdad… ♪ Hoy no se cae ni una copa, ¡lo resuelvo con estilo!»',
   };
 
   const STORY_RIVAL_TAUNT = {
@@ -1343,6 +1373,7 @@
     driss: '«¡Cuidado donde pisas que está recién limpio! Ahora mismo te mando un vaso volador.»',
     jose: '«Qué cara de nervioso traes… relajate que te vas a llevar puro tripeo.»',
     andrea: '«Mira qué botella de aceite tengo aquí… y espera a ver el paquete que te traigo.»',
+    nick: '«♪ Baby, dime la verdad… ♪ ¿Seguro que aguantas la bandeja entera?»',
   };
 
   const STORY_HERO_REPLY = {
@@ -1354,6 +1385,7 @@
     driss: '«¡Pues toma tamaras de primera y deja la barra brillante!»',
     jose: '«Menos cuento y más tripeo, que El Caballo Blanco está impaciente.»',
     andrea: '«¡Qué pena de traje! Ahora te toca abrir tu paquete.»',
+    nick: '«♪ Baby, dime la verdad… ♪ Voy a armonizar esta terraza a golpe de bandeja.»',
   };
 
   const STORY_BOSS_DIALOGUE = [
@@ -3022,6 +3054,11 @@
       f.move = { kind: 'jose_sp1', dur: 0.4, spawned: false };
       f.stateTimer = 0.4;
       addPopup(f.x, f.y - 196, '¡TRIPEO!', '#ffbe2e', 28);
+    } else if (f.def.id === 'nick') {
+      // Singing special attack: ♪ Baby, dime la verdad ♪
+      f.move = { kind: 'nick_sp1', dur: 0.42, spawned: false };
+      f.stateTimer = 0.42;
+      addPopup(f.x, f.y - 202, '♪ ¡BABY, DIME LA VERDAD! ♪', '#f472b6', 26);
     } else if (f.def.id === 'andrea') {
       // Jagged broken green glass olive oil bottle!
       f.move = { kind: 'andrea_sp1', dur: 0.38, spawned: false };
@@ -3243,6 +3280,9 @@
     } else if (f.def.id === 'jose') {
       f.move = { kind: 'jose_super', dur: 0.92, spawned: false };
       f.stateTimer = 0.92;
+    } else if (f.def.id === 'nick') {
+      f.move = { kind: 'nick_super', dur: 0.94, spawned: false };
+      f.stateTimer = 0.94;
     } else if (f.def.id === 'andrea') {
       f.move = { kind: 'andrea_super', dur: 0.92, spawned: false };
       f.stateTimer = 0.92;
@@ -4075,6 +4115,68 @@
         rot: 0,
         unblockable: true,
       });
+    } else if (m.kind === 'nick_sp1' && !m.spawned && elapsed >= 0.1) {
+      m.spawned = true;
+      spawnBurst(f.x + f.facing * 56, f.y - 146, '#f472b6', 14, 210, 'spark');
+      spawnBurst(f.x + f.facing * 56, f.y - 146, '#fde047', 10, 180, 'spark');
+      match.projectiles.push({
+        type: 'nick_song',
+        owner: f.side,
+        x: f.x + f.facing * 72,
+        y: f.y - 146,
+        vx: f.facing * 650,
+        vy: 0,
+        gravity: 0,
+        r: 44,
+        dmg: 94,
+        knock: 260,
+        pop: -160,
+        life: 1.9,
+        rot: 0,
+      });
+    } else if (m.kind === 'nick_super' && !m.spawned && elapsed >= 0.2) {
+      m.spawned = true;
+      audio.sfxBoom();
+      audio.sfxSpecial('nick');
+      match.shake = 18;
+      spawnDust(f.x + f.facing * 40, FLOOR_Y, -f.facing);
+      spawnBurst(f.x + f.facing * 62, f.y - 180, '#f472b6', 20, 320, 'confetti');
+      spawnBurst(f.x + f.facing * 62, f.y - 180, '#fde047', 18, 280, 'spark');
+      addPopup(f.x + f.facing * 60, f.y - 236, '¡¡BANDEJA VOLADORA!!', '#fde047', 38);
+      match.projectiles.push({
+        type: 'nick_tray_super',
+        owner: f.side,
+        x: f.x + f.facing * 82,
+        y: f.y - 178,
+        vx: f.facing * 740,
+        vy: -165,
+        gravity: 460,
+        r: 80,
+        dmg: 290,
+        knock: 640,
+        pop: -520,
+        life: 2.3,
+        rot: 0,
+        unblockable: true,
+      });
+      // Twin bonus flying cocktail glasses orbiting the hurled tray!
+      [-260, -90].forEach((vy0, idx) => {
+        match.projectiles.push({
+          type: 'glass',
+          owner: f.side,
+          x: f.x + f.facing * 68,
+          y: f.y - 190,
+          vx: f.facing * (610 + idx * 140),
+          vy: vy0,
+          gravity: 520,
+          r: 24,
+          dmg: 48,
+          knock: 210,
+          pop: -140,
+          life: 1.8,
+          rot: 0,
+        });
+      });
     } else if (m.kind === 'andrea_sp1' && !m.spawned && elapsed >= 0.1) {
       m.spawned = true;
       spawnBurst(f.x + f.facing * 56, f.y - 135, '#a3e635', 8, 170, 'spark');
@@ -4390,7 +4492,7 @@
     }
   }
 
-  const isSuperProj = (pr) => !!pr.unblockable || pr.type.includes('super') || pr.type === 'aguinchi' || pr.type === 'davide_horse' || pr.type === 'blas_super_diapo' || pr.type === 'bolsa_super';
+  const isSuperProj = (pr) => !!pr.unblockable || pr.type.includes('super') || pr.type === 'aguinchi' || pr.type === 'davide_horse' || pr.type === 'blas_super_diapo' || pr.type === 'bolsa_super' || pr.type === 'nick_tray_super';
 
   function updateProjectiles(dt) {
     // 1. Special vs Special Projectile CLASH / COUNTER!
@@ -4448,14 +4550,15 @@
       pr.x += pr.vx * dt;
       pr.vy += (pr.gravity || 0) * dt;
       pr.y += pr.vy * dt;
-      pr.rot += dt * (pr.type === 'phone' || pr.type === 'glass' || pr.type === 'oil_bottle' ? 16 : pr.type === 'pineapple_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super' ? 8 : 0);
+      pr.rot += dt * (pr.type === 'phone' || pr.type === 'glass' || pr.type === 'oil_bottle' ? 16 : pr.type === 'pineapple_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super' || pr.type === 'nick_tray_super' ? 9 : 0);
 
       // Bounce pineapple / tamara / paquete / phones / glasses / oil bottles off floor
-      if (pr.type !== 'caballo_super' && pr.type !== 'tripeo' && pr.type !== 'dg_harmony' && pr.type !== 'dg_super' && pr.y > FLOOR_Y - pr.r * 0.6) {
-        if (pr.type === 'pineapple_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super') {
+      if (pr.type !== 'caballo_super' && pr.type !== 'tripeo' && pr.type !== 'dg_harmony' && pr.type !== 'dg_super' && pr.type !== 'nick_song' && pr.y > FLOOR_Y - pr.r * 0.6) {
+        if (pr.type === 'pineapple_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super' || pr.type === 'nick_tray_super') {
           spawnBurst(pr.x, FLOOR_Y - 40, pr.type === 'tamara_super' ? '#006233' : pr.type === 'paquete_super' ? '#d8a66b' : '#ffe066', 24, 380, 'confetti');
           if (pr.type === 'tamara_super') spawnBurst(pr.x, FLOOR_Y - 40, '#c1272d', 20, 360, 'confetti');
           if (pr.type === 'paquete_super') spawnBurst(pr.x, FLOOR_Y - 40, '#facc15', 20, 360, 'confetti');
+          if (pr.type === 'nick_tray_super') { spawnBurst(pr.x, FLOOR_Y - 40, '#f472b6', 24, 420, 'confetti'); spawnBurst(pr.x, FLOOR_Y - 40, '#e2e8f0', 20, 380, 'spark'); }
           audio.sfxBoom();
           match.shake = 18;
           return false;
@@ -4465,7 +4568,7 @@
       }
 
       // Trail sparks
-      if (Math.random() < (pr.type === 'caballo_super' || pr.type === 'paquete_super' || pr.type === 'dg_super' ? 0.92 : 0.65)) {
+      if (Math.random() < (pr.type === 'caballo_super' || pr.type === 'paquete_super' || pr.type === 'dg_super' || pr.type === 'nick_tray_super' ? 0.92 : 0.65)) {
         const rusCols = ['#ffffff', '#0039a6', '#d52b1e'];
         const morCols = ['#c1272d', '#006233', '#ffe066'];
         const pkgCols = ['#e5b880', '#facc15', '#dc2626'];
@@ -4488,6 +4591,8 @@
             ? pkgCols[Math.floor(Math.random() * 3)]
             : pr.type === 'dg_harmony' || pr.type === 'dg_super'
             ? (Math.random() < 0.6 ? '#facc15' : '#fffbeb')
+            : pr.type === 'nick_song' || pr.type === 'nick_tray_super'
+            ? (Math.random() < 0.5 ? '#f472b6' : '#fde047')
             : pr.type === 'tripeo'
             ? pr.col || '#ffe066'
             : pr.type === 'caballo_super'
@@ -4507,7 +4612,7 @@
           life: pr.type === 'caballo_super' || pr.type === 'dg_super' ? 0.34 : 0.24,
           maxLife: pr.type === 'caballo_super' || pr.type === 'dg_super' ? 0.34 : 0.24,
           gravity: 0,
-          shape: pr.type.includes('sweat') || pr.type === 'glass' || pr.type === 'oil_bottle' ? 'drop' : pr.type === 'sukka_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super' || pr.type === 'dg_super' ? 'confetti' : 'spark',
+          shape: pr.type.includes('sweat') || pr.type === 'glass' || pr.type === 'oil_bottle' ? 'drop' : pr.type === 'sukka_super' || pr.type === 'tamara_super' || pr.type === 'paquete_super' || pr.type === 'dg_super' || pr.type === 'nick_tray_super' ? 'confetti' : 'spark',
         });
       }
 
@@ -4554,6 +4659,17 @@
           spawnBurst(pr.x, pr.y, '#facc15', 16, 310, 'drop');
           spawnBurst(pr.x, pr.y, '#84cc16', 12, 290, 'spark');
           addPopup(pr.x, pr.y - 54, '¡BOTELLA ROTA!', '#a3e635', 26);
+        } else if (pr.type === 'nick_song') {
+          spawnBurst(pr.x, pr.y, '#f472b6', 16, 300, 'spark');
+          spawnBurst(pr.x, pr.y, '#fde047', 12, 260, 'spark');
+          addPopup(pr.x, pr.y - 58, '♪ ¡DIME LA VERDAD! ♪', '#f472b6', 28);
+        } else if (pr.type === 'nick_tray_super') {
+          audio.sfxBoom();
+          spawnBurst(pr.x, pr.y, '#e2e8f0', 26, 520, 'spark');
+          spawnBurst(pr.x, pr.y, '#f472b6', 28, 500, 'confetti');
+          spawnBurst(pr.x, pr.y, '#fde047', 22, 460, 'confetti');
+          match.shake = 26;
+          addPopup(pr.x, pr.y - 96, '¡¡BANDEJA VOLADORA!!', '#fde047', 44);
         } else if (pr.type === 'paquete_super') {
           audio.sfxBoom();
           spawnBurst(pr.x, pr.y, '#e5b880', 30, 520, 'confetti');
@@ -5519,6 +5635,27 @@
         }
         ctx.restore();
       }
+    } else if (owner.def.id === 'nick') {
+      // Glamorous pink & gold stage spotlight backdrop with musical notes!
+      const ng = ctx.createLinearGradient(0, 60, W, 550);
+      ng.addColorStop(0, '#3b0764');
+      ng.addColorStop(0.5, '#be185d');
+      ng.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = ng;
+      ctx.fillRect(0, 60, W, 500);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(0, 128, W, 7);
+      ctx.fillRect(0, 486, W, 7);
+      ctx.save();
+      ctx.font = '900 120px "Segoe UI", sans-serif';
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.22)';
+      ctx.textAlign = 'center';
+      ['♪', '♫', '♪', '♫'].forEach((nt, i) => {
+        const nx = ((progress * 2600 + i * 320) % (W + 240)) - 120;
+        const ny = 190 + (i % 2) * 190 + Math.sin(progress * 18 + i) * 18;
+        ctx.fillText(nt, nx, ny);
+      });
+      ctx.restore();
     } else if (owner.def.id === 'andrea') {
       // Bold express-delivery crimson & kraft-amber backdrop with golden packing-tape stripe!
       const dg = ctx.createLinearGradient(0, 60, W, 550);

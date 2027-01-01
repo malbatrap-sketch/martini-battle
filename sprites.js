@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=64';
+  const ASSET_VER = '?v=65';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -14,7 +14,7 @@
   // Cache crisp full-body comic sprites
   const spriteImgs = {};
   const headImgs = {};
-  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose', 'jose_almacen', 'andrea', 'vanessa', 'matt', 'davide', 'blas'].forEach((id) => {
+  ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose', 'jose_almacen', 'andrea', 'nick', 'vanessa', 'matt', 'davide', 'blas'].forEach((id) => {
     const si = new Image();
     si.src = assetUrl(`assets/s_${id}.png`);
     spriteImgs[id] = si;
@@ -53,7 +53,7 @@
     const im = getBodyImg(f);
 
     // Proportions matched to IMG_4903.jpeg (tall, crisp, unmistakably recognizable!)
-    const baseH = id === 'vanessa' ? 278 : id === 'enrico' || id === 'matt' ? 276 : id === 'davide' || id === 'blas' || id === 'jose_almacen' ? 274 : id === 'mark' ? 272 : id === 'jose' ? 270 : id === 'andrea' ? 268 : id === 'sergio' || id === 'driss' ? 266 : 262;
+    const baseH = id === 'vanessa' ? 278 : id === 'enrico' || id === 'matt' ? 276 : id === 'davide' || id === 'blas' || id === 'jose_almacen' ? 274 : id === 'mark' ? 272 : id === 'jose' || id === 'nick' ? 270 : id === 'andrea' ? 268 : id === 'sergio' || id === 'driss' ? 266 : 262;
     const aspect = im ? im.naturalWidth / im.naturalHeight : 0.66;
     const drawW = baseH * aspect;
     const drawH = baseH;
@@ -393,6 +393,112 @@
         ctx.fill();
       }
       ctx.restore();
+    }
+
+    // NICK: Always carries a gleaming silver serving tray aloft with champagne bottle & cocktail glasses!
+    if (id === 'nick') {
+      const trayThrown = f.move?.kind === 'nick_super' && f.move.spawned;
+      const intense = f.state === 'special' || f.state === 'super' || f.state === 'victory';
+      if (!trayThrown) {
+        ctx.save();
+        ctx.filter = 'none';
+        const tx = -43;
+        const ty = -214 + (f.state === 'walk' ? Math.sin(t * 28) * 2.5 : Math.sin(t * 4.5) * 1.4);
+        const tilt = f.state === 'walk' ? Math.sin(t * 14) * 0.065 : f.state === 'punch' || f.state === 'kick' ? 0.14 : Math.sin(t * 3.8) * 0.03;
+        ctx.translate(tx, ty);
+        ctx.rotate(tilt);
+
+        // Soft sparkle halo when singing/special/super
+        if (intense) {
+          const tg = ctx.createRadialGradient(0, -28, 6, 0, -28, 74);
+          tg.addColorStop(0, 'rgba(253, 224, 71, 0.58)');
+          tg.addColorStop(0.55, 'rgba(244, 114, 182, 0.35)');
+          tg.addColorStop(1, 'rgba(244, 114, 182, 0)');
+          ctx.fillStyle = tg;
+          ctx.beginPath(); ctx.arc(0, -28, 74, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Tall dark-green champagne bottle with gold foil neck
+        ctx.fillStyle = '#064e3b';
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(-24, -50, 15, 44, 4);
+        ctx.fill(); ctx.stroke();
+        ctx.fillRect(-20, -68, 7, 20); ctx.strokeRect(-20, -68, 7, 20);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-21, -70, 9, 10);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-22, -36, 11, 14);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-21, -31, 9, 4);
+
+        // Tall slim spirit bottle beside it
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.88)';
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.roundRect(-6, -44, 12, 38, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(-4, -26, 8, 12);
+        ctx.fillStyle = '#0ea5e9';
+        ctx.fillRect(-3, -55, 6, 12); ctx.strokeRect(-3, -55, 6, 12);
+
+        // Pink martini coupe glass with stem
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 2.1;
+        ctx.beginPath(); ctx.moveTo(15, -6); ctx.lineTo(15, -24); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(9, -6); ctx.lineTo(21, -6); ctx.stroke();
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath(); ctx.moveTo(5, -36); ctx.lineTo(25, -36); ctx.lineTo(15, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.beginPath(); ctx.moveTo(8, -34); ctx.lineTo(22, -34); ctx.lineTo(15, -29); ctx.closePath(); ctx.fill();
+
+        // Sparkling golden champagne flute
+        ctx.beginPath(); ctx.moveTo(31, -6); ctx.lineTo(31, -24); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(26, -6); ctx.lineTo(36, -6); ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.roundRect(27, -44, 8, 22, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(30, -36, 1.5, 0, Math.PI * 2); ctx.arc(32, -41, 1.3, 0, Math.PI * 2); ctx.fill();
+
+        // Gleaming chrome oval serving tray (sits directly on palm!)
+        const trayG = ctx.createLinearGradient(-44, -8, 44, 4);
+        trayG.addColorStop(0, '#94a3b8');
+        trayG.addColorStop(0.28, '#f8fafc');
+        trayG.addColorStop(0.55, '#cbd5e1');
+        trayG.addColorStop(0.82, '#ffffff');
+        trayG.addColorStop(1, '#475569');
+        ctx.fillStyle = trayG;
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 46, 9, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        // Inner rim reflection
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, -5, 38, 5, 0, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Musical note aura when singing special / super / victory!
+      if (intense) {
+        ctx.save();
+        ctx.filter = 'none';
+        ctx.font = '900 26px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = OUTLINE;
+        ['♪', '♫', '♪'].forEach((nt, i) => {
+          const nx = 38 + i * 24 + Math.sin(t * 10 + i * 2) * 8;
+          const ny = -195 - i * 18 - ((t * 50 + i * 18) % 28);
+          ctx.strokeText(nt, nx, ny);
+          ctx.fillStyle = i % 2 === 0 ? '#f472b6' : '#fde047';
+          ctx.fillText(nt, nx, ny);
+        });
+        ctx.restore();
+      }
     }
 
     // Andrea fiery Ducati crimson aura on specials/super/victory
@@ -1405,6 +1511,104 @@
       ctx.font = 'italic 900 26px Impact, "Arial Black", sans-serif';
       ctx.strokeText('¡NO LAS COJAS MÁS!', 0, -88);
       ctx.fillText('¡NO LAS COJAS MÁS!', 0, -88);
+    } else if (pr.type === 'nick_song') {
+      // Nick SPECIAL: Singing sound wave & glowing pink/gold musical notes!
+      const bob = Math.sin(pr.life * 20) * 8;
+      ctx.translate(0, bob);
+      const sg = ctx.createRadialGradient(0, 0, 10, 0, 0, 96);
+      sg.addColorStop(0, 'rgba(244, 114, 182, 0.85)');
+      sg.addColorStop(0.55, 'rgba(253, 224, 71, 0.45)');
+      sg.addColorStop(1, 'rgba(244, 114, 182, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.ellipse(0, 0, 110, 56, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Curved neon soundwave arcs behind the lyrics
+      ctx.strokeStyle = '#f472b6';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(-dir * 18, 0, 38, -0.9, 0.9, dir < 0); ctx.stroke();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(-dir * 28, 0, 52, -0.8, 0.8, dir < 0); ctx.stroke();
+
+      // Floating musical notes orbiting the lyric ribbon
+      ctx.font = '900 32px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 5; ctx.strokeStyle = OUTLINE;
+      [['♪', -52, -28, '#fde047'], ['♫', 56, -24, '#f472b6'], ['♪', 0, 30, '#f9a8d4']].forEach(([nt, nx, ny, col]) => {
+        ctx.strokeText(nt, nx, ny); ctx.fillStyle = col; ctx.fillText(nt, nx, ny);
+      });
+
+      // Unflipped bold singing banner!
+      ctx.fillStyle = 'rgba(24, 10, 32, 0.86)';
+      ctx.strokeStyle = '#f472b6';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.roundRect(-108, -19, 216, 38, 19); ctx.fill(); ctx.stroke();
+      ctx.font = 'italic 900 18px Impact, "Arial Black", sans-serif';
+      ctx.lineWidth = 4; ctx.strokeStyle = OUTLINE;
+      ctx.strokeText('¡BABY, DIME LA VERDAD!', 0, 1);
+      const lg = ctx.createLinearGradient(0, -10, 0, 12);
+      lg.addColorStop(0, '#ffffff');
+      lg.addColorStop(0.55, '#fde047');
+      lg.addColorStop(1, '#f472b6');
+      ctx.fillStyle = lg;
+      ctx.fillText('¡BABY, DIME LA VERDAD!', 0, 1);
+    } else if (pr.type === 'nick_tray_super') {
+      // Nick SUPER: GIANT spinning silver serving tray piled with bottles & glasses!
+      const aura = ctx.createRadialGradient(0, 0, 20, 0, 0, 175);
+      aura.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+      aura.addColorStop(0.45, 'rgba(244, 114, 182, 0.55)');
+      aura.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(0, 0, 175, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save();
+      ctx.rotate(pr.rot || 0);
+      // Giant chrome disc tray seen dynamically angled
+      const tg = ctx.createLinearGradient(-112, -26, 112, 26);
+      tg.addColorStop(0, '#64748b');
+      tg.addColorStop(0.28, '#f8fafc');
+      tg.addColorStop(0.5, '#cbd5e1');
+      tg.addColorStop(0.78, '#ffffff');
+      tg.addColorStop(1, '#334155');
+      ctx.fillStyle = tg;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.ellipse(0, 14, 112, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Champagne bottles & cocktail glasses flying in formation on the tray!
+      // Champagne bottle 1
+      ctx.fillStyle = '#064e3b'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(-70, -78, 28, 86, 8); ctx.fill(); ctx.stroke();
+      ctx.fillRect(-62, -108, 12, 34); ctx.strokeRect(-62, -108, 12, 34);
+      ctx.fillStyle = '#fde047'; ctx.fillRect(-64, -110, 16, 14);
+      ctx.fillStyle = '#fef9c3'; ctx.fillRect(-66, -54, 20, 26);
+      // Spirit bottle 2
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.roundRect(-24, -68, 24, 76, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f472b6'; ctx.fillRect(-20, -40, 16, 20);
+      // Giant pink martini coupe
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(28, 10); ctx.lineTo(28, -32); ctx.stroke();
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath(); ctx.moveTo(4, -62); ctx.lineTo(52, -62); ctx.lineTo(28, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Golden champagne flute
+      ctx.beginPath(); ctx.moveTo(74, 10); ctx.lineTo(74, -36); ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.roundRect(63, -84, 22, 50, 8); ctx.fill(); ctx.stroke();
+      // Glittering silver sparkles
+      ctx.fillStyle = '#ffffff';
+      [[-92, -30], [92, -48], [0, -92]].forEach(([sx, sy]) => {
+        ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+
+      // Always-readable floating comic banner
+      ctx.fillStyle = '#fde047'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 6;
+      ctx.font = 'italic 900 28px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.strokeText('¡BANDEJA VOLADORA!', 0, -104);
+      ctx.fillText('¡BANDEJA VOLADORA!', 0, -104);
     }
 
     ctx.restore();
