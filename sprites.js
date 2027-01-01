@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=68';
+  const ASSET_VER = '?v=69';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -402,8 +402,8 @@
       if (!trayThrown) {
         ctx.save();
         ctx.filter = 'none';
-        const tx = -43;
-        const ty = -214 + (f.state === 'walk' ? Math.sin(t * 28) * 2.5 : Math.sin(t * 4.5) * 1.4);
+        const tx = 58;
+        const ty = -202 + (f.state === 'walk' ? Math.sin(t * 28) * 2.5 : Math.sin(t * 4.5) * 1.4);
         const tilt = f.state === 'walk' ? Math.sin(t * 14) * 0.065 : f.state === 'punch' || f.state === 'kick' ? 0.14 : Math.sin(t * 3.8) * 0.03;
         ctx.translate(tx, ty);
         ctx.rotate(tilt);
