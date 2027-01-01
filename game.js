@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=60';
+  const ASSET_VER = '?v=61';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -1093,7 +1093,6 @@
             ${isP1 ? '<span class="r-tag r-tag-p1">J1</span>' : ''}
             ${isP2 && !f.isBoss ? `<span class="r-tag r-tag-p2">${p2Label}</span>` : ''}
             ${f.isBoss ? '<span class="r-tag-boss">👑 JEFA FINAL</span>' : ''}
-            <button class="r-photo-btn" data-upload="${fighterIdx}" title="Subir otra foto para ${f.name}" type="button">📷</button>
             <img src="${assetUrl(f.portrait)}" alt="${f.name}" />
             <div class="r-card-info">
               <span class="r-name">${f.name}</span>
@@ -1113,7 +1112,6 @@
     // Bind roster clicks — works for choosing BOTH J1 and CPU/J2/DOJO in 2 taps!
     els.rosterGrid.querySelectorAll('.r-card[data-idx]').forEach((card) => {
       card.addEventListener('click', (e) => {
-        if (e.target.closest('.r-photo-btn')) return;
         const idx = Number(card.dataset.idx);
         audio.sfxSelect();
         if (isStory || isCampaign) {
@@ -1140,16 +1138,6 @@
         state.selectTurn = 1;
         audio.sfxSelect();
         renderSelectUI();
-      });
-    });
-
-    // Upload buttons
-    els.rosterGrid.querySelectorAll('.r-photo-btn').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        state.uploadTargetIdx = Number(btn.dataset.upload);
-        els.photoUpload.value = '';
-        els.photoUpload.click();
       });
     });
 
@@ -1186,8 +1174,8 @@
       const p2Sp = document.getElementById('shs-p2-sprite');
       const p1Bg = document.getElementById('shs-p1-bg');
       const p2Bg = document.getElementById('shs-p2-bg');
-      const p1New = assetUrl(`assets/s_${p1.id}.png`);
-      const p2New = assetUrl(`assets/s_${p2.id}.png`);
+      const p1New = assetUrl(p1.portrait);
+      const p2New = assetUrl(p2.portrait);
       if (p1Sp && p1Sp.getAttribute('data-fid') !== p1.id) {
         p1Sp.setAttribute('data-fid', p1.id);
         p1Sp.src = p1New;
@@ -1196,7 +1184,7 @@
       if (p2Sp && p2Sp.getAttribute('data-fid') !== p2.id) {
         p2Sp.setAttribute('data-fid', p2.id);
         p2Sp.src = p2New;
-        p2Sp.classList.toggle('shs-flip', p2.id !== 'jose_almacen');
+        p2Sp.classList.remove('shs-flip');
         p2Sp.classList.remove('shs-pop'); void p2Sp.offsetWidth; p2Sp.classList.add('shs-pop');
       }
       if (p1Bg) p1Bg.style.backgroundImage = `url("${assetUrl(p1.portrait)}")`;
