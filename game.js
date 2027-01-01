@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=61';
+  const ASSET_VER = '?v=62';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -545,7 +545,7 @@
           side: 'left',
           speaker: hero.name,
           fx: 'shake',
-          text: '«Ehhh… ¿cinco miligramos? ¿Veinte grados? ¡Blas, tío, que yo pongo cócteles y recojo la terraza, no un laboratorio!»',
+          text: '«Ehhh… ¿cinco miligramos? ¿Veinte grados? ¡Blas, tío, que yo soy hostelero, no científico!»',
         },
         {
           side: 'right',
