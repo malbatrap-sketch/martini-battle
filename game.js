@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=63';
+  const ASSET_VER = '?v=64';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -2792,6 +2792,8 @@
   }
 
   function startMatch() {
+    clashState = null;
+    document.getElementById('super-clash-overlay')?.classList.add('hidden');
     audio.ensure();
     audio.sfxConfirm();
     const isStory = state.mode === 'story';
@@ -2932,6 +2934,10 @@
   }
 
   function startAttack(f, kind) {
+    if (kind === 'super' && (f.super >= 100 || state.mode === 'training') && match.superFlash > 0 && match.superOwner !== f.side) {
+      triggerSuper(f);
+      return;
+    }
     if (!canAct(f)) return;
     if (kind === 'super' && f.super < 100 && state.mode !== 'training') return;
 
@@ -2940,13 +2946,15 @@
 
     if (kind === 'punch') {
       f.state = 'attack';
-      f.move = { kind: 'punch', dur: 0.25, activeStart: 0.06, activeEnd: 0.16, range: 118, dmg: 52, knock: 170, pop: 0, gain: 8 };
-      f.stateTimer = 0.25;
+      f.vx = f.facing * 240;
+      f.move = { kind: 'punch', dur: 0.27, activeStart: 0.07, activeEnd: 0.18, range: 128, dmg: 56, knock: 210, pop: 0, gain: 9 };
+      f.stateTimer = 0.27;
       audio.sfxPunch();
     } else if (kind === 'kick') {
       f.state = 'attack';
-      f.move = { kind: 'kick', dur: 0.34, activeStart: 0.1, activeEnd: 0.23, range: 142, dmg: 78, knock: 260, pop: -180, gain: 11 };
-      f.stateTimer = 0.34;
+      f.vx = f.facing * 280;
+      f.move = { kind: 'kick', dur: 0.38, activeStart: 0.10, activeEnd: 0.25, range: 158, dmg: 92, knock: 560, pop: -395, gain: 12 };
+      f.stateTimer = 0.38;
       audio.sfxKick();
     } else if (kind === 'sp1') {
       if (f.spCooldown > 0) {
@@ -3096,7 +3104,112 @@
 
   const SUPER_FLASH_DURATION = 2.15;
 
+  let clashState = null;
+
+  function startSuperClash(p1, p2) {
+    if (clashState) return;
+    audio.sfxClash();
+    audio.sfxSuper();
+    match.superFlash = 0;
+    match.projectiles = match.projectiles.filter((pr) => !isSuperProj(pr));
+    clashState = {
+      balance: 0.5, // 1.0 = P1 wins, 0.0 = P2 wins
+      taps: 0,
+      timeLeft: 4.5,
+      cpuRate: state.cpuIdx === 2 ? 0.30 : state.cpuIdx === 1 ? 0.22 : 0.15,
+      resolved: false,
+    };
+    const ov = document.getElementById('super-clash-overlay');
+    if (ov) {
+      document.getElementById('clash-p1-img').src = assetUrl(p1.def.portrait);
+      document.getElementById('clash-p2-img').src = assetUrl(p2.def.portrait);
+      document.getElementById('clash-p1-name').textContent = p1.def.name;
+      document.getElementById('clash-p2-name').textContent = p2.def.name;
+      document.getElementById('clash-lbl-left').textContent = p1.def.name;
+      document.getElementById('clash-lbl-right').textContent = p2.def.name;
+      ov.classList.remove('hidden');
+      syncClashUI();
+    }
+  }
+
+  function syncClashUI() {
+    if (!clashState) return;
+    const pct = Math.max(0, Math.min(100, Math.round(clashState.balance * 100)));
+    const b1 = document.getElementById('clash-bar-p1');
+    const b2 = document.getElementById('clash-bar-p2');
+    const core = document.getElementById('clash-core');
+    const tEl = document.getElementById('clash-timer');
+    const tapsEl = document.getElementById('clash-taps');
+    if (b1) b1.style.width = `${pct}%`;
+    if (b2) b2.style.width = `${100 - pct}%`;
+    if (core) core.style.left = `${pct}%`;
+    if (tEl) tEl.textContent = `${clashState.timeLeft.toFixed(1)}s`;
+    if (tapsEl) tapsEl.textContent = `×${clashState.taps}`;
+  }
+
+  function mashSuperClash() {
+    if (!clashState || clashState.resolved) return;
+    clashState.taps += 1;
+    clashState.balance = Math.min(1, clashState.balance + 0.068);
+    audio.tone(420 + Math.min(500, clashState.taps * 24), 760, 0.06, 'sawtooth', 0.08);
+    const btn = document.getElementById('btn-clash-mash');
+    if (btn) {
+      btn.classList.remove('is-hit');
+      void btn.offsetWidth;
+      btn.classList.add('is-hit');
+      setTimeout(() => btn.classList.remove('is-hit'), 70);
+    }
+    syncClashUI();
+    if (clashState.balance >= 1) resolveSuperClash(true);
+  }
+
+  function resolveSuperClash(p1Won) {
+    if (!clashState || clashState.resolved) return;
+    clashState.resolved = true;
+    const ov = document.getElementById('super-clash-overlay');
+    if (ov) ov.classList.add('hidden');
+    const [p1, p2] = match.fighters;
+    const winner = p1Won ? p1 : p2;
+    const loser = p1Won ? p2 : p1;
+    audio.sfxBoom();
+    audio.sfxKo();
+    match.hitstop = 0.16;
+    match.shake = 26;
+    winner.super = Math.min(100, winner.super + 25);
+    winner.state = 'idle';
+    const finalDmg = Math.max(220, Math.round(320 * winner.def.dmgScale / loser.def.defScale));
+    loser.hp = Math.max(0, loser.hp - finalDmg);
+    loser.vx = Math.sign(loser.x - winner.x || winner.facing) * 680;
+    loser.vy = -490;
+    loser.y = Math.min(loser.y, FLOOR_Y - 6);
+    loser.state = 'knock';
+    loser.stateTimer = 1.05;
+    loser.knockBounces = 1;
+    loser.flashTimer = 0.22;
+    spawnBurst((p1.x + p2.x) * 0.5, FLOOR_Y - 120, p1Won ? '#ffe066' : '#5ce8ff', 36, 460, 'spark');
+    addPopup(W * 0.5, FLOOR_Y - 270, p1Won ? '⚡ ¡CHOQUE GANADO! ⚡' : '💥 ¡CHOQUE PERDIDO! 💥', p1Won ? '#ffe066' : '#ef4444', 44);
+    addPopup(loser.x, loser.y - 210, `-${finalDmg}`, '#fff', 36);
+    if (loser.hp <= 0) triggerKO(winner, loser);
+    clashState = null;
+  }
+
   function triggerSuper(f) {
+    const opp = match.fighters[f.side === 0 ? 1 : 0];
+    // Counter-clash if opposing fighter is ALREADY flashing a Super!
+    if (match.superFlash > 0 && match.superOwner !== f.side) {
+      if (state.mode !== 'training') f.super = 0;
+      startSuperClash(match.fighters[0], match.fighters[1]);
+      return;
+    }
+    // Fair chance for CPU to trigger counter-Super CLASH when player fires a Super and CPU has meter!
+    if (state.mode !== 'versus' && f.side === 0 && opp && opp.super >= 100) {
+      const clashChance = state.cpuIdx === 2 ? 0.72 : state.cpuIdx === 1 ? 0.52 : 0.35;
+      if (Math.random() < clashChance) {
+        if (state.mode !== 'training') { f.super = 0; opp.super = 0; }
+        startSuperClash(f, opp);
+        return;
+      }
+    }
     if (state.mode !== 'training') f.super = 0;
     f.state = 'super';
     match.superFlash = SUPER_FLASH_DURATION;
@@ -3193,9 +3306,10 @@
     defender.vx = Math.sign(defender.x - attacker.x || attacker.facing) * knockX;
     if (popY < 0) {
       defender.vy = popY;
-      defender.y = Math.min(defender.y, FLOOR_Y - 2);
+      defender.y = Math.min(defender.y, FLOOR_Y - 4);
       defender.state = 'knock';
-      defender.stateTimer = 0.46;
+      defender.stateTimer = popY <= -300 ? 0.92 : 0.56;
+      defender.knockBounces = popY <= -300 ? 1 : 0;
     } else {
       defender.state = 'hit';
       defender.stateTimer = 0.24;
@@ -3369,7 +3483,26 @@
   function updateMatch(dt) {
     if (!match || state.paused) return;
 
+    if (clashState && !clashState.resolved) {
+      clashState.timeLeft = Math.max(0, clashState.timeLeft - dt);
+      clashState.balance = Math.max(0, clashState.balance - clashState.cpuRate * dt);
+      syncClashUI();
+      if (clashState.balance <= 0) resolveSuperClash(false);
+      else if (clashState.timeLeft <= 0) resolveSuperClash(clashState.balance >= 0.5);
+      return;
+    }
+
     if (match.superFlash > 0) {
+      // Allow opponent to counter-clash with their own SUPER mid-flash!
+      const counterSide = match.superOwner === 0 ? 1 : 0;
+      const counterF = match.fighters[counterSide];
+      if (counterF && (counterF.super >= 100 || state.mode === 'training')) {
+        const cInp = state.mode !== 'versus' && counterSide === 1 ? null : getPlayerInput(counterSide);
+        if (cInp && cInp.super) {
+          triggerSuper(counterF);
+          return;
+        }
+      }
       match.superFlash = Math.max(0, match.superFlash - dt);
       if (match.superFlash > 0.16) {
         updateParticles(dt * 0.35);
@@ -3553,10 +3686,21 @@
       f.vy += GRAVITY * dt;
       f.y += f.vy * dt;
       if (f.y >= FLOOR_Y) {
-        if (f.vy > 280) spawnDust(f.x, FLOOR_Y, 0);
-        f.y = FLOOR_Y;
-        f.vy = 0;
-        if (f.state === 'jump') f.state = 'idle';
+        if (f.state === 'knock' && f.knockBounces > 0 && f.vy > 200) {
+          f.y = FLOOR_Y - 2;
+          f.vy = -215;
+          f.vx *= 0.65;
+          f.knockBounces -= 1;
+          match.shake = Math.max(match.shake, 11);
+          spawnDust(f.x, FLOOR_Y, 0);
+          spawnBurst(f.x, FLOOR_Y - 10, '#e5e7eb', 10, 210, 'spark');
+          audio.sfxPunch();
+        } else {
+          if (f.vy > 260) spawnDust(f.x, FLOOR_Y, 0);
+          f.y = FLOOR_Y;
+          f.vy = 0;
+          if (f.state === 'jump') f.state = 'idle';
+        }
       }
 
       // Stage bounds (keep fighters inside visible mobile portrait crop too!)
@@ -4271,6 +4415,11 @@
             deadSet.add(i);
             spawnBurst(mx, my, '#fde047', 18, 300, 'spark');
             addPopup(mx, my - 46, '¡ARRASADO!', '#ff9f1c', 30);
+            break;
+          } else if (aSup && bSup) {
+            deadSet.add(i);
+            deadSet.add(j);
+            startSuperClash(match.fighters[0], match.fighters[1]);
             break;
           } else {
             // Equal clash! Both cancel each other out with a juicy COUNTER explosion!
@@ -5157,6 +5306,28 @@
     const c2 = owner.def.accent2 || '#fff3b0';
 
     ctx.save();
+
+    // 0. Full-arena speed-line starburst + double shockwave ring + lightning bolts!
+    ctx.save();
+    ctx.translate(cW * 0.5, cH * 0.48);
+    ctx.globalAlpha = 0.24 + Math.sin(progress * 28) * 0.1;
+    ctx.strokeStyle = c2;
+    for (let i = 0; i < 24; i++) {
+      const ang = (i / 24) * Math.PI * 2 + progress * 1.4;
+      const r0 = Math.min(cW, cH) * 0.22;
+      const r1 = Math.max(cW, cH) * 0.85;
+      ctx.lineWidth = i % 2 === 0 ? 5 : 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+      ctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+      ctx.stroke();
+    }
+    const ringR = ((progress * 1.8) % 1) * Math.max(cW, cH) * 0.65 + 40;
+    ctx.globalAlpha = Math.max(0, 0.55 - ringR / (Math.max(cW, cH) * 0.72));
+    ctx.strokeStyle = c1;
+    ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
 
     // 1. Sleek cinema letterbox bars top & bottom
     ctx.fillStyle = '#05020a';
@@ -6524,6 +6695,21 @@
     }
   }, { passive: false });
 
+  document.getElementById('btn-clash-mash')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    mashSuperClash();
+  });
+  document.getElementById('super-clash-overlay')?.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#btn-clash-mash')) return;
+    mashSuperClash();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (clashState && !clashState.resolved && ['Space', 'Enter', 'KeyR', 'KeyI', 'KeyH', 'KeyJ', 'KeyK'].includes(e.code)) {
+      e.preventDefault();
+      mashSuperClash();
+    }
+  });
+
   // Boot!
   els.titleLeftImg.src = assetUrl(FIGHTERS[0].portrait);
   els.titleRightImg.src = assetUrl(FIGHTERS[1].portrait);
@@ -6532,7 +6718,17 @@
   syncTouchDeck();
   requestAnimationFrame(loop);
   try {
-    const _esc = new URLSearchParams(window.location.search).get('escena');
+    const _qs = new URLSearchParams(window.location.search);
+    if (_qs.get('clash') === '1') {
+      state.mode = 'arcade';
+      state.p1Idx = 0;
+      state.p2Idx = 3;
+      setTimeout(() => {
+        startMatch();
+        setTimeout(() => startSuperClash(match.fighters[0], match.fighters[1]), 180);
+      }, 100);
+    }
+    const _esc = _qs.get('escena');
     if ((_esc === 'jose' || _esc === 'almacen') && CAMPAIGN_ENEMIES.length >= 1) {
       state.mode = 'campaign';
       state.campaignIdx = 0;

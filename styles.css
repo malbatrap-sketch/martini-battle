@@ -1540,6 +1540,196 @@ html, body {
   box-shadow: 0 5px 0 #6a040f, 0 0 16px rgba(255, 123, 26, 0.55);
 }
 
+
+/* === SUPER VS SUPER MASH CLASH CINEMATIC === */
+@keyframes clashPulse {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.06); filter: brightness(1.22); }
+}
+@keyframes clashCoreSpin {
+  0% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+  50% { transform: translate(-50%, -50%) scale(1.18) rotate(180deg); }
+  100% { transform: translate(-50%, -50%) scale(1) rotate(360deg); }
+}
+.clash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  background: #07030e;
+}
+.clash-bg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.clash-side {
+  position: relative;
+  overflow: hidden;
+}
+.clash-side img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  filter: brightness(0.76) saturate(1.3) contrast(1.08);
+}
+.clash-left {
+  border-right: 3px solid #ffe066;
+  box-shadow: inset -30px 0 60px rgba(255, 159, 28, 0.55);
+}
+.clash-right {
+  border-left: 3px solid #5ce8ff;
+  box-shadow: inset 30px 0 60px rgba(0, 229, 255, 0.55);
+}
+.clash-name {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(18px, 4.5vw, 34px);
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-shadow: -2px -2px 0 #09060f, 2px -2px 0 #09060f, -2px 2px 0 #09060f, 2px 2px 0 #09060f, 0 4px 12px #000;
+}
+.clash-left .clash-name { left: 14px; color: #ffe066; }
+.clash-right .clash-name { right: 14px; color: #7aefff; }
+.clash-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.14) 0%, rgba(7, 3, 14, 0.35) 48%, rgba(4, 2, 10, 0.88) 100%);
+  pointer-events: none;
+}
+.clash-hud {
+  position: relative;
+  z-index: 4;
+  width: min(92vw, 560px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+.clash-title {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(24px, 6.2vw, 44px);
+  font-weight: 900;
+  color: #ffe066;
+  text-align: center;
+  letter-spacing: 1.4px;
+  text-shadow: -3px -3px 0 #09060f, 3px -3px 0 #09060f, -3px 3px 0 #09060f, 3px 3px 0 #09060f, 0 0 28px rgba(255, 159, 28, 0.85);
+}
+.clash-timer {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 5vw, 32px);
+  font-weight: 900;
+  color: #fff;
+  background: rgba(12, 6, 24, 0.86);
+  border: 2px solid #ffe066;
+  border-radius: 999px;
+  padding: 3px 18px;
+  box-shadow: 0 0 20px rgba(255, 190, 46, 0.55);
+}
+.clash-meter-wrap {
+  width: 100%;
+}
+.clash-meter-track {
+  position: relative;
+  width: 100%;
+  height: 30px;
+  border-radius: 999px;
+  background: #0d0818;
+  border: 3px solid #fff;
+  overflow: visible;
+  display: flex;
+  box-shadow: 0 0 26px rgba(255, 255, 255, 0.35);
+}
+.clash-bar-p1 {
+  height: 100%;
+  width: 50%;
+  border-radius: 999px 0 0 999px;
+  background: linear-gradient(90deg, #ff5400, #ff9f1c, #ffe066);
+  box-shadow: 0 0 18px rgba(255, 190, 46, 0.85);
+  transition: width 0.05s linear;
+}
+.clash-bar-p2 {
+  height: 100%;
+  width: 50%;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, #38bdf8, #0284c7, #ef4444);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.85);
+  transition: width 0.05s linear;
+}
+.clash-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #ffe066 42%, #ff5400 78%, transparent 100%);
+  box-shadow: 0 0 32px #fff, 0 0 46px #ffe066;
+  animation: clashCoreSpin 0.85s linear infinite;
+  pointer-events: none;
+}
+.clash-meter-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.8px;
+  color: #fff;
+  text-shadow: 0 2px 6px #000;
+}
+#clash-taps { color: #ffe066; font-size: 16px; }
+.clash-mash-btn {
+  margin-top: 8px;
+  width: min(88vw, 340px);
+  padding: 18px 22px;
+  border-radius: 20px;
+  border: 4px solid #fff7d6;
+  background: linear-gradient(180deg, #ffe066 0%, #ff8c00 55%, #dc2626 100%);
+  color: #160602;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(22px, 5.8vw, 32px);
+  font-weight: 900;
+  letter-spacing: 1px;
+  box-shadow: 0 8px 0 #5c0a0a, 0 0 36px rgba(255, 190, 46, 0.9);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  touch-action: manipulation;
+  animation: clashPulse 0.42s ease-in-out infinite;
+}
+.clash-mash-btn small {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #3a0808;
+}
+.clash-mash-btn:active,
+.clash-mash-btn.is-hit {
+  transform: scale(0.92) translateY(5px) !important;
+  box-shadow: 0 2px 0 #5c0a0a, 0 0 48px #ffffff !important;
+  filter: brightness(1.35) !important;
+}
+
 /* MODALS */
 .modal {
   position: absolute;

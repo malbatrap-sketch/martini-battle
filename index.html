@@ -14,7 +14,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="styles.css?v=63" />
+  <link rel="stylesheet" href="styles.css?v=64" />
 </head>
 <body>
   <div id="app">
@@ -361,6 +361,41 @@
         </div>
       </section>
 
+      <!-- SUPER VS SUPER MASH CLASH CINEMATIC -->
+      <div id="super-clash-overlay" class="clash-overlay hidden" aria-label="Choque de Súper Ataques">
+        <div class="clash-bg">
+          <div class="clash-side clash-left">
+            <img id="clash-p1-img" src="assets/p_enrico.jpg" alt="J1" />
+            <span id="clash-p1-name" class="clash-name">ENRICO</span>
+          </div>
+          <div class="clash-side clash-right">
+            <img id="clash-p2-img" src="assets/p_matt.jpg" alt="Rival" />
+            <span id="clash-p2-name" class="clash-name">MATT</span>
+          </div>
+        </div>
+        <div class="clash-vignette"></div>
+        <div class="clash-hud">
+          <div class="clash-title">⚡ ¡CHOQUE DE SÚPERS! ⚡</div>
+          <div id="clash-timer" class="clash-timer">4.5s</div>
+          <div class="clash-meter-wrap">
+            <div class="clash-meter-track">
+              <div id="clash-bar-p1" class="clash-bar-p1"></div>
+              <div id="clash-bar-p2" class="clash-bar-p2"></div>
+              <div id="clash-core" class="clash-core"></div>
+            </div>
+            <div class="clash-meter-labels">
+              <span id="clash-lbl-left">J1</span>
+              <span id="clash-taps">×0</span>
+              <span id="clash-lbl-right">RIVAL</span>
+            </div>
+          </div>
+          <button id="btn-clash-mash" class="clash-mash-btn" type="button">
+            ⚡ ¡PULSA RÁPIDO! ⚡
+            <small>TOCA O PULSA ESPACIO / ENTER</small>
+          </button>
+        </div>
+      </div>
+
       <!-- PAUSE MODAL -->
       <div id="modal-pause" class="modal hidden">
         <div class="modal-card modal-sm">
@@ -466,7 +501,7 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=63"></script>
-  <script src="game.js?v=63"></script>
+  <script src="sprites.js?v=64"></script>
+  <script src="game.js?v=64"></script>
 </body>
 </html>

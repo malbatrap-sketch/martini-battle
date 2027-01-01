@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=63';
+  const ASSET_VER = '?v=64';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -63,7 +63,8 @@
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.beginPath();
-    ctx.ellipse(f.x, 616, 68 * hRatio, 15 * hRatio, 0, 0, Math.PI * 2);
+    const shMult = f.state === 'knock' && f.y >= 606 ? 1.75 : f.state === 'crouch' ? 1.2 : 1;
+    ctx.ellipse(f.x, 616, 68 * hRatio * shMult, 15 * hRatio * (f.state === 'knock' && f.y >= 606 ? 0.85 : 1), 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Overhead triangle player marker (matches IMG_4903.jpeg!)
@@ -101,41 +102,82 @@
       sx = 1 + Math.abs(w) * 0.04;
       sy = 1 - Math.abs(w) * 0.04;
     } else if (f.state === 'crouch') {
-      sy = 0.72;
-      sx = 1.15;
+      const cb = Math.sin(t * 7.5);
+      sy = 0.78 + cb * 0.015;
+      sx = 1.07;
+      rot = 0.16;
+      ox = 10;
+      oy = 6;
     } else if (f.state === 'jump') {
-      rot = f.vy < 0 ? -0.09 : 0.08;
+      rot = f.vy < 0 ? -0.11 : 0.09;
       sy = 1.07;
       sx = 0.94;
     } else if (f.state === 'block') {
-      rot = -0.09;
-      sx = 0.95;
-      ox = -8;
-    } else if (f.state === 'hit') {
-      rot = -0.18;
-      ox = -14;
+      rot = -0.11;
       sx = 0.94;
-      sy = 1.05;
+      ox = -10;
+    } else if (f.state === 'hit') {
+      rot = -0.22;
+      ox = -16;
+      sx = 0.93;
+      sy = 1.06;
     } else if (f.state === 'knock') {
-      rot = -1.38;
-      oy = -28;
+      // Dynamic flying backward tumble mid-air -> flat slam down on the floor!
+      if (f.y < 606) {
+        rot = -0.78 - Math.min(0.68, Math.abs(f.vy || 0) / 520);
+        oy = -22;
+        sx = 1.05;
+        sy = 0.96;
+        drawGhosts = true;
+      } else {
+        rot = -1.52;
+        oy = -18;
+        sx = 1.04;
+        sy = 0.95;
+      }
     } else if (f.state === 'victory') {
       const v = Math.abs(Math.sin(t * 7));
       oy = -v * 18;
       sy = 1 + v * 0.05;
       sx = 1 - v * 0.03;
     } else if (f.move?.kind === 'punch') {
-      ox = 26;
-      rot = 0.14;
-      sx = 1.09;
-      sy = 0.96;
-      slashArc = { col: f.def.accent, r: 92, ang: -0.2, x: 58, y: -162 };
+      const prog = f.move.dur > 0 ? 1 - Math.max(0, f.stateTimer / f.move.dur) : 0.5;
+      if (prog < 0.22) {
+        ox = -8;
+        rot = -0.09;
+        sx = 0.96;
+        sy = 1.04;
+      } else if (prog < 0.68) {
+        ox = 44;
+        rot = 0.22;
+        sx = 1.15;
+        sy = 0.93;
+        drawGhosts = true;
+        slashArc = { col: f.def.accent, r: 108, ang: -0.18, x: 64, y: -162, burst: true };
+      } else {
+        ox = 18;
+        rot = 0.1;
+        sx = 1.04;
+      }
     } else if (f.move?.kind === 'kick' || f.move?.kind === 'nathan_sp2') {
-      ox = 22;
-      rot = -0.22;
-      sx = 1.1;
-      slashArc = { col: f.def.id === 'nathan' ? '#00e5ff' : '#ffe066', r: 108, ang: 0.35, x: 74, y: -96 };
-      if (f.move?.kind === 'nathan_sp2') drawGhosts = true;
+      const prog = f.move.dur > 0 ? 1 - Math.max(0, f.stateTimer / f.move.dur) : 0.5;
+      if (prog < 0.24) {
+        ox = -10;
+        rot = 0.08;
+        sy = 0.95;
+        sx = 1.04;
+      } else if (prog < 0.72) {
+        ox = 44;
+        oy = -22;
+        rot = -0.34;
+        sx = 1.18;
+        sy = 0.96;
+        drawGhosts = true;
+        slashArc = { col: f.def.id === 'nathan' ? '#00e5ff' : '#ffe066', r: 132, ang: 0.22, x: 84, y: -96, burst: true, heavy: true };
+      } else {
+        ox = 16;
+        rot = -0.14;
+      }
     } else if (f.move?.kind === 'sergio_sp1' || f.move?.kind === 'sergio_super') {
       ox = 32;
       rot = 0.32;
@@ -205,10 +247,30 @@
       ctx.arc(0, 0, slashArc.r, -0.78, 0.72);
       ctx.stroke();
       ctx.strokeStyle = slashArc.col;
-      ctx.lineWidth = 6;
+      ctx.lineWidth = slashArc.heavy ? 10 : 7;
       ctx.beginPath();
-      ctx.arc(4, 0, slashArc.r + 5, -0.82, 0.78);
+      ctx.arc(4, 0, slashArc.r + 6, -0.88, 0.84);
       ctx.stroke();
+      if (slashArc.heavy) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(10, 0, slashArc.r + 18, -0.72, 0.68);
+        ctx.stroke();
+      }
+      if (slashArc.burst) {
+        const bx = Math.cos(0) * slashArc.r;
+        const by = 0;
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = slashArc.heavy ? 5 : 3.5;
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + t * 14;
+          ctx.beginPath();
+          ctx.moveTo(bx + Math.cos(a) * 6, by + Math.sin(a) * 6);
+          ctx.lineTo(bx + Math.cos(a) * (slashArc.heavy ? 36 : 24), by + Math.sin(a) * (slashArc.heavy ? 36 : 24));
+          ctx.stroke();
+        }
+      }
       ctx.restore();
     }
 
