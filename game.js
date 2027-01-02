@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=76';
+  const ASSET_VER = '?v=77';
   window.__MB_NOVFX__ = new URLSearchParams(window.location.search).has('novfx');
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
@@ -848,6 +848,10 @@
   ['enrico', 'jose', 'jose_almacen', 'matt', 'davide', 'blas'].forEach((id) => loadImg('cine_' + id, `assets/cine_${id}_ecu.jpg`));
   ['enrico', 'nathan', 'manu', 'sergio', 'mark', 'driss', 'jose', 'andrea'].forEach((id) => loadImg('cine_shy_' + id, `assets/cine_${id}_shy.jpg`));
   loadImg('p_jose_almacen', 'assets/p_jose_almacen.jpg');
+  loadImg('p_raul', 'assets/p_raul.jpg');
+  loadImg('p_pablo', 'assets/p_pablo.jpg');
+  loadImg('h_raul', 'assets/h_raul.png');
+  loadImg('h_pablo', 'assets/h_pablo.png');
   FIGHTERS.forEach((f) => {
     loadImg('p_' + f.id, f.portrait);
     loadImg('h_' + f.id, f.head);
@@ -1741,6 +1745,16 @@
       if (i === 4) return lt < 0.9 ? 'ecu_right' : 'detail_diapo';
       return 'ecu_left';
     }
+    if (p === 'cartones_event') {
+      if (i === 0) return 'cartones_wide';
+      if (i === 1) return 'cartones_hero';
+      if (i === 2) return 'cartones_raul';
+      if (i === 3) return 'cartones_pablo';
+      if (i === 4) return 'cartones_roulette';
+      if (i === 5) return cutState.cartonesLucky ? 'cartones_raul' : 'cartones_pablo';
+      if (i === 6) return cutState.cartonesLucky ? 'cartones_exit_yes' : 'cartones_drop_no';
+      return 'cartones_outro';
+    }
     return 'wide_establish';
   }
 
@@ -1909,6 +1923,10 @@
       cutState.diapoPlayed = false;
       document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
       audio.sfxSelect();
+    } else if (cutState.phase === 'cartones_event') {
+      document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
+      audio.sfxConfirm();
+      finishCutscene();
     } else {
       cutState.phase = 'ignition';
       cutState.ignT = 0;
@@ -2032,6 +2050,269 @@
     });
     setScreen('cutscene');
     renderCutLine();
+  }
+
+  // Non-fighting warehouse NPCs (appear in Capítulo 4 special event right after Blas!)
+  const RAUL_NPC = { id: 'raul', name: 'RAÚL', portrait: 'assets/p_raul.jpg', head: 'assets/h_raul.png', accent: '#f59e0b' };
+  const PABLO_NPC = { id: 'pablo', name: 'PABLO', portrait: 'assets/p_pablo.jpg', head: 'assets/h_pablo.png', accent: '#38bdf8' };
+
+  function buildCartonesEventLines(hero, lucky) {
+    const common = [
+      {
+        side: 'narrator',
+        speaker: 'CAPÍTULO 4 · EL ALMACÉN',
+        text: 'Tras sobrevivir a la diapo de Blas, llegas al almacén y te encuentras una montaña de cartones delante de Raúl y Pablo.',
+      },
+      {
+        side: 'left',
+        speaker: hero.name,
+        text: '«¡Por fin fuera la inspección! Oye, Raúl, Pablo… ¿me hacéis el favorazo de tirarme estos cartones al contenedor?»',
+      },
+      {
+        side: 'right',
+        speaker: 'RAÚL',
+        text: '«A ver, nosotros curramos aquí en el almacén y el favor te lo hacemos… pero solo a veces, ¿eh? Déjame consultarlo con Pablo.»',
+      },
+      {
+        side: 'right',
+        speaker: 'PABLO',
+        text: '«Ufff… depende de cómo nos pille el turno, jefe. ¡Venga, vamos a echarlo a suertes ahora mismo!»',
+      },
+      {
+        side: 'narrator',
+        speaker: '¡LA RULETA DE LOS CARTONES!',
+        fx: 'flash',
+        text: 'Los cartones tiemblan… ¿os hacen el favor hoy o toca esperar?',
+      },
+    ];
+    if (lucky) {
+      return common.concat([
+        {
+          side: 'right',
+          speaker: 'RAÚL',
+          fx: 'shake',
+          text: '«¡Hoy estás de suerte, tío! Venga, Pablo, agarra esas cajas que nos las llevamos ahora mismo.»',
+        },
+        {
+          side: 'right',
+          speaker: 'PABLO',
+          text: '«¡Marchando esos cartones! Eso sí, la próxima vez no te aseguro nada, ¿eh?»',
+        },
+        {
+          side: 'narrator',
+          speaker: '¡FAVOR CONSEGUIDO!',
+          text: 'Raúl y Pablo se llevan la montaña de cartones. ¡Almacén despejado y buen rollo en Martini Bar!',
+        },
+      ]);
+    }
+    return common.concat([
+      {
+        side: 'right',
+        speaker: 'PABLO',
+        fx: 'shake',
+        text: '«Uf, hoy imposible, jefe. Acabamos de recoger los pedidos y tenemos el turno hasta arriba…»',
+      },
+      {
+        side: 'right',
+        speaker: 'RAÚL',
+        fx: 'slam',
+        text: '«¡Lo siento, tío! Ya te dije que los cartones los tiramos solo a veces. ¡Toma, una caja más y mañana si eso!»',
+      },
+      {
+        side: 'narrator',
+        speaker: 'HOY NO TOCA',
+        text: 'Raúl y Pablo te dejan los cartones «para mañana». ¡Menos mal que son buena gente!',
+      },
+    ]);
+  }
+
+  function startRaulPabloEventCutscene(hero, onDone, forceLuck = null) {
+    audio.ensure();
+    hideMangaClash();
+    const lucky = forceLuck === true ? true : forceLuck === false ? false : Math.random() < 0.55;
+    document.getElementById('cut-chapter').textContent = 'EVENTO · RAÚL Y PABLO';
+    cutState = Object.assign(makeCutStateBase('cartones_event', hero, onDone), {
+      raul: RAUL_NPC,
+      pablo: PABLO_NPC,
+      enemy: RAUL_NPC,
+      cartonesLucky: lucky,
+      cartonesExitT: 0,
+      cartonesDropT: 0,
+      lines: buildCartonesEventLines(hero, lucky),
+      phase: 'cartones_event',
+    });
+    setScreen('cutscene');
+    renderCutLine();
+    showCutTitleCard('CAPÍTULO IV · EVENTO', 'LOS CARTONES DEL ALMACÉN');
+  }
+
+  // Crisp cel-shaded cardboard box stack for Raúl & Pablo warehouse event
+  function drawCardboardStack(ctx, x, floorY, count, wobble, extraDropFrac) {
+    ctx.save();
+    ctx.translate(x, floorY);
+    // Soft grounded shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 74, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const boxes = [
+      { w: 122, h: 66, ox: -4, label: 'MARTINI BAR', tape: true },
+      { w: 106, h: 60, ox: 7,  label: 'FRÁGIL ↑↑',   tape: true },
+      { w: 94,  h: 54, ox: -6, label: 'CARTONES',    tape: true },
+      { w: 84,  h: 50, ox: 4,  label: 'EXTRA +1',    tape: true },
+    ];
+    let curY = 0;
+    const baseCount = Math.min(count, 3);
+    for (let i = 0; i < baseCount; i++) {
+      const b = boxes[i];
+      const wb = wobble * Math.sin(performance.now() * 0.012 + i * 1.4) * (i + 1) * 0.015;
+      ctx.save();
+      ctx.translate(b.ox, curY);
+      ctx.rotate(wb);
+      // Main kraft cardboard face
+      const gr = ctx.createLinearGradient(-b.w / 2, -b.h, b.w / 2, 0);
+      gr.addColorStop(0, '#c6935a');
+      gr.addColorStop(0.55, '#b07b42');
+      gr.addColorStop(1, '#8c5d2c');
+      ctx.fillStyle = gr;
+      ctx.strokeStyle = '#140f1e';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(-b.w / 2, -b.h, b.w, b.h, 4);
+      ctx.fill();
+      ctx.stroke();
+      // Top flap seam & packing tape
+      ctx.fillStyle = '#e5cfa8';
+      ctx.fillRect(-13, -b.h, 26, 20);
+      ctx.strokeStyle = 'rgba(20,15,30,0.55)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-13, -b.h, 26, 20);
+      // Label sticker
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(-b.w * 0.34, -b.h * 0.52, b.w * 0.68, 22);
+      ctx.fillStyle = i === 1 ? '#dc2626' : '#1e293b';
+      ctx.font = '900 12px "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(b.label, 0, -b.h * 0.52 + 11);
+      ctx.restore();
+      curY -= b.h - 2;
+    }
+
+    // Extra box slamming down in the "HOY NO TOCA" branch!
+    if (count >= 4 && extraDropFrac > 0) {
+      const b = boxes[3];
+      const e = Math.min(1, extraDropFrac);
+      const ease = e < 0.7 ? (e / 0.7) * (e / 0.7) : 1 - Math.sin(((e - 0.7) / 0.3) * Math.PI) * 0.08;
+      const dropY = curY - (1 - ease) * 320;
+      ctx.save();
+      ctx.translate(b.ox, dropY);
+      ctx.rotate((1 - e) * 0.25);
+      ctx.fillStyle = '#b98349';
+      ctx.strokeStyle = '#140f1e';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(-b.w / 2, -b.h, b.w, b.h, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(-b.w * 0.38, -b.h * 0.55, b.w * 0.76, 22);
+      ctx.fillStyle = '#991b1b';
+      ctx.font = '900 12px "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('¡OTRA MÁS!', 0, -b.h * 0.55 + 11);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // Spinning anime roulette wheel: ¿Os tiran los cartones?
+  function drawCardboardRoulette(ctx, cx, cy, t, lucky, lineT) {
+    const r = 132;
+    const settled = lineT >= 1.4;
+    const finalAng = lucky ? Math.PI * 0.25 : Math.PI * 1.25;
+    const spin = settled
+      ? finalAng
+      : finalAng + Math.pow(1 - lineT / 1.4, 2) * Math.PI * 14;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    // Glow ring
+    const glow = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 1.38);
+    glow.addColorStop(0, settled ? (lucky ? 'rgba(34,197,94,0.45)' : 'rgba(239,68,68,0.45)') : 'rgba(250,204,21,0.38)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.38, 0, Math.PI * 2); ctx.fill();
+
+    // Rotating wheel slices
+    ctx.save();
+    ctx.rotate(spin);
+    const slices = [
+      { label: '¡SÍ!', col: '#16a34a', txt: '#fef9c3' },
+      { label: 'NO…',  col: '#dc2626', txt: '#ffffff' },
+      { label: '¡SÍ!', col: '#eab308', txt: '#0f172a' },
+      { label: 'NO…',  col: '#ea580c', txt: '#ffffff' },
+    ];
+    slices.forEach((s, idx) => {
+      const a0 = idx * (Math.PI * 0.5);
+      const a1 = a0 + Math.PI * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r, a0, a1);
+      ctx.closePath();
+      ctx.fillStyle = s.col;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#09060f';
+      ctx.stroke();
+
+      ctx.save();
+      ctx.rotate(a0 + Math.PI * 0.25);
+      ctx.fillStyle = s.txt;
+      ctx.font = 'italic 900 32px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(s.label, r * 0.58, 0);
+      ctx.restore();
+    });
+    ctx.restore();
+
+    // Outer metallic rim & center hub
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#111827';
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Top pointer triangle
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#09060f';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, -r + 18);
+    ctx.lineTo(-18, -r - 22);
+    ctx.lineTo(18, -r - 22);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Verdict banner after spin stops
+    if (settled) {
+      const msg = lucky ? '¡SÍ LOS TIRAN!' : '¡HOY NO TOCA!';
+      const bgCol = lucky ? '#15803d' : '#b91c1c';
+      ctx.fillStyle = bgCol;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.roundRect(-165, r + 24, 330, 56, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'italic 900 30px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(msg, 0, r + 52);
+    }
+    ctx.restore();
   }
 
   // Draw crisp DJ booth flush on floor with sparking tangled cables
@@ -2543,7 +2824,117 @@
     cutCtx.save();
     cutCtx.translate(shkX, shkY);
 
-    if (shot === 'fachada_establish') {
+    if (shot.startsWith('cartones_')) {
+      // CAPÍTULO 4 EVENTO: Raúl y Pablo en el Almacén con la montaña de cartones!
+      const lucky = !!cutState.cartonesLucky;
+      const dim = shot === 'cartones_roulette' ? 0.36 : 0.06;
+      drawAnimeAlmacenBackdrop(cutCtx, cW, cH, isPort, t, dim, false);
+      const floorY = isPort ? cH * 0.745 : H * 0.84;
+      const spH = isPort ? 320 : 336;
+      const breathe = 1 + Math.sin(t * 2.5) * 0.012;
+
+      if (shot === 'cartones_roulette') {
+        drawCardboardStack(cutCtx, cW * 0.5, floorY + 20, 3, 2.2, 0);
+        drawCardboardRoulette(cutCtx, cW * 0.5, cH * (isPort ? 0.34 : 0.37), t, lucky, cutState.lineT);
+        drawAnimeSpeedLines(cutCtx, cW, cH, t, cutState.lineT < 1.4 ? 0.32 : 0.45, lucky ? '#4ade80' : '#fca5a5');
+      } else {
+        const heroBaseX = isPort ? cW * 0.19 : W * 0.20;
+        const boxBaseX  = isPort ? cW * 0.44 : W * 0.44;
+        const raulBaseX = isPort ? cW * 0.65 : W * 0.64;
+        const pabloBaseX = isPort ? cW * 0.84 : W * 0.80;
+
+        let exitOff = 0;
+        let walkBob = 0;
+        let extraCount = 3;
+        let dropFrac = 0;
+        if (shot === 'cartones_exit_yes') {
+          exitOff = Math.min(1, cutState.lineT / 1.8) * (isPort ? 260 : 340);
+          walkBob = Math.abs(Math.sin(t * 10)) * -10;
+        } else if (shot === 'cartones_drop_no') {
+          extraCount = 4;
+          dropFrac = Math.min(1, cutState.lineT / 0.55);
+        }
+
+        // Spotlight active speaker subtly (zero ugly boxes!)
+        const dimFor = (who) => {
+          if (shot === 'cartones_hero' && who !== 'hero') return 'brightness(0.68)';
+          if (shot === 'cartones_raul' && who !== 'raul') return 'brightness(0.68)';
+          if (shot === 'cartones_pablo' && who !== 'pablo') return 'brightness(0.68)';
+          return 'none';
+        };
+
+        const zoomFor = (who) => {
+          if (shot === 'cartones_hero' && who === 'hero') return 1.12;
+          if (shot === 'cartones_raul' && who === 'raul') return 1.14;
+          if (shot === 'cartones_pablo' && who === 'pablo') return 1.14;
+          return 1.0;
+        };
+
+        // Hero
+        cutCtx.save();
+        cutCtx.filter = dimFor('hero');
+        drawSpriteFull(cutCtx, cutState.hero.id, heroBaseX, floorY, spH * zoomFor('hero'), false, 0, 0, breathe);
+        cutCtx.restore();
+
+        // Cardboard tower (slides out when lucky, gets an extra box when unlucky!)
+        drawCardboardStack(
+          cutCtx,
+          boxBaseX + exitOff,
+          floorY,
+          extraCount,
+          shot === 'cartones_exit_yes' ? 0.6 : (shot === 'cartones_drop_no' && dropFrac > 0.65 && dropFrac < 1 ? 2.4 : 0.25),
+          dropFrac
+        );
+
+        // Raúl (left of warehouse duo, faces hero)
+        cutCtx.save();
+        cutCtx.filter = dimFor('raul');
+        drawSpriteFull(cutCtx, 'raul', raulBaseX + exitOff, floorY, spH * zoomFor('raul'), false, walkBob, 0, breathe);
+        cutCtx.restore();
+
+        // Pablo (right of warehouse duo)
+        cutCtx.save();
+        cutCtx.filter = dimFor('pablo');
+        drawSpriteFull(cutCtx, 'pablo', pabloBaseX + exitOff, floorY, spH * zoomFor('pablo'), false, walkBob, 0, breathe);
+        cutCtx.restore();
+
+        // Name badges cleanly above Raúl & Pablo when not exiting
+        if (shot === 'cartones_wide' || shot === 'cartones_raul' || shot === 'cartones_pablo') {
+          cutCtx.save();
+          cutCtx.font = 'italic 900 18px Impact, "Arial Black", sans-serif';
+          cutCtx.textAlign = 'center';
+          [['RAÚL', raulBaseX, '#f59e0b', shot === 'cartones_raul'], ['PABLO', pabloBaseX, '#38bdf8', shot === 'cartones_pablo']].forEach(([nm, nx, col, active]) => {
+            const ny = floorY - spH * (active ? 1.14 : 1.0) - 18;
+            cutCtx.fillStyle = active ? col : 'rgba(15,12,26,0.78)';
+            cutCtx.strokeStyle = col;
+            cutCtx.lineWidth = 2.5;
+            cutCtx.beginPath(); cutCtx.roundRect(nx - 42, ny - 14, 84, 26, 6); cutCtx.fill(); cutCtx.stroke();
+            cutCtx.fillStyle = active ? '#0f172a' : '#f8fafc';
+            cutCtx.fillText(nm, nx, ny + 5);
+          });
+          cutCtx.restore();
+        }
+
+        // Comic status stamp on branch climax!
+        if (shot === 'cartones_exit_yes') {
+          cutCtx.save();
+          cutCtx.font = `italic 900 ${isPort ? 44 : 58}px Impact, "Arial Black", sans-serif`;
+          cutCtx.textAlign = 'center'; cutCtx.lineJoin = 'round'; cutCtx.lineWidth = 10; cutCtx.strokeStyle = '#09060f';
+          cutCtx.strokeText('¡FAVOR CONSEGUIDO!', cW * 0.5, cH * 0.20);
+          cutCtx.fillStyle = '#4ade80';
+          cutCtx.fillText('¡FAVOR CONSEGUIDO!', cW * 0.5, cH * 0.20);
+          cutCtx.restore();
+        } else if (shot === 'cartones_drop_no' && dropFrac >= 0.7) {
+          cutCtx.save();
+          cutCtx.font = `italic 900 ${isPort ? 52 : 68}px Impact, "Arial Black", sans-serif`;
+          cutCtx.textAlign = 'center'; cutCtx.lineJoin = 'round'; cutCtx.lineWidth = 12; cutCtx.strokeStyle = '#09060f';
+          cutCtx.strokeText('¡PLOF! +1 CAJA', boxBaseX, cH * 0.22);
+          cutCtx.fillStyle = '#f87171';
+          cutCtx.fillText('¡PLOF! +1 CAJA', boxBaseX, cH * 0.22);
+          cutCtx.restore();
+        }
+      }
+    } else if (shot === 'fachada_establish') {
       const push = 1.0 + Math.min(0.055, cutState.lineT * 0.015);
       drawAnimeBackdrop(cutCtx, 'stage_fachada', cW, cH, isPort, push, 0, Math.sin(t * 0.8) * 3, 0);
     } else if (shot === 'detail_almacen_sparks') {
@@ -5399,6 +5790,14 @@
         });
         return;
       }
+      if (loser.def.id === 'blas') {
+        showCampaignOutro(winner, loser.def, () => {
+          state.stageIdx = 3; // Almacén
+          applyStageBackdrops();
+          startRaulPabloEventCutscene(winner.def, () => showVictory(winner, loser, true));
+        });
+        return;
+      }
       showCampaignOutro(winner, loser.def, () => showVictory(winner, loser, true));
       return;
     }
@@ -7625,6 +8024,16 @@
           applyStageBackdrops();
           showVsIntro();
         });
+      }, 120);
+    } else if (_esc === 'cartones' || _esc === 'raul' || _esc === 'pablo') {
+      state.mode = 'campaign';
+      state.campaignIdx = 3;
+      state.stageIdx = 3; // Almacén
+      applyStageBackdrops();
+      const _suerte = _qs.get('suerte');
+      const forceLuck = _suerte === 'si' ? true : _suerte === 'no' ? false : null;
+      setTimeout(() => {
+        startRaulPabloEventCutscene(FIGHTERS[state.p1Idx], () => setScreen('title'), forceLuck);
       }, 120);
     }
   } catch (_) {}
