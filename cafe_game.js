@@ -9,7 +9,7 @@
   const VW = 1672;
   const VH = 941;
   const TOTAL_TIME = 60;
-  const ASSET_VER = '?v=79';
+  const ASSET_VER = '?v=80';
 
   function assetUrl(path) {
     if (window.__MB_ASSETS__ && window.__MB_ASSETS__[path]) return window.__MB_ASSETS__[path];

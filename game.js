@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=79';
+  const ASSET_VER = '?v=80';
   window.__MB_NOVFX__ = new URLSearchParams(window.location.search).has('novfx');
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
@@ -6194,9 +6194,9 @@
       }
       if (loser.def.id === 'blas') {
         showCampaignOutro(winner, loser.def, () => {
-          state.stageIdx = 3; // Almacén
+          state.stageIdx = 0; // DG Martini Puerto Banús bar
           applyStageBackdrops();
-          startRaulPabloEventCutscene(winner.def, () => showVictory(winner, loser, true));
+          startCafesEntradaCutscene(winner.def, () => showVictory(winner, loser, true));
         });
         return;
       }
