@@ -14,7 +14,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="styles.css?v=77" />
+  <link rel="stylesheet" href="styles.css?v=79" />
 </head>
 <body>
   <div id="app">
@@ -240,6 +240,64 @@
         </div>
 
         <div id="cut-box-wrap" class="hidden"></div>
+      </section>
+
+      <!-- SCREEN 2.4: 02 · MINIJUEGO «DOS CAFÉS, POR FAVOR» -->
+      <section id="screen-cafe" class="screen cafe-screen" aria-label="Minijuego Dos cafés, por favor">
+        <canvas id="cafe-canvas" width="1672" height="941"></canvas>
+
+        <div id="cafe-hud" class="cafe-hud">
+          <div class="cafe-hud-left">
+            <span id="cafe-cup-badge" class="cafe-pill cafe-pill-gold">CAFÉ 1 DE 2</span>
+            <span id="cafe-phase-badge" class="cafe-pill">LISTO</span>
+          </div>
+          <div class="cafe-hud-right">
+            <span class="cafe-pill cafe-timer-pill">⏱ <strong id="cafe-timer">60s</strong></span>
+            <span class="cafe-pill">★ <strong id="cafe-score">0</strong></span>
+            <button id="btn-cafe-exit" class="cafe-exit-btn" type="button">✕ SALIR</button>
+          </div>
+        </div>
+
+        <div id="cafe-hint" class="cafe-hint hidden"></div>
+        <div id="cafe-toast" class="cafe-toast" aria-live="polite"></div>
+
+        <!-- Intro overlay over 04_cafetera.webp -->
+        <div id="cafe-intro" class="cafe-intro">
+          <div class="cafe-intro-card">
+            <span class="cafe-kicker">DG MARTINI · PUERTO BANÚS</span>
+            <h2>DOS CAFÉS, POR FAVOR</h2>
+            <p>Prepara dos cafés y esquiva a tus compañeros</p>
+            <button id="btn-cafe-start" class="cafe-start-btn" type="button">EMPEZAR</button>
+          </div>
+        </div>
+
+        <!-- Interruption warning (1.0s before hit) -->
+        <div id="cafe-alert" class="cafe-alert hidden" aria-live="assertive">
+          <div id="cafe-arrow-left" class="cafe-arrow cafe-arrow-l hidden">▶</div>
+          <div id="cafe-arrow-right" class="cafe-arrow cafe-arrow-r hidden">◀</div>
+          <div class="cafe-alert-card">
+            <img id="cafe-alert-img" class="cafe-alert-img" src="assets/p_sergio.jpg" alt="" />
+            <div class="cafe-alert-meta">
+              <strong id="cafe-alert-name">SERGIO NÚÑEZ</strong>
+              <span id="cafe-alert-quote">«Qué pereza…»</span>
+            </div>
+            <button id="btn-cafe-dodge" class="cafe-dodge-btn" type="button">⚡ ESQUIVAR</button>
+          </div>
+        </div>
+
+        <!-- Victory / Timeout Result overlay -->
+        <div id="cafe-result" class="cafe-result hidden">
+          <div class="cafe-result-card">
+            <img id="cafe-res-img" class="cafe-res-img hidden" src="assets/p_sergio.jpg" alt="Sergio Núñez" />
+            <h3 id="cafe-res-title">¡COMPLETADO!</h3>
+            <p id="cafe-res-quote" class="cafe-res-quote"></p>
+            <div id="cafe-res-breakdown" class="cafe-res-breakdown"></div>
+            <div id="cafe-res-actions" class="cafe-res-actions">
+              <button id="btn-cafe-retry" class="m-btn m-btn-gold" type="button">↺ REINTENTAR</button>
+              <button id="btn-cafe-res-exit" class="m-btn" type="button">SALIR</button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- SCREEN 2.5: VS LOADING SCREEN -->
@@ -499,9 +557,10 @@
     </div>
   </div>
 
-  <script src="rig_atlases.js?v=78"></script>
-  <script src="rig.js?v=78"></script>
-  <script src="sprites.js?v=78"></script>
-  <script src="game.js?v=78"></script>
+  <script src="rig_atlases.js?v=79"></script>
+  <script src="rig.js?v=79"></script>
+  <script src="sprites.js?v=79"></script>
+  <script src="cafe_game.js?v=79"></script>
+  <script src="game.js?v=79"></script>
 </body>
 </html>

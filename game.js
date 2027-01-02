@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=78';
+  const ASSET_VER = '?v=79';
   window.__MB_NOVFX__ = new URLSearchParams(window.location.search).has('novfx');
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
@@ -957,6 +957,7 @@
     select: document.getElementById('screen-select'),
     story: document.getElementById('screen-story'),
     cutscene: document.getElementById('screen-cutscene'),
+    cafe: document.getElementById('screen-cafe'),
     vs: document.getElementById('screen-vs'),
     fight: document.getElementById('screen-fight'),
   };
@@ -1067,14 +1068,16 @@
   }
 
   function setScreen(name) {
+    const prevScreen = state.screen;
     state.screen = name;
-    Object.entries(screens).forEach(([k, el]) => el.classList.toggle('active', k === name));
+    Object.entries(screens).forEach(([k, el]) => el?.classList.toggle('active', k === name));
     els.btnBack.classList.toggle('hidden', name !== 'select');
     els.btnPause.classList.toggle('hidden', name !== 'fight');
     els.modalPause.classList.add('hidden');
     els.modalVictory.classList.add('hidden');
     if (name !== 'story') stopStoryTimer();
     if (name !== 'cutscene') stopCutscene();
+    if (prevScreen === 'cafe' && name !== 'cafe') window.MartiniCafe?.close?.();
     if (name !== 'fight') {
       state.paused = false;
       match = null;
@@ -1088,6 +1091,7 @@
     syncTouchDeck();
     syncMusic();
   }
+  window.__mbSetScreen = setScreen;
 
   function currentStage() {
     return STAGES[state.stageIdx];
@@ -2353,10 +2357,14 @@
     { side: 'left',  speaker: 'NÚÑEZ (desde el fondo)', fx: 'shake', text: '«¡Pero si al pádel no me has ganado en tu vida!»' },
   ];
 
+  let _cafesAfterCierreCb = null;
+
   function startCafesEntradaCutscene(hero, onDone) {
     audio.ensure();
     hideMangaClash();
     _cafesIniciarSent = false;
+    _cafesCierreSent = false;
+    _cafesAfterCierreCb = typeof onDone === 'function' ? onDone : null;
     document.getElementById('cut-chapter').textContent = '01 · DOS CAFÉS, POR FAVOR';
     document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
     cutState = Object.assign(makeCutStateBase('cafes_entrada', hero, onDone), {
@@ -2414,7 +2422,8 @@
     const hero = FIGHTERS[state.p1Idx] || FIGHTERS[0];
     const nextCb = (e && e.detail && typeof e.detail.onDone === 'function')
       ? e.detail.onDone
-      : () => setScreen('title');
+      : (_cafesAfterCierreCb || (() => setScreen('title')));
+    _cafesAfterCierreCb = null;
     startCafesCierreCutscene(hero, nextCb);
   }
   window.addEventListener('cafes.servidos', onCafesServidosGlobal);
@@ -8425,6 +8434,14 @@
       applyStageBackdrops();
       setTimeout(() => {
         startCafesEntradaCutscene(FIGHTERS[state.p1Idx], () => setScreen('title'));
+      }, 120);
+    } else if (_esc === 'minijuego' || _esc === 'cafe') {
+      state.mode = 'campaign';
+      state.campaignIdx = 3;
+      state.stageIdx = 0;
+      applyStageBackdrops();
+      setTimeout(() => {
+        window.MartiniCafe?.open({ fromStory: false, heroId: FIGHTERS[state.p1Idx]?.id || 'enrico' });
       }, 120);
     } else if (_esc === 'cafes_cierre') {
       state.mode = 'campaign';
