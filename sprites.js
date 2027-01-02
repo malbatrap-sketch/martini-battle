@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=72';
+  const ASSET_VER = '?v=73';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -628,6 +628,32 @@
       ctx.arc(76, -158 + dy, 4.5, 0, Math.PI * 2);
       ctx.arc(62, -148 + ((dy + 12) % 24), 3.8, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+
+    // Low crouch guard shield (blocks low sweeps cleanly with 0 damage!)
+    if (f.lowBlockFlash > 0) {
+      ctx.save();
+      ctx.filter = 'none';
+      const a = Math.min(1, f.lowBlockFlash / 0.16);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.30)';
+      ctx.beginPath();
+      ctx.moveTo(8, -56);
+      ctx.arc(10, -56, 56, -0.95, 1.05);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(10, -56, 56, -0.92, 1.02);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(13, -56, 50, -0.78, 0.88);
+      ctx.stroke();
       ctx.restore();
     }
 

@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=72';
+  const ASSET_VER = '?v=73';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -1326,6 +1326,7 @@
       headScale: 1,
       targetHeadScale: 1,
       flashTimer: 0,
+      lowBlockFlash: 0,
       totalHits: 0,
       maxCombo: 0,
       totalDmg: 0,
@@ -3853,10 +3854,30 @@
   }
 
   // === APPLY DAMAGE ===
-  function applyHit(attacker, defender, dmg, knockX, popY, superGain = 10, hitX = null, hitY = null, isUnblockable = false) {
+  function applyHit(attacker, defender, dmg, knockX, popY, superGain = 10, hitX = null, hitY = null, isUnblockable = false, hitHeight = 'mid') {
     if (match.roundPhase !== 'fight') return;
     const fx = hitX ?? (attacker.x + defender.x) / 2;
     const fy = hitY ?? defender.y - 115;
+
+    // Low kick (Barrido) against a CROUCHING rival does ZERO damage — functions as low block!
+    const defInp = (state.mode !== 'versus' && defender.side === 1) ? null : getPlayerInput(defender.side);
+    const isCrouching =
+      defender.y >= FLOOR_Y - 14 &&
+      !['knock', 'hit', 'attack', 'special', 'super'].includes(defender.state) &&
+      (defender.state === 'crouch' || (defInp && (defInp.down || defInp.aimLow)));
+
+    if (hitHeight === 'low' && isCrouching && !isUnblockable) {
+      defender.state = 'crouch';
+      defender.lowBlockFlash = 0.30;
+      defender.vx = Math.sign(defender.x - attacker.x || attacker.facing) * knockX * 0.30;
+      defender.super = Math.min(100, defender.super + 7);
+      match.hitstop = 0.055;
+      match.shake = Math.max(match.shake, 5);
+      audio.sfxBlock();
+      spawnBurst(fx, FLOOR_Y - 40, '#38bdf8', 14, 220, 'spark');
+      addPopup(defender.x, defender.y - 165, '🛡️ ¡BLOQ. BAJO!', '#38bdf8', 24);
+      return;
+    }
 
     const isBlocking =
       defender.state === 'block' || (defender.y >= FLOOR_Y - 14 && isHoldingBack(defender));
@@ -3955,6 +3976,8 @@
         right: keys.has('KeyD'),
         up: keys.has('KeyW'),
         down: keys.has('KeyS'),
+        aimHigh: keys.has('AimHigh'),
+        aimLow: keys.has('AimLow'),
         punch: justPressed.has('KeyF'),
         kick: justPressed.has('KeyG'),
         sp1: justPressed.has('KeyH'),
@@ -4147,6 +4170,7 @@
       const opp = f.side === 0 ? p2 : p1;
       f.animTime += dt;
       f.flashTimer = Math.max(0, f.flashTimer - dt);
+      f.lowBlockFlash = Math.max(0, (f.lowBlockFlash || 0) - dt);
       f.bottleGlow = Math.max(0, f.bottleGlow - dt);
       f.spCooldown = Math.max(0, f.spCooldown - dt);
       f.spDenyTimer = Math.max(0, f.spDenyTimer - dt);
@@ -4224,8 +4248,8 @@
             f.stateTimer = 0;
           }
           else if (inp.sp1) startAttack(f, 'sp1');
-          else if (inp.punch) startAttack(f, inp.up ? 'punch_high' : inp.down ? 'punch_low' : 'punch');
-          else if (inp.kick) startAttack(f, inp.up ? 'kick_high' : inp.down ? 'kick_low' : 'kick');
+          else if (inp.punch) startAttack(f, (inp.up || inp.aimHigh) ? 'punch_high' : (inp.down || inp.aimLow) ? 'punch_low' : 'punch');
+          else if (inp.kick) startAttack(f, (inp.up || inp.aimHigh) ? 'kick_high' : (inp.down || inp.aimLow) ? 'kick_low' : 'kick');
           else {
             const moveDir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
             if (f.y >= FLOOR_Y - 2) {
@@ -4369,7 +4393,8 @@
             spawnBurst(hx, hitYPos, '#f97316', 10, 220, 'spark');
             addPopup(hx, opp.y - 135, '¡GOLPE BAJO!', '#fdba74', 22);
           }
-          applyHit(f, opp, m.dmg, m.knock, m.pop, m.gain, hx, hitYPos);
+          const hitH = m.kind === 'kick_low' ? 'low' : (m.kind === 'kick_high' || m.kind === 'punch_high') ? 'high' : 'mid';
+          applyHit(f, opp, m.dmg, m.knock, m.pop, m.gain, hx, hitYPos, false, hitH);
         }
       }
     }
@@ -7374,7 +7399,8 @@
     }
     if (dpad8) {
       dpad8.classList.toggle('is-active', newCodes.size > 0);
-      dpad8.classList.toggle('is-diag', isDiag);
+      dpad8.classList.toggle('is-diag', isDiag && newCodes.has('AimLow'));
+      dpad8.classList.toggle('is-diag-high', isDiag && newCodes.has('AimHigh'));
     }
     if (dpad8Knob) {
       dpad8Knob.style.transform = `translate3d(${knobX.toFixed(1)}px, ${knobY.toFixed(1)}px, 0)`;
@@ -7412,19 +7438,23 @@
     if (deg >= -22.5 && deg < 22.5) {
       newCodes.add('KeyD'); dirNames.add('e');
     } else if (deg >= 22.5 && deg < 67.5) {
-      newCodes.add('KeyS'); newCodes.add('KeyD'); dirNames.add('s'); dirNames.add('e'); dirNames.add('se'); isDiag = true;
+      // ↘ Diagonal down-right: NO jump! Low aim + advance right (Tekken d/f)
+      newCodes.add('AimLow'); newCodes.add('KeyD'); dirNames.add('e'); dirNames.add('se'); isDiag = true;
     } else if (deg >= 67.5 && deg < 112.5) {
       newCodes.add('KeyS'); dirNames.add('s');
     } else if (deg >= 112.5 && deg < 157.5) {
-      newCodes.add('KeyS'); newCodes.add('KeyA'); dirNames.add('s'); dirNames.add('w'); dirNames.add('sw'); isDiag = true;
+      // ↙ Diagonal down-left: NO jump! Low aim + low block / retreat (Tekken d/b)
+      newCodes.add('AimLow'); newCodes.add('KeyA'); dirNames.add('w'); dirNames.add('sw'); isDiag = true;
     } else if (deg >= 157.5 || deg < -157.5) {
       newCodes.add('KeyA'); dirNames.add('w');
     } else if (deg >= -157.5 && deg < -112.5) {
-      newCodes.add('KeyW'); newCodes.add('KeyA'); dirNames.add('n'); dirNames.add('w'); dirNames.add('nw'); isDiag = true;
+      // ↖ Diagonal up-left: NO jump! High aim + back/guard (Tekken u/b -> High strike!)
+      newCodes.add('AimHigh'); newCodes.add('KeyA'); dirNames.add('w'); dirNames.add('nw'); isDiag = true;
     } else if (deg >= -112.5 && deg < -67.5) {
       newCodes.add('KeyW'); dirNames.add('n');
     } else {
-      newCodes.add('KeyW'); newCodes.add('KeyD'); dirNames.add('n'); dirNames.add('e'); dirNames.add('ne'); isDiag = true;
+      // ↗ Diagonal up-right: NO jump! High aim + forward (Tekken u/f -> High strike!)
+      newCodes.add('AimHigh'); newCodes.add('KeyD'); dirNames.add('e'); dirNames.add('ne'); isDiag = true;
     }
     setDpad8State(newCodes, kx, ky, dirNames, isDiag);
   }
