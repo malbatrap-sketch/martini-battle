@@ -14,7 +14,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="styles.css?v=71" />
+  <link rel="stylesheet" href="styles.css?v=72" />
 </head>
 <body>
   <div id="app">
@@ -355,7 +355,7 @@
 
         <!-- Controls Ticker -->
         <div id="controls-ticker" class="controls-ticker">
-          <span><strong>J1:</strong> WASD Mover (Atrás=Cubrir) · □/F Puño · ✕/G Patada · ○/H Especial · △/R SÚPER</span>
+          <span><strong>J1:</strong> WASD Mover (Atrás=Cubrir) · ↑/↓+□/✕ Alto/Bajo · ○/H Esp · △/R SÚPER</span>
           <span class="sep">|</span>
           <span><strong>J2:</strong> Flechas · J Puño · K Patada · L Especial · U Cubrir · I SÚPER</span>
         </div>
@@ -466,12 +466,17 @@
 
     <!-- PlayStation / Tekken Style Touch Deck (Back = Block · NO center button · △ SÚPER · ○ ESP · ✕ PATADA · □ PUÑO) -->
     <div id="touch-layer" class="touch-layer ps-deck ps-tekken hidden" aria-label="Controles táctiles estilo PlayStation">
-      <div class="dpad ps-dpad">
-        <button data-key="KeyW" class="t-btn t-dir t-up" type="button" aria-label="Arriba">▲</button>
-        <button data-key="KeyA" class="t-btn t-dir t-left" type="button" aria-label="Izquierda / Atrás (Cubrir)">◀</button>
-        <div class="dpad-center" aria-hidden="true"></div>
-        <button data-key="KeyD" class="t-btn t-dir t-right" type="button" aria-label="Derecha / Atrás (Cubrir)">▶</button>
-        <button data-key="KeyS" class="t-btn t-dir t-down" type="button" aria-label="Abajo">▼</button>
+      <div id="dpad-8" class="dpad8" role="application" aria-label="Cruceta virtual de 8 direcciones">
+        <div class="dpad8-ring" aria-hidden="true"></div>
+        <span class="dpad8-seg seg-nw" data-dir="nw" aria-hidden="true">↖</span>
+        <span class="dpad8-seg seg-n" data-dir="n" aria-hidden="true">▲</span>
+        <span class="dpad8-seg seg-ne" data-dir="ne" aria-hidden="true">↗</span>
+        <span class="dpad8-seg seg-w" data-dir="w" aria-hidden="true">◀</span>
+        <span class="dpad8-seg seg-e" data-dir="e" aria-hidden="true">▶</span>
+        <span class="dpad8-seg seg-sw" data-dir="sw" aria-hidden="true">↙</span>
+        <span class="dpad8-seg seg-s" data-dir="s" aria-hidden="true">▼</span>
+        <span class="dpad8-seg seg-se" data-dir="se" aria-hidden="true">↘</span>
+        <div id="dpad8-knob" class="dpad8-knob" aria-hidden="true"></div>
       </div>
       <div class="action-pad ps-diamond">
         <button id="btn-touch-super" data-key="KeyR" class="t-btn t-act t-ps t-tri t-super-btn" type="button" aria-label="Súper ataque">
@@ -494,7 +499,7 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=71"></script>
-  <script src="game.js?v=71"></script>
+  <script src="sprites.js?v=72"></script>
+  <script src="game.js?v=72"></script>
 </body>
 </html>

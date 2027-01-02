@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=71';
+  const ASSET_VER = '?v=72';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -140,6 +140,30 @@
       oy = -v * 18;
       sy = 1 + v * 0.05;
       sx = 1 - v * 0.03;
+    } else if (f.move?.kind === 'punch_high') {
+      // Rising uppercut aimed at upper body / head: wind-up dip -> explosive vertical lunge -> recovery
+      const prog = f.move.dur > 0 ? 1 - Math.max(0, f.stateTimer / f.move.dur) : 0.5;
+      if (prog < 0.24) {
+        ox = -12; oy = 12; rot = 0.16; sx = 1.06; sy = 0.86;
+      } else if (prog < 0.66) {
+        ox = 40; oy = -38; rot = -0.24; sx = 1.09; sy = 1.14;
+        drawGhosts = true;
+        slashArc = { col: f.def.accent2 || '#ffe066', r: 118, ang: -1.08, x: 64, y: -194, burst: true, heavy: true };
+      } else {
+        ox = 14; oy = -10; rot = -0.06; sx = 1.02;
+      }
+    } else if (f.move?.kind === 'punch_low') {
+      // Low crouched body/knee jab: duck coil -> fast low snap -> recovery
+      const prog = f.move.dur > 0 ? 1 - Math.max(0, f.stateTimer / f.move.dur) : 0.5;
+      if (prog < 0.22) {
+        ox = -8; oy = 10; rot = 0.10; sx = 1.06; sy = 0.78;
+      } else if (prog < 0.66) {
+        ox = 48; oy = 14; rot = 0.28; sx = 1.19; sy = 0.74;
+        drawGhosts = true;
+        slashArc = { col: f.def.accent, r: 96, ang: 0.18, x: 74, y: -62, burst: true };
+      } else {
+        ox = 14; oy = 8; rot = 0.08; sy = 0.84;
+      }
     } else if (f.move?.kind === 'punch') {
       const prog = f.move.dur > 0 ? 1 - Math.max(0, f.stateTimer / f.move.dur) : 0.5;
       if (prog < 0.22) {
@@ -158,6 +182,30 @@
         ox = 18;
         rot = 0.1;
         sx = 1.04;
+      }
+    } else if (f.move?.kind === 'kick_high') {
+      // High kick (Patada Alta): Preparation coil -> explosive high head-height lunge -> controlled recovery
+      const prog = f.move.dur > 0 ? 1 - Math.max(0, f.stateTimer / f.move.dur) : 0.5;
+      if (prog < 0.28) {
+        ox = -16; oy = 10; rot = 0.16; sx = 1.08; sy = 0.88;
+      } else if (prog < 0.66) {
+        ox = 54; oy = -48; rot = -0.48; sx = 1.21; sy = 0.96;
+        drawGhosts = true;
+        slashArc = { col: '#ffbe2e', r: 138, ang: -0.48, x: 96, y: -186, burst: true, heavy: true, legStreak: 'high' };
+      } else {
+        ox = 18; oy = -12; rot = -0.16; sx = 1.04;
+      }
+    } else if (f.move?.kind === 'kick_low') {
+      // Low sweep kick (Barrido): Deep crouch coil -> floor-skimming horizontal ankle sweep -> snappy rise
+      const prog = f.move.dur > 0 ? 1 - Math.max(0, f.stateTimer / f.move.dur) : 0.5;
+      if (prog < 0.26) {
+        ox = -14; oy = 14; rot = 0.22; sx = 1.12; sy = 0.72;
+      } else if (prog < 0.66) {
+        ox = 56; oy = 16; rot = -0.20; sx = 1.30; sy = 0.67;
+        drawGhosts = true;
+        slashArc = { col: '#38bdf8', r: 126, ang: 0.36, x: 100, y: -24, burst: true, heavy: true, legStreak: 'low' };
+      } else {
+        ox = 18; oy = 7; rot = 0.08; sx = 1.06; sy = 0.85;
       }
     } else if (f.move?.kind === 'kick' || f.move?.kind === 'nathan_sp2') {
       const prog = f.move.dur > 0 ? 1 - Math.max(0, f.stateTimer / f.move.dur) : 0.5;
@@ -257,6 +305,30 @@
         ctx.beginPath();
         ctx.arc(10, 0, slashArc.r + 18, -0.72, 0.68);
         ctx.stroke();
+      }
+      if (slashArc.legStreak === 'high') {
+        // Stylized high-kick kinetic leg streak rising straight toward rival's head!
+        ctx.save();
+        ctx.rotate(0.18);
+        const lg = ctx.createLinearGradient(-slashArc.r * 0.9, 0, slashArc.r * 0.5, 0);
+        lg.addColorStop(0, 'rgba(255, 224, 102, 0)');
+        lg.addColorStop(0.6, 'rgba(255, 190, 46, 0.75)');
+        lg.addColorStop(1, '#ffffff');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.roundRect(-slashArc.r * 0.88, -14, slashArc.r * 1.38, 28, 14);
+        ctx.fill();
+        ctx.restore();
+      } else if (slashArc.legStreak === 'low') {
+        // Stylized floor-hugging sweeping kick trail + low sparks brushing ankles!
+        const lg = ctx.createLinearGradient(-slashArc.r * 0.95, 0, slashArc.r * 0.55, 0);
+        lg.addColorStop(0, 'rgba(56, 189, 248, 0)');
+        lg.addColorStop(0.55, 'rgba(56, 189, 248, 0.82)');
+        lg.addColorStop(1, '#e0fbff');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.roundRect(-slashArc.r * 0.95, -11, slashArc.r * 1.5, 22, 11);
+        ctx.fill();
       }
       if (slashArc.burst) {
         const bx = Math.cos(0) * slashArc.r;

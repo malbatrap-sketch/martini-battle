@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=71';
+  const ASSET_VER = '?v=72';
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -2990,16 +2990,46 @@
     f.moveHitDone = false;
     f.vx = 0;
 
-    if (kind === 'punch') {
+    if (kind === 'punch_high') {
+      f.state = 'attack';
+      f.vx = f.facing * 220;
+      if (f.y >= FLOOR_Y - 4) f.vy = -270;
+      f.move = { kind: 'punch_high', dur: 0.34, activeStart: 0.08, activeEnd: 0.22, range: 132, dmg: 78, knock: 290, pop: -350, gain: 11, hitYOff: -182 };
+      f.stateTimer = 0.34;
+      audio.sfxPunch();
+      audio.tone(260, 560, 0.12, 'triangle', 0.08);
+    } else if (kind === 'punch_low') {
+      f.state = 'attack';
+      f.vx = f.facing * 210;
+      f.move = { kind: 'punch_low', dur: 0.26, activeStart: 0.06, activeEnd: 0.17, range: 134, dmg: 54, knock: 180, pop: 0, gain: 8, hitYOff: -56 };
+      f.stateTimer = 0.26;
+      audio.sfxPunch();
+    } else if (kind === 'punch') {
       f.state = 'attack';
       f.vx = f.facing * 240;
-      f.move = { kind: 'punch', dur: 0.27, activeStart: 0.07, activeEnd: 0.18, range: 128, dmg: 56, knock: 210, pop: 0, gain: 9 };
+      f.move = { kind: 'punch', dur: 0.27, activeStart: 0.07, activeEnd: 0.18, range: 128, dmg: 56, knock: 210, pop: 0, gain: 9, hitYOff: -128 };
       f.stateTimer = 0.27;
       audio.sfxPunch();
+    } else if (kind === 'kick_high') {
+      f.state = 'attack';
+      f.vx = f.facing * 310;
+      if (f.y >= FLOOR_Y - 4) f.vy = -340;
+      f.move = { kind: 'kick_high', dur: 0.44, activeStart: 0.12, activeEnd: 0.29, range: 164, dmg: 110, knock: 620, pop: -470, gain: 14, hitYOff: -190 };
+      f.stateTimer = 0.44;
+      audio.sfxKick();
+      audio.tone(220, 620, 0.15, 'sawtooth', 0.07);
+    } else if (kind === 'kick_low') {
+      f.state = 'attack';
+      f.vx = f.facing * 360;
+      f.move = { kind: 'kick_low', dur: 0.42, activeStart: 0.11, activeEnd: 0.27, range: 176, dmg: 86, knock: 430, pop: -330, gain: 12, hitYOff: -32 };
+      f.stateTimer = 0.42;
+      spawnDust(f.x + f.facing * 28, FLOOR_Y, f.facing);
+      audio.sfxKick();
+      audio.tone(160, 75, 0.16, 'sawtooth', 0.09);
     } else if (kind === 'kick') {
       f.state = 'attack';
       f.vx = f.facing * 280;
-      f.move = { kind: 'kick', dur: 0.38, activeStart: 0.10, activeEnd: 0.25, range: 158, dmg: 92, knock: 560, pop: -395, gain: 12 };
+      f.move = { kind: 'kick', dur: 0.38, activeStart: 0.10, activeEnd: 0.25, range: 158, dmg: 92, knock: 560, pop: -395, gain: 12, hitYOff: -116 };
       f.stateTimer = 0.38;
       audio.sfxKick();
     } else if (kind === 'sp1') {
@@ -4194,8 +4224,8 @@
             f.stateTimer = 0;
           }
           else if (inp.sp1) startAttack(f, 'sp1');
-          else if (inp.punch) startAttack(f, 'punch');
-          else if (inp.kick) startAttack(f, 'kick');
+          else if (inp.punch) startAttack(f, inp.up ? 'punch_high' : inp.down ? 'punch_low' : 'punch');
+          else if (inp.kick) startAttack(f, inp.up ? 'kick_high' : inp.down ? 'kick_low' : 'kick');
           else {
             const moveDir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
             if (f.y >= FLOOR_Y - 2) {
@@ -4322,12 +4352,35 @@
             return;
           }
           if (m.kind === 'sergio_sp1') audio.sfxBoom();
-          applyHit(f, opp, m.dmg, m.knock, m.pop, m.gain, (f.x + opp.x) / 2, opp.y - 120);
+          const hitYPos = opp.y + (m.hitYOff ?? -120);
+          const hx = (f.x + opp.x) / 2;
+          if (m.kind === 'kick_high') {
+            audio.sfxBoom();
+            spawnBurst(hx, hitYPos, '#ffe066', 18, 320, 'spark');
+            addPopup(hx, hitYPos - 42, '¡PATADA ALTA!', '#ffe066', 26);
+          } else if (m.kind === 'kick_low') {
+            spawnDust(opp.x, FLOOR_Y, f.facing);
+            spawnBurst(hx, FLOOR_Y - 22, '#38bdf8', 16, 280, 'spark');
+            addPopup(hx, opp.y - 148, '¡BARRIDO!', '#38bdf8', 26);
+          } else if (m.kind === 'punch_high') {
+            spawnBurst(hx, hitYPos, '#fde047', 14, 280, 'spark');
+            addPopup(hx, hitYPos - 36, '¡GANCHO ALTO!', '#fde047', 24);
+          } else if (m.kind === 'punch_low') {
+            spawnBurst(hx, hitYPos, '#f97316', 10, 220, 'spark');
+            addPopup(hx, opp.y - 135, '¡GOLPE BAJO!', '#fdba74', 22);
+          }
+          applyHit(f, opp, m.dmg, m.knock, m.pop, m.gain, hx, hitYPos);
         }
       }
     }
 
-    // Decelerate lunges
+    // Low sweep dust trail & decelerate lunges
+    if (m.kind === 'kick_low' && elapsed >= m.activeStart && elapsed <= m.activeEnd && Math.random() < 0.65) {
+      spawnDust(f.x + f.facing * 54, FLOOR_Y, f.facing);
+    }
+    if (m.kind === 'kick_low') {
+      f.vx *= Math.pow(0.18, dt);
+    }
     if (m.kind === 'enrico_sp2' || m.kind === 'nathan_sp2' || m.kind === 'sergio_sp1' || m.kind === 'mark_sp2') {
       f.vx *= Math.pow(0.25, dt);
     }
@@ -7294,17 +7347,117 @@
     btn.addEventListener('lostpointercapture', end);
   });
 
-  // Smooth thumb sliding across D-pad directions!
-  const dpadEl = document.querySelector('.dpad');
-  if (dpadEl) {
-    dpadEl.addEventListener('pointermove', (e) => {
-      if (!touchPointers.has(e.pointerId)) return;
-      const el = document.elementFromPoint(e.clientX, e.clientY);
-      const targetBtn = el?.closest?.('.dpad .t-btn[data-key]');
-      if (targetBtn) {
-        updateTouchKey(e.pointerId, targetBtn.dataset.key, targetBtn);
+  // === 8-DIRECTION MULTI-TOUCH VIRTUAL D-PAD (TRUE DIAGONALS + FLOATING THUMB KNOB) ===
+  const dpad8 = document.getElementById('dpad-8');
+  const dpad8Knob = document.getElementById('dpad8-knob');
+  const dpad8Segs = dpad8 ? [...dpad8.querySelectorAll('.dpad8-seg')] : [];
+  let dpad8PointerId = null;
+  const dpad8Keys = new Set();
+
+  function setDpad8State(newCodes, knobX, knobY, dirNames, isDiag) {
+    // Release directions no longer held (unless another pointer holds them)
+    for (const oldCode of [...dpad8Keys]) {
+      if (!newCodes.has(oldCode)) {
+        dpad8Keys.delete(oldCode);
+        if (![...touchPointers.values()].includes(oldCode)) {
+          keys.delete(oldCode);
+        }
       }
+    }
+    // Activate newly pressed directions (triggers dual directions on diagonals!)
+    for (const code of newCodes) {
+      if (!dpad8Keys.has(code)) {
+        dpad8Keys.add(code);
+        if (!keys.has(code)) justPressed.add(code);
+        keys.add(code);
+      }
+    }
+    if (dpad8) {
+      dpad8.classList.toggle('is-active', newCodes.size > 0);
+      dpad8.classList.toggle('is-diag', isDiag);
+    }
+    if (dpad8Knob) {
+      dpad8Knob.style.transform = `translate3d(${knobX.toFixed(1)}px, ${knobY.toFixed(1)}px, 0)`;
+    }
+    dpad8Segs.forEach((el) => {
+      el.classList.toggle('is-on', dirNames.has(el.dataset.dir));
     });
+  }
+
+  function applyDpad8Point(clientX, clientY) {
+    if (!dpad8) return;
+    const rect = dpad8.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    const maxR = rect.width * 0.5;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    const clampR = Math.min(dist, maxR * 0.62);
+    const ang = Math.atan2(dy, dx);
+    const kx = dist > 0 ? Math.cos(ang) * clampR : 0;
+    const ky = dist > 0 ? Math.sin(ang) * clampR : 0;
+
+    // Comfortable center deadzone (17% of radius) prevents jitter while resting thumb
+    if (dist < maxR * 0.17) {
+      setDpad8State(new Set(), kx * 0.5, ky * 0.5, new Set(), false);
+      return;
+    }
+
+    // 8 exact 45-degree sectors (22.5° boundaries)
+    const deg = (ang * 180) / Math.PI; // -180..+180 (0=right, 90=down, -90=up)
+    const newCodes = new Set();
+    const dirNames = new Set();
+    let isDiag = false;
+    if (deg >= -22.5 && deg < 22.5) {
+      newCodes.add('KeyD'); dirNames.add('e');
+    } else if (deg >= 22.5 && deg < 67.5) {
+      newCodes.add('KeyS'); newCodes.add('KeyD'); dirNames.add('s'); dirNames.add('e'); dirNames.add('se'); isDiag = true;
+    } else if (deg >= 67.5 && deg < 112.5) {
+      newCodes.add('KeyS'); dirNames.add('s');
+    } else if (deg >= 112.5 && deg < 157.5) {
+      newCodes.add('KeyS'); newCodes.add('KeyA'); dirNames.add('s'); dirNames.add('w'); dirNames.add('sw'); isDiag = true;
+    } else if (deg >= 157.5 || deg < -157.5) {
+      newCodes.add('KeyA'); dirNames.add('w');
+    } else if (deg >= -157.5 && deg < -112.5) {
+      newCodes.add('KeyW'); newCodes.add('KeyA'); dirNames.add('n'); dirNames.add('w'); dirNames.add('nw'); isDiag = true;
+    } else if (deg >= -112.5 && deg < -67.5) {
+      newCodes.add('KeyW'); dirNames.add('n');
+    } else {
+      newCodes.add('KeyW'); newCodes.add('KeyD'); dirNames.add('n'); dirNames.add('e'); dirNames.add('ne'); isDiag = true;
+    }
+    setDpad8State(newCodes, kx, ky, dirNames, isDiag);
+  }
+
+  function releaseDpad8() {
+    dpad8PointerId = null;
+    setDpad8State(new Set(), 0, 0, new Set(), false);
+  }
+
+  if (dpad8) {
+    dpad8.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.ensure();
+      if (dpad8PointerId !== null) return;
+      dpad8PointerId = e.pointerId;
+      if (dpad8.setPointerCapture) {
+        try { dpad8.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      applyDpad8Point(e.clientX, e.clientY);
+    });
+    dpad8.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== dpad8PointerId) return;
+      e.preventDefault();
+      applyDpad8Point(e.clientX, e.clientY);
+    });
+    const endDpad = (e) => {
+      if (e.pointerId !== dpad8PointerId) return;
+      e.preventDefault();
+      releaseDpad8();
+    };
+    dpad8.addEventListener('pointerup', endDpad);
+    dpad8.addEventListener('pointercancel', endDpad);
+    dpad8.addEventListener('lostpointercapture', endDpad);
   }
 
   // Auto-enable touch controls on mobile / coarse-pointer devices (still toggleable via topbar!)
