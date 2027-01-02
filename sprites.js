@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=73';
+  const ASSET_VER = '?v=75';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;

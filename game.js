@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=74';
+  const ASSET_VER = '?v=75';
   window.__MB_NOVFX__ = new URLSearchParams(window.location.search).has('novfx');
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
