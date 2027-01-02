@@ -12,7 +12,8 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=73';
+  const ASSET_VER = '?v=74';
+  window.__MB_NOVFX__ = new URLSearchParams(window.location.search).has('novfx');
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
     if (ASSET_MAP[path]) return ASSET_MAP[path];
@@ -1327,6 +1328,8 @@
       targetHeadScale: 1,
       flashTimer: 0,
       lowBlockFlash: 0,
+      landTimer: 0,
+      getupTimer: 0,
       totalHits: 0,
       maxCombo: 0,
       totalDmg: 0,
@@ -2933,10 +2936,12 @@
 
   // === SPAWN EFFECTS ===
   function addPopup(x, y, text, color = '#ffe066', size = 28) {
+    if (window.__MB_NOVFX__) return;
     match.popups.push({ x, y, text, color, size, life: 0.78, maxLife: 0.78, vy: -75 });
   }
 
   function spawnBurst(x, y, color, count = 14, speed = 260, shape = 'spark') {
+    if (window.__MB_NOVFX__) return;
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = (0.35 + Math.random() * 0.85) * speed;
@@ -2956,6 +2961,7 @@
   }
 
   function spawnDust(x, y, dir = 0) {
+    if (window.__MB_NOVFX__) return;
     for (let i = 0; i < 6; i++) {
       match.particles.push({
         x: x + (Math.random() - 0.5) * 34,
@@ -2993,37 +2999,35 @@
 
     if (kind === 'punch_high') {
       f.state = 'attack';
-      f.vx = f.facing * 220;
-      if (f.y >= FLOOR_Y - 4) f.vy = -270;
-      f.move = { kind: 'punch_high', dur: 0.34, activeStart: 0.08, activeEnd: 0.22, range: 132, dmg: 78, knock: 290, pop: -350, gain: 11, hitYOff: -182 };
+      f.vx = f.facing * 180;
+      f.move = { kind: 'punch_high', dur: 0.34, activeStart: 0.09, activeEnd: 0.22, range: 132, dmg: 78, knock: 290, pop: -350, gain: 11, hitYOff: -206 };
       f.stateTimer = 0.34;
       audio.sfxPunch();
       audio.tone(260, 560, 0.12, 'triangle', 0.08);
     } else if (kind === 'punch_low') {
       f.state = 'attack';
-      f.vx = f.facing * 210;
-      f.move = { kind: 'punch_low', dur: 0.26, activeStart: 0.06, activeEnd: 0.17, range: 134, dmg: 54, knock: 180, pop: 0, gain: 8, hitYOff: -56 };
-      f.stateTimer = 0.26;
+      f.vx = f.facing * 160;
+      f.move = { kind: 'punch_low', dur: 0.28, activeStart: 0.07, activeEnd: 0.18, range: 134, dmg: 54, knock: 180, pop: 0, gain: 8, hitYOff: -96 };
+      f.stateTimer = 0.28;
       audio.sfxPunch();
     } else if (kind === 'punch') {
       f.state = 'attack';
-      f.vx = f.facing * 240;
-      f.move = { kind: 'punch', dur: 0.27, activeStart: 0.07, activeEnd: 0.18, range: 128, dmg: 56, knock: 210, pop: 0, gain: 9, hitYOff: -128 };
-      f.stateTimer = 0.27;
+      f.vx = f.facing * 190;
+      f.move = { kind: 'punch', dur: 0.28, activeStart: 0.07, activeEnd: 0.18, range: 132, dmg: 56, knock: 210, pop: 0, gain: 9, hitYOff: -162 };
+      f.stateTimer = 0.28;
       audio.sfxPunch();
     } else if (kind === 'kick_high') {
       f.state = 'attack';
-      f.vx = f.facing * 310;
-      if (f.y >= FLOOR_Y - 4) f.vy = -340;
-      f.move = { kind: 'kick_high', dur: 0.44, activeStart: 0.12, activeEnd: 0.29, range: 164, dmg: 110, knock: 620, pop: -470, gain: 14, hitYOff: -190 };
+      f.vx = f.facing * 200;
+      f.move = { kind: 'kick_high', dur: 0.44, activeStart: 0.12, activeEnd: 0.28, range: 168, dmg: 110, knock: 620, pop: -470, gain: 14, hitYOff: -200 };
       f.stateTimer = 0.44;
       audio.sfxKick();
       audio.tone(220, 620, 0.15, 'sawtooth', 0.07);
     } else if (kind === 'kick_low') {
       f.state = 'attack';
-      f.vx = f.facing * 360;
-      f.move = { kind: 'kick_low', dur: 0.42, activeStart: 0.11, activeEnd: 0.27, range: 176, dmg: 86, knock: 430, pop: -330, gain: 12, hitYOff: -32 };
-      f.stateTimer = 0.42;
+      f.vx = f.facing * 220;
+      f.move = { kind: 'kick_low', dur: 0.44, activeStart: 0.12, activeEnd: 0.28, range: 176, dmg: 86, knock: 430, pop: -330, gain: 12, hitYOff: -22 };
+      f.stateTimer = 0.44;
       spawnDust(f.x + f.facing * 28, FLOOR_Y, f.facing);
       audio.sfxKick();
       audio.tone(160, 75, 0.16, 'sawtooth', 0.09);
@@ -4171,6 +4175,8 @@
       f.animTime += dt;
       f.flashTimer = Math.max(0, f.flashTimer - dt);
       f.lowBlockFlash = Math.max(0, (f.lowBlockFlash || 0) - dt);
+      f.landTimer = Math.max(0, (f.landTimer || 0) - dt);
+      f.getupTimer = Math.max(0, (f.getupTimer || 0) - dt);
       f.bottleGlow = Math.max(0, f.bottleGlow - dt);
       f.spCooldown = Math.max(0, f.spCooldown - dt);
       f.spDenyTimer = Math.max(0, f.spDenyTimer - dt);
@@ -4211,7 +4217,7 @@
       f.puddleSlow = Math.max(0, f.puddleSlow - dt);
 
       // Face opponent when idle/walking
-      if (['idle', 'walk', 'crouch', 'block'].includes(f.state) && match.roundPhase === 'fight') {
+      if (['idle', 'walk', 'crouch', 'block', 'land'].includes(f.state) && match.roundPhase === 'fight') {
         f.facing = opp.x >= f.x ? 1 : -1;
       }
 
@@ -4231,8 +4237,18 @@
           f.stateTimer -= dt;
           f.vx *= Math.pow(0.08, dt);
           if (f.stateTimer <= 0 && f.y >= FLOOR_Y - 2) {
-            f.state = 'idle';
+            if (f.state === 'knock') {
+              f.state = 'getup';
+              f.getupTimer = 0.28;
+            } else {
+              f.state = 'idle';
+            }
           }
+        } else if (f.state === 'getup') {
+          f.vx *= Math.pow(0.08, dt);
+          if (f.getupTimer <= 0) f.state = 'idle';
+        } else if (f.state === 'land' && f.landTimer > 0 && !inp.punch && !inp.kick && !inp.sp1 && !inp.super && !inp.up) {
+          f.vx *= Math.pow(0.06, dt);
         } else if (f.state === 'block') {
           f.stateTimer = Math.max(0, f.stateTimer - dt);
           f.vx *= Math.pow(0.08, dt);
@@ -4307,7 +4323,10 @@
           if (f.vy > 260) spawnDust(f.x, FLOOR_Y, 0);
           f.y = FLOOR_Y;
           f.vy = 0;
-          if (f.state === 'jump') f.state = 'idle';
+          if (f.state === 'jump') {
+            f.state = 'land';
+            f.landTimer = 0.13;
+          }
         }
       }
 
@@ -4376,8 +4395,12 @@
             return;
           }
           if (m.kind === 'sergio_sp1') audio.sfxBoom();
-          const hitYPos = opp.y + (m.hitYOff ?? -120);
-          const hx = (f.x + opp.x) / 2;
+          const eff = window.FighterRig?.getEffectors ? window.FighterRig.getEffectors(f) : null;
+          const isKickMove = m.kind === 'kick' || m.kind === 'kick_high' || m.kind === 'kick_low' || m.kind === 'nathan_sp2';
+          const isPunchMove = m.kind === 'punch' || m.kind === 'punch_high' || m.kind === 'punch_low';
+          const tipPt = eff ? (isKickMove ? eff.footFront : isPunchMove ? eff.handFront : null) : null;
+          const hitYPos = tipPt ? tipPt.y : (opp.y + (m.hitYOff ?? -120));
+          const hx = tipPt ? (tipPt.x * 0.65 + opp.x * 0.35) : ((f.x + opp.x) / 2);
           if (m.kind === 'kick_high') {
             audio.sfxBoom();
             spawnBurst(hx, hitYPos, '#ffe066', 18, 320, 'spark');

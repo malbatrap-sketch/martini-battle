@@ -28,6 +28,8 @@ with open(os.path.join(SRC_DIR, "index.html"), "r", encoding="utf-8") as f:
     html = f.read()
 with open(os.path.join(SRC_DIR, "styles.css"), "r", encoding="utf-8") as f:
     css = f.read()
+with open(os.path.join(SRC_DIR, "rig.js"), "r", encoding="utf-8") as f:
+    rig_js = f.read()
 with open(os.path.join(SRC_DIR, "sprites.js"), "r", encoding="utf-8") as f:
     sprites_js = f.read()
 with open(os.path.join(SRC_DIR, "game.js"), "r", encoding="utf-8") as f:
@@ -43,8 +45,8 @@ def repl_src(m):
 html = re.sub(r'src="(assets/[^"?]+)(?:\?[^"]*)?"', repl_src, html)
 
 # Inject embedded asset map + inline JS
-assets_script = f"<script>window.__MB_ASSETS__ = {json.dumps(asset_map)};</script>\n<script>\n{sprites_js}\n</script>\n<script>\n{js}\n</script>"
-html = re.sub(r'<script src="sprites\.js[^"]*"></script>\s*<script src="game\.js[^"]*"></script>', lambda _: assets_script, html)
+assets_script = f"<script>window.__MB_ASSETS__ = {json.dumps(asset_map)};</script>\n<script>\n{rig_js}\n</script>\n<script>\n{sprites_js}\n</script>\n<script>\n{js}\n</script>"
+html = re.sub(r'<script src="rig\.js[^"]*"></script>\s*<script src="sprites\.js[^"]*"></script>\s*<script src="game\.js[^"]*"></script>', lambda _: assets_script, html)
 
 os.makedirs(os.path.dirname(OUT_HTML), exist_ok=True)
 with open(OUT_HTML, "w", encoding="utf-8") as f:
