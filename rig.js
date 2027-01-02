@@ -7,7 +7,7 @@
   'use strict';
 
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=75';
+  const ASSET_VER = '?v=76';
   const ATLASES = window.__MB_RIG_ATLASES__ || {};
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
@@ -720,5 +720,6 @@
     solveSkeleton,
     getEffectors,
     HEAD_META,
+    BASE_SCALE,
   };
 })();

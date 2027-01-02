@@ -4,7 +4,7 @@
 
   const OUTLINE = '#100b1c';
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=75';
+  const ASSET_VER = '?v=76';
   const assetUrl = (p) => {
     if (ASSET_MAP[p]) return ASSET_MAP[p];
     if (!p || p.startsWith('data:') || p.includes('?')) return p;
@@ -46,14 +46,17 @@
     return null;
   }
 
-  // Draw fighter using TRUE 2D articulated skeletal rig (zero scaleY / zero whole-body rotation!)
-  // VFX arcs, trails, particles & glows follow exact live effector joints and are skipped in ?novfx=1 mode.
+  // HYBRID MODE (v76):
+  // - Calm / intact stances (idle, block, victory, non-kick specials/supers): 100% untouched original HD sprite (assets/s_<id>.png) — ZERO seams or patches!
+  // - Dynamic combat actions (walk, crouch, jump, land, hit, knock, getup, punch/kick high/mid/low, nathan_sp2, sergio headbutt):
+  //   HD painted cut-out 2D skeletal rig (zero scaleY, rigid bones, 2-bone IK, 5-phase motion)!
   function drawComicFighter(ctx, f) {
     const id = f.def.id;
     const t = f.animTime;
     const noVfx = !!window.__MB_NOVFX__;
     const rig = window.FighterRig;
-    const baseH = id === 'vanessa' ? 270 : id === 'matt' ? 274 : 268;
+    const sc = (rig && rig.BASE_SCALE && rig.BASE_SCALE[id]) ? rig.BASE_SCALE[id] : 0.620;
+    const baseH = 440 * sc;
 
     // Ground contact shadow (tracks real center of mass and lowers softly on knock)
     const hRatio = Math.max(0.38, 1 - (612 - f.y) / 420);
@@ -76,29 +79,54 @@
       ctx.restore();
     }
 
-    // Draw articulated 2D skeletal fighter (returns exact local joint tree!)
+    const mk = f.move?.kind || '';
+    const isDynamicRigState =
+      f.state === 'walk' ||
+      f.state === 'crouch' ||
+      f.state === 'jump' ||
+      f.state === 'land' ||
+      f.state === 'hit' ||
+      f.state === 'knock' ||
+      f.state === 'getup' ||
+      f.state === 'attack' ||
+      mk === 'nathan_sp2' ||
+      mk === 'sergio_sp1' ||
+      mk === 'sergio_super';
+
+    const im = getBodyImg(f);
+    const useIntact = !isDynamicRigState && !!im && !(id === 'sergio' && f.headScale > 1.04);
+
     let sk = null;
-    if (rig && rig.draw) {
-      sk = rig.draw(ctx, f);
-    } else {
-      const im = getBodyImg(f);
-      if (im) {
-        const aspect = im.naturalWidth / im.naturalHeight;
-        const dw = baseH * aspect;
-        ctx.save();
-        ctx.translate(f.x, f.y);
-        ctx.scale(f.facing, 1);
-        ctx.drawImage(im, -dw / 2, -baseH + 8, dw, baseH);
-        ctx.restore();
+    if (useIntact) {
+      const aspect = im.naturalWidth / im.naturalHeight;
+      const drawW = baseH * aspect;
+      const breathBob = f.state === 'idle' ? -Math.abs(Math.sin(t * 4.5)) * 2.4 : f.state === 'victory' ? -Math.abs(Math.sin(t * 6.5)) * 10 : 0;
+      ctx.save();
+      ctx.translate(f.x, f.y + breathBob);
+      ctx.scale(f.facing, 1);
+      if (!noVfx && f.flashTimer > 0 && Math.floor(f.flashTimer * 40) % 2 === 0) {
+        ctx.filter = 'brightness(2.2) contrast(1.2)';
       }
+      ctx.drawImage(im, -drawW / 2, -baseH + 8, drawW, baseH);
+      ctx.restore();
+    } else if (rig && rig.draw) {
+      sk = rig.draw(ctx, f);
+    } else if (im) {
+      const aspect = im.naturalWidth / im.naturalHeight;
+      const dw = baseH * aspect;
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.scale(f.facing, 1);
+      ctx.drawImage(im, -dw / 2, -baseH + 8, dw, baseH);
+      ctx.restore();
     }
 
     // Resolve live local effector points (relative to f.x, f.y, flipped by f.facing)
     const handF = sk ? { x: sk.fArm.ex, y: sk.fArm.ey } : { x: 64, y: -162 };
-    const handR = sk ? { x: sk.bArm.ex, y: sk.bArm.ey } : { x: 52, y: -206 };
+    const handR = sk ? { x: sk.bArm.ex, y: sk.bArm.ey } : (id === 'nick' ? { x: 60, y: -198 } : { x: 52, y: -222 });
     const footF = sk ? { x: sk.fLeg.ex, y: sk.fLeg.ey } : { x: 96, y: -116 };
     const kneeF = sk ? { x: sk.fLeg.jx, y: sk.fLeg.jy } : { x: 46, y: -96 };
-    const neckP = sk ? sk.neck : { x: 0, y: -206 };
+    const neckP = sk ? sk.neck : { x: 0, y: -baseH * 0.78 };
 
     // Overhead triangle player marker (matches IMG_4903.jpeg)
     if (!noVfx) {
