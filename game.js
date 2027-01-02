@@ -12,7 +12,7 @@
 
   // Embedded asset overrides populated by build.py for single-file artifact mode
   const ASSET_MAP = window.__MB_ASSETS__ || {};
-  const ASSET_VER = '?v=77';
+  const ASSET_VER = '?v=78';
   window.__MB_NOVFX__ = new URLSearchParams(window.location.search).has('novfx');
   const SP_COOLDOWN = 4.5;
   const assetUrl = (path) => {
@@ -599,7 +599,7 @@
         {
           side: 'narrator',
           speaker: 'MODO HISTORIA',
-          text: '¡Capítulo 3 superado! Has derrotado a Matt Correa, Davide Apoza y Blas. ¡Próximos iconos de Puerto Banús muy pronto!',
+          text: '¡Capítulo 3 superado! Vuelves a la barra de DG Martini… y en un segundo llegan visitas.',
         },
       ],
     },
@@ -822,8 +822,89 @@
       this.tone(180, 52, 0.18, 'sawtooth', 0.16);
       this.noiseBurst(0.11, 0.14, 1100);
     }
+    sfxGlassClink() {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      [[2480, 0.0], [3120, 0.02], [2840, 0.19]].forEach(([f, dt]) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + dt);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.96, now + dt + 0.18);
+        g.gain.setValueAtTime(0.0001, now + dt);
+        g.gain.linearRampToValueAtTime(0.055, now + dt + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + dt + 0.2);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now + dt);
+        osc.stop(now + dt + 0.22);
+      });
+    }
+    sfxFootsteps() {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      [0.24, 0.48, 0.72].forEach((dt, idx) => {
+        const vol = 0.032 + idx * 0.018;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(125 + (idx % 2) * 14, now + dt);
+        osc.frequency.exponentialRampToValueAtTime(46, now + dt + 0.075);
+        g.gain.setValueAtTime(vol, now + dt);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dt + 0.085);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now + dt);
+        osc.stop(now + dt + 0.09);
+      });
+    }
+    sfxSigh() {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const dur = 0.46;
+      const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.Q.value = 1.6;
+      filt.frequency.setValueAtTime(680, now);
+      filt.frequency.exponentialRampToValueAtTime(240, now + dur);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.07, now + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(filt).connect(g).connect(this.ctx.destination);
+      src.start(now);
+    }
+    sfxSteam() {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const dur = 0.55;
+      const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'highpass';
+      filt.frequency.setValueAtTime(2100, now);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.085, now + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(filt).connect(g).connect(this.ctx.destination);
+      src.start(now);
+    }
     sfxVoice(id) {
-      const pitch = id === 'matt' ? 195 : id === 'davide' ? 245 : id === 'blas' ? 310 : id === 'vanessa' ? 370 : 225;
+      const pitch = id === 'matt' ? 195
+        : id === 'davide' ? 245
+        : id === 'blas' ? 310
+        : id === 'vanessa' ? 370
+        : id === 'pablo' ? 255
+        : id === 'raul' ? 215
+        : id === 'sergio' ? 185
+        : 225;
       const jitter = (Math.random() - 0.5) * 32;
       this.tone(pitch + jitter, pitch * 0.92 + jitter, 0.032, 'triangle', 0.032);
     }
@@ -852,6 +933,12 @@
   loadImg('p_pablo', 'assets/p_pablo.jpg');
   loadImg('h_raul', 'assets/h_raul.png');
   loadImg('h_pablo', 'assets/h_pablo.png');
+  loadImg('c_01_barra', 'assets/c_01_barra.webp');
+  loadImg('c_02_pedido', 'assets/c_02_pedido.webp');
+  loadImg('c_07_puerto', 'assets/c_07_puerto.webp');
+  loadImg('c_07_mostrador', 'assets/c_07_mostrador.webp');
+  loadImg('c_cafe_recogido', 'assets/c_cafe_recogido.webp');
+  loadImg('c_cafe_barba', 'assets/c_cafe_barba.webp');
   FIGHTERS.forEach((f) => {
     loadImg('p_' + f.id, f.portrait);
     loadImg('h_' + f.id, f.head);
@@ -1666,6 +1753,7 @@
 
   function stopCutscene() {
     if (cutState?.typeTimer) clearInterval(cutState.typeTimer);
+    if (cutState?.cafeTimeout) clearTimeout(cutState.cafeTimeout);
     hideCutTitleCard();
     cutState = null;
   }
@@ -1755,6 +1843,16 @@
       if (i === 6) return cutState.cartonesLucky ? 'cartones_exit_yes' : 'cartones_drop_no';
       return 'cartones_outro';
     }
+    if (p === 'cafes_in_barra') return 'cafes_barra';
+    if (p === 'cafes_in_pedido') {
+      if (i === 2) return 'cafes_pedido_raul';
+      return 'cafes_pedido';
+    }
+    if (p === 'cafes_in_steam') return 'cafes_steam';
+    if (p === 'cafes_in_wait') return 'cafes_wait';
+    if (p === 'cafes_out_intro') return 'cafes_cierre_intro';
+    if (p === 'cafes_out_talk') return 'cafes_cierre_talk';
+    if (p === 'cafes_out_smile') return 'cafes_cierre_smile';
     return 'wide_establish';
   }
 
@@ -1825,7 +1923,11 @@
     const textEl = document.getElementById('cut-text');
     textEl.textContent = '';
 
-    const speakerId = line.side === 'right' ? (getActiveCutRival()?.id || 'jose') : (cutState.hero?.id || 'enrico');
+    const spkUpper = (line.speaker || '').toUpperCase();
+    const speakerId = spkUpper.includes('PABLO') ? 'pablo'
+      : spkUpper.includes('RAÚL') ? 'raul'
+      : spkUpper.includes('NÚÑEZ') ? 'sergio'
+      : line.side === 'right' ? (getActiveCutRival()?.id || 'jose') : (cutState.hero?.id || 'enrico');
     let pipTick = 0;
 
     cutState.typeTimer = setInterval(() => {
@@ -1889,6 +1991,37 @@
       renderCutLine();
       return;
     }
+    if (cutState.phase === 'cafes_in_barra') {
+      if (cutState.cafeTimeout) { clearTimeout(cutState.cafeTimeout); cutState.cafeTimeout = null; }
+      cutState.phase = 'cafes_in_pedido';
+      cutState.idx = 0;
+      cutState.transAlpha = 0.55;
+      renderCutLine();
+      return;
+    }
+    if (cutState.phase === 'cafes_in_pedido' && cutState.cafeTimeout) {
+      clearTimeout(cutState.cafeTimeout);
+      cutState.cafeTimeout = null;
+      audio.sfxSigh();
+      renderCutLine();
+      return;
+    }
+    if (cutState.phase === 'cafes_in_steam') {
+      return finishCutscene();
+    }
+    if (cutState.phase === 'cafes_in_wait') {
+      return; // Waiting cleanly for paquete 02 ('cafes.servidos') or top-right skip button
+    }
+    if (cutState.phase === 'cafes_out_intro') {
+      if (cutState.cafeTimeout) { clearTimeout(cutState.cafeTimeout); cutState.cafeTimeout = null; }
+      cutState.phase = 'cafes_out_talk';
+      cutState.idx = 0;
+      renderCutLine();
+      return;
+    }
+    if (cutState.phase === 'cafes_out_smile') {
+      return finishCutscene();
+    }
 
     const line = cutState.lines[cutState.idx];
     if (!line) return finishCutscene();
@@ -1903,8 +2036,42 @@
       return;
     }
     if (cutState.idx + 1 < cutState.lines.length) {
+      // Dramatic beat pauses requested by 01_Prompt_Cinematica.txt
+      if (cutState.phase === 'cafes_in_pedido' && cutState.idx === 2) {
+        cutState.idx++;
+        document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
+        if (cutState.cafeTimeout) clearTimeout(cutState.cafeTimeout);
+        cutState.cafeTimeout = setTimeout(() => {
+          if (!cutState || cutState.phase !== 'cafes_in_pedido') return;
+          cutState.cafeTimeout = null;
+          audio.sfxSigh();
+          renderCutLine();
+        }, 500);
+        return;
+      }
       cutState.idx++;
       renderCutLine();
+    } else if (cutState.phase === 'cafes_in_pedido') {
+      cutState.phase = 'cafes_in_steam';
+      cutState.steamT = 0;
+      document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
+      audio.sfxSteam();
+      if (cutState.cafeTimeout) clearTimeout(cutState.cafeTimeout);
+      cutState.cafeTimeout = setTimeout(() => {
+        if (!cutState || cutState.phase !== 'cafes_in_steam') return;
+        cutState.cafeTimeout = null;
+        finishCutscene();
+      }, 650);
+    } else if (cutState.phase === 'cafes_out_talk') {
+      cutState.phase = 'cafes_out_smile';
+      cutState.smileT = 0;
+      document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
+      if (cutState.cafeTimeout) clearTimeout(cutState.cafeTimeout);
+      cutState.cafeTimeout = setTimeout(() => {
+        if (!cutState || cutState.phase !== 'cafes_out_smile') return;
+        cutState.cafeTimeout = null;
+        finishCutscene();
+      }, 1050);
     } else if (cutState.phase === 'matt_apology') {
       cutState.phase = 'matt_exit';
       cutState.exitT = 0;
@@ -1936,10 +2103,33 @@
     }
   }
 
+  let _cafesIniciarSent = false;
+  let _cafesCierreSent = false;
+
+  function emitCafesIniciarOnce(hero) {
+    if (_cafesIniciarSent) return false;
+    _cafesIniciarSent = true;
+    const ev = new CustomEvent('cafes.iniciar', {
+      cancelable: true,
+      detail: { heroId: hero?.id || FIGHTERS[state.p1Idx]?.id || 'enrico', source: '01_cinematica' },
+    });
+    const notCanceled = window.dispatchEvent(ev);
+    return !notCanceled; // true if paquete 02 handled it via preventDefault()
+  }
+
   function finishCutscene() {
     hideMangaClash();
-    const cb = cutState?.onDone;
+    const cs = cutState;
+    const cb = cs?.onDone;
+    const mode = cs?.mode;
+    const hero = cs?.hero;
     stopCutscene();
+    if (mode === 'cafes_entrada') {
+      const handledByPkg02 = emitCafesIniciarOnce(hero);
+      if (handledByPkg02) return;
+      if (typeof cb === 'function') cb();
+      return;
+    }
     if (typeof cb === 'function') cb();
   }
 
@@ -2144,6 +2334,141 @@
     setScreen('cutscene');
     renderCutLine();
     showCutTitleCard('CAPÍTULO IV · EVENTO', 'LOS CARTONES DEL ALMACÉN');
+  }
+
+  // =========================================================================
+  // 01 · CINEMÁTICA: «Dos cafés, por favor» (DG Martini Puerto Banús)
+  // Exact script, timing, layers & eventos from 01_Cinematica_WebP.zip!
+  // =========================================================================
+  const CAFES_ENTRADA_LINES = [
+    { side: 'right', speaker: 'PABLO', text: '«Perdonad lo de antes… Ya sabes cómo se pone José.»' },
+    { side: 'right', speaker: 'RAÚL',  text: '«Queremos dos cafés, por favor.»' },
+    { side: 'right', speaker: 'RAÚL',  text: '«Por cierto… El otro día le gané al Núñez al pádel.»' },
+    { side: 'left',  speaker: 'SERGIO NÚÑEZ', text: '«Pffff… Qué pereza…»' },
+  ];
+
+  const CAFES_CIERRE_LINES = [
+    { side: 'right', speaker: 'RAÚL',  text: '«Hostia, qué nivel.»' },
+    { side: 'right', speaker: 'PABLO', text: '«Así da gusto venir.»' },
+    { side: 'left',  speaker: 'NÚÑEZ (desde el fondo)', fx: 'shake', text: '«¡Pero si al pádel no me has ganado en tu vida!»' },
+  ];
+
+  function startCafesEntradaCutscene(hero, onDone) {
+    audio.ensure();
+    hideMangaClash();
+    _cafesIniciarSent = false;
+    document.getElementById('cut-chapter').textContent = '01 · DOS CAFÉS, POR FAVOR';
+    document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
+    cutState = Object.assign(makeCutStateBase('cafes_entrada', hero, onDone), {
+      raul: RAUL_NPC,
+      pablo: PABLO_NPC,
+      enemy: RAUL_NPC,
+      lines: CAFES_ENTRADA_LINES,
+      phase: 'cafes_in_barra',
+      cafeTimeout: null,
+      steamT: 0,
+    });
+    setScreen('cutscene');
+    // 1.0s ambient establishing shot: glass clink + approaching steps, NO combat controls
+    audio.sfxGlassClink();
+    audio.sfxFootsteps();
+    cutState.cafeTimeout = setTimeout(() => {
+      if (!cutState || cutState.phase !== 'cafes_in_barra') return;
+      cutState.cafeTimeout = null;
+      cutState.phase = 'cafes_in_pedido';
+      cutState.idx = 0;
+      cutState.transAlpha = 0.55;
+      renderCutLine();
+    }, 1050);
+  }
+
+  function startCafesCierreCutscene(hero, onDone) {
+    audio.ensure();
+    hideMangaClash();
+    document.getElementById('cut-chapter').textContent = '02 · EL PRIMER SORBO';
+    document.getElementById('anime-sub-wrap')?.classList.add('is-hidden');
+    cutState = Object.assign(makeCutStateBase('cafes_cierre', hero, onDone), {
+      raul: RAUL_NPC,
+      pablo: PABLO_NPC,
+      enemy: RAUL_NPC,
+      lines: CAFES_CIERRE_LINES,
+      phase: 'cafes_out_intro',
+      cafeTimeout: null,
+      smileT: 0,
+    });
+    setScreen('cutscene');
+    // Show black DG cups & cocoa clearly for ~1.1s before opening dialogue!
+    cutState.cafeTimeout = setTimeout(() => {
+      if (!cutState || cutState.phase !== 'cafes_out_intro') return;
+      cutState.cafeTimeout = null;
+      cutState.phase = 'cafes_out_talk';
+      cutState.idx = 0;
+      renderCutLine();
+    }, 1150);
+  }
+
+  // Listen once for 'cafes.servidos' dispatched by Paquete 02 minijuego!
+  function onCafesServidosGlobal(e) {
+    if (_cafesCierreSent) return;
+    _cafesCierreSent = true;
+    const hero = FIGHTERS[state.p1Idx] || FIGHTERS[0];
+    const nextCb = (e && e.detail && typeof e.detail.onDone === 'function')
+      ? e.detail.onDone
+      : () => setScreen('title');
+    startCafesCierreCutscene(hero, nextCb);
+  }
+  window.addEventListener('cafes.servidos', onCafesServidosGlobal);
+
+  // Draw exact 1672x941 virtual stage with responsive desktop full-bleed & mobile uncropped safe-frame!
+  function drawMontaje1672(ctx, cW, cH, isPort, zoom, focusX, focusY, drawLayersFn) {
+    ctx.save();
+    ctx.fillStyle = '#160e10';
+    ctx.fillRect(0, 0, cW, cH);
+
+    // Base fit rectangle for 1672x941 inside canvas
+    let bw = cW;
+    let bh = (cW * 941) / 1672;
+    let bx = 0;
+    let by = (cH - bh) * 0.5;
+    if (isPort) {
+      // Mobile portrait: keep FULL 1672x941 frame uncropped in upper-middle safe area above subtitle bar!
+      bw = cW;
+      bh = (cW * 941) / 1672;
+      by = Math.max(88, Math.round(cH * 0.16));
+    } else if (bh < cH) {
+      bh = cH;
+      bw = (cH * 1672) / 941;
+      bx = (cW - bw) * 0.5;
+      by = 0;
+    }
+
+    ctx.beginPath();
+    ctx.rect(bx, by, bw, bh);
+    ctx.clip();
+
+    const safeZoom = Math.max(1.0, zoom);
+    const s = (bw / 1672) * safeZoom;
+    const fx = focusX * 1672;
+    const fy = focusY * 941;
+    const minTx = bx + bw - 1672 * s;
+    const maxTx = bx;
+    const minTy = by + bh - 941 * s;
+    const maxTy = by;
+    const tx = Math.max(minTx, Math.min(maxTx, bx + bw * 0.5 - fx * s));
+    const ty = Math.max(minTy, Math.min(maxTy, by + bh * 0.5 - fy * s));
+    ctx.translate(tx, ty);
+    ctx.scale(s, s);
+    drawLayersFn(ctx);
+    ctx.restore();
+
+    // Subtle golden border framing the cinema viewport on portrait mobile
+    if (isPort) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(225, 183, 138, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.restore();
+    }
   }
 
   // Crisp cel-shaded cardboard box stack for Raúl & Pablo warehouse event
@@ -2824,7 +3149,75 @@
     cutCtx.save();
     cutCtx.translate(shkX, shkY);
 
-    if (shot.startsWith('cartones_')) {
+    if (shot.startsWith('cafes_')) {
+      // 01 · CINEMÁTICA: «Dos cafés, por favor» (exact montaje.json 1672x941 layers!)
+      const drawImgIfReady = (key, dx, dy, dw, dh) => {
+        const im = images[key];
+        if (im && im.complete && im.naturalWidth > 0) cutCtx.drawImage(im, dx, dy, dw, dh);
+      };
+
+      if (shot === 'cafes_barra') {
+        const z = 1.0 + Math.min(0.035, cutState.t * 0.025);
+        drawMontaje1672(cutCtx, cW, cH, isPort, z, 0.50, 0.50, () => {
+          drawImgIfReady('c_01_barra', 0, 0, 1672, 941);
+        });
+      } else if (shot === 'cafes_pedido' || shot === 'cafes_pedido_raul' || shot === 'cafes_steam') {
+        let z = 1.0;
+        let fx = 0.50;
+        let fy = 0.46;
+        if (shot === 'cafes_pedido_raul') {
+          const p = Math.min(1, cutState.lineT / 0.85);
+          z = 1.0 + p * 0.14;
+          fx = 0.50 + p * 0.16;
+          fy = 0.46 - p * 0.05;
+        } else if (shot === 'cafes_steam') {
+          cutState.steamT = (cutState.steamT || 0) + dt;
+          z = 1.04;
+        }
+        drawMontaje1672(cutCtx, cW, cH, isPort, z, fx, fy, () => {
+          drawImgIfReady('c_02_pedido', 0, 0, 1672, 941);
+          if (shot === 'cafes_steam') {
+            const st = Math.min(1, (cutState.steamT || 0) / 0.65);
+            cutCtx.save();
+            for (let k = 0; k < 10; k++) {
+              const px = 220 + k * 140 + Math.sin(t * 7 + k) * 40;
+              const py = 960 - st * 860 - (k % 3) * 90;
+              const r = 130 + st * 140 + (k % 2) * 45;
+              const g = cutCtx.createRadialGradient(px, py, 10, px, py, r);
+              g.addColorStop(0, `rgba(255,250,244,${0.72 * (1 - st * 0.25)})`);
+              g.addColorStop(1, 'rgba(255,250,244,0)');
+              cutCtx.fillStyle = g;
+              cutCtx.beginPath(); cutCtx.arc(px, py, r, 0, Math.PI * 2); cutCtx.fill();
+            }
+            cutCtx.restore();
+          }
+        });
+      } else if (shot === 'cafes_cierre_intro' || shot === 'cafes_cierre_talk' || shot === 'cafes_cierre_smile') {
+        let z = 1.0;
+        let fx = 0.50;
+        let fy = 0.46;
+        if (shot === 'cafes_cierre_smile') {
+          cutState.smileT = (cutState.smileT || 0) + dt;
+          const p = Math.min(1, (cutState.smileT || 0) / 0.9);
+          z = 1.0 + p * 0.16;
+          fx = 0.50 + p * 0.22;
+          fy = 0.46 - p * 0.06;
+        }
+        drawMontaje1672(cutCtx, cW, cH, isPort, z, fx, fy, () => {
+          // Exact layer order & coordinates from montaje.json:
+          drawImgIfReady('c_07_puerto', 0, 0, 1672, 941);
+          drawImgIfReady('c_cafe_recogido', 78, 14, 695, 927);
+          drawImgIfReady('c_cafe_barba', 880, 14, 695, 927);
+          drawImgIfReady('c_07_mostrador', 0, 820, 1672, 121);
+        });
+      }
+      if (cutState.transAlpha > 0.01) {
+        cutCtx.fillStyle = `rgba(22, 14, 16, ${Math.min(0.85, cutState.transAlpha)})`;
+        cutCtx.fillRect(0, 0, cW, cH);
+      }
+      cutCtx.restore();
+      return;
+    } else if (shot.startsWith('cartones_')) {
       // CAPÍTULO 4 EVENTO: Raúl y Pablo en el Almacén con la montaña de cartones!
       const lucky = !!cutState.cartonesLucky;
       const dim = shot === 'cartones_roulette' ? 0.36 : 0.06;
@@ -8024,6 +8417,22 @@
           applyStageBackdrops();
           showVsIntro();
         });
+      }, 120);
+    } else if (_esc === 'cafes') {
+      state.mode = 'campaign';
+      state.campaignIdx = 3;
+      state.stageIdx = 0;
+      applyStageBackdrops();
+      setTimeout(() => {
+        startCafesEntradaCutscene(FIGHTERS[state.p1Idx], () => setScreen('title'));
+      }, 120);
+    } else if (_esc === 'cafes_cierre') {
+      state.mode = 'campaign';
+      state.campaignIdx = 3;
+      state.stageIdx = 0;
+      applyStageBackdrops();
+      setTimeout(() => {
+        startCafesCierreCutscene(FIGHTERS[state.p1Idx], () => setScreen('title'));
       }, 120);
     } else if (_esc === 'cartones' || _esc === 'raul' || _esc === 'pablo') {
       state.mode = 'campaign';
